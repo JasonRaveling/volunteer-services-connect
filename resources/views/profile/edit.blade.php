@@ -1,73 +1,36 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <h1 class="h3 mb-1">Profile</h1>
-    <p class="text-body-secondary">Update your name, email, password and sign-in security.</p>
+<div class="tw:mx-auto tw:max-w-3xl tw:px-4 tw:sm:px-6">
+    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Profile</h1>
+    <p class="tw:mt-2 tw:mb-0 tw:text-gray-600 tw:dark:text-gray-400">Update your name, email, password and sign-in security.</p>
 
-    @if ($errors->any())
-        <div class="alert alert-danger">
-            <ul class="mb-0">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    <x-error-summary class="tw:mt-6" />
 
-    <form method="POST" action="{{ route('profile.update') }}">
-        @csrf
-        @method('PUT')
+    <x-card title="Your details" class="tw:mt-6">
+        <form method="POST" action="{{ route('profile.update') }}" class="tw:space-y-6">
+            @csrf
+            @method('PUT')
 
-        <div class="mb-3">
-            <label for="name" class="form-label">Name</label>
-            <input type="text" id="name" name="name" class="form-control" value="{{ old('name', $user->name) }}" required>
-        </div>
+            <x-input name="name" label="Name" :value="$user->name" required autocomplete="name" />
+            <x-input name="email" type="email" label="Email" :value="$user->email" required autocomplete="email" />
 
-        <div class="mb-3">
-            <label for="email" class="form-label">Email</label>
-            <input type="email" id="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $user->email) }}" required
-                   @error('email') aria-describedby="email-error" aria-invalid="true" @enderror>
-            @error('email')
-                <div id="email-error" class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
+            <div class="tw:space-y-6 tw:border-t tw:border-gray-200 tw:pt-6 tw:dark:border-gray-800">
+                <p class="tw:text-sm tw:text-gray-600 tw:dark:text-gray-400">Leave the new password fields blank to keep your current password.</p>
 
-        <hr>
-        <p class="text-body-secondary">Leave the new password fields blank to keep your current password.</p>
+                <x-input name="current_password" type="password" label="Current password" autocomplete="current-password"
+                    help="Needed to change your email or your password." />
+                <x-input name="password" type="password" label="New password" autocomplete="new-password"
+                    help="At least 8 characters. Changing it signs you out on your other devices." />
+                <x-input name="password_confirmation" type="password" label="Confirm new password" autocomplete="new-password" />
+            </div>
 
-        <div class="mb-3">
-            <label for="current_password" class="form-label">Current password</label>
-            <input type="password" id="current_password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" autocomplete="current-password"
-                   aria-describedby="current_password-hint{{ $errors->has('current_password') ? ' current_password-error' : '' }}"
-                   @error('current_password') aria-invalid="true" @enderror>
-            <div id="current_password-hint" class="form-text">Needed to change your email or your password.</div>
-            @error('current_password')
-                <div id="current_password-error" class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-3">
-            <label for="password" class="form-label">New password</label>
-            <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="new-password"
-                   aria-describedby="password-hint{{ $errors->has('password') ? ' password-error' : '' }}"
-                   @error('password') aria-invalid="true" @enderror>
-            <div id="password-hint" class="form-text">At least 8 characters. Changing it signs you out on your other devices.</div>
-            @error('password')
-                <div id="password-error" class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-3">
-            <label for="password_confirmation" class="form-label">Confirm new password</label>
-            <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" autocomplete="new-password">
-        </div>
-
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Save</button>
-            <a href="{{ route('dashboard') }}" class="btn btn-link">Back to dashboard</a>
-        </div>
-    </form>
+            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-2">
+                <x-button type="submit" variant="primary">Save</x-button>
+                <x-link :href="route('dashboard')" class="tw:text-sm">Back to dashboard</x-link>
+            </div>
+        </form>
+    </x-card>
 
     @include('profile.two-factor._section')
 </div>

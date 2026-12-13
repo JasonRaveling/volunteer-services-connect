@@ -85,9 +85,10 @@ class TwoFactorTest extends TestCase
 
         $this->get(route('two-factor.challenge'))
             ->assertOk()
-            ->assertSee('<h1 class="h4 mb-2">Two-factor sign-in</h1>', false)
+            ->assertSee('>Two-factor sign-in</h1>', false)
             ->assertSee('Signing in as s***@example.com')
-            ->assertSee('<label for="code" class="form-label">6-digit code</label>', false)
+            ->assertSee('<label for="code" class="', false)
+            ->assertSee('>6-digit code</label>', false)
             ->assertSee('autocomplete="one-time-code"', false)
             ->assertSee('inputmode="numeric"', false)
             ->assertDontSee('maxlength', false)
@@ -266,7 +267,8 @@ class TwoFactorTest extends TestCase
         $this->passwordStep($user);
 
         $this->get(route('two-factor.challenge', ['method' => 'recovery']))
-            ->assertSee('<label for="recovery_code" class="form-label">Recovery code</label>', false)
+            ->assertSee('<label for="recovery_code" class="', false)
+            ->assertSee('>Recovery code</label>', false)
             ->assertSee('It looks like abcde-fghjk.')
             ->assertSee('Use your authenticator app')
             ->assertSee('Ask an administrator to reset two-factor sign-in');
@@ -372,8 +374,9 @@ class TwoFactorTest extends TestCase
 
         $this->actingAs($admin)->get(route('profile.edit'))
             ->assertSee('<section aria-labelledby="tfa-heading"', false)
-            ->assertSee('<h2 id="tfa-heading" class="h4 mb-2">Two-factor sign-in</h2>', false)
-            ->assertSee('<span class="badge text-bg-secondary">Off</span>', false)
+            ->assertSee('<h2 id="tfa-heading" class="', false)
+            ->assertSee('>Two-factor sign-in</h2>', false)
+            ->assertSeeInOrder(['Status:', 'tw:bg-gray-100', 'Off', '</span>'], false)
             ->assertSee("You're an administrator. We recommend turning on two-factor sign-in.", false);
 
         $this->actingAs($staff)->get(route('profile.edit'))
@@ -381,7 +384,7 @@ class TwoFactorTest extends TestCase
 
         [$on] = $this->userWithTwoFactor();
         $this->actingAs($on)->get(route('profile.edit'))
-            ->assertSee('On</span>', false)
+            ->assertSeeInOrder(['Status:', 'tw:bg-green-50', 'On', '</span>'], false)
             ->assertSee('10 of 10 recovery codes left.')
             ->assertSee('href="'.route('profile.two-factor.regenerate.confirm').'"', false);
     }
@@ -551,12 +554,14 @@ class TwoFactorTest extends TestCase
         $admin = User::factory()->create(['is_admin' => true]);
         $this->userWithTwoFactor(['name' => 'Has Tfa']);
 
-        $this->actingAs($admin)->get(route('users.index'))
-            ->assertSee('<th>Two-factor</th>', false)
+        $response = $this->actingAs($admin)->get(route('users.index'))
+            ->assertSeeInOrder(['<th scope="col"', '>Two-factor</th>'], false)
             // Positioned so the visually hidden text can't widen the page at 320px (WCAG 1.4.10).
-            ->assertSee('<div class="table-responsive">', false) // positioned via app.scss (T-031)
-            ->assertSee('<span class="badge text-bg-success">On</span>', false)
-            ->assertSee('<span class="text-body-secondary">Off</span>', false);
+            ->assertSee('role="region" aria-labelledby="users-table-caption" tabindex="0"', false)
+            ->assertSee('tw:relative tw:overflow-x-auto', false);
+        // Text badges (not colour alone): green "On", grey "Off".
+        $this->assertMatchesRegularExpression('/tw:ring-green-600\/20[^>]*>\s*On\s*<\/span>/', $response->getContent());
+        $this->assertMatchesRegularExpression('/tw:ring-gray-500\/10[^>]*>\s*Off\s*<\/span>/', $response->getContent());
     }
 
     public function test_an_admin_can_reset_a_users_two_factor(): void
@@ -570,7 +575,7 @@ class TwoFactorTest extends TestCase
             ->assertSee('href="'.route('users.two-factor.reset', $user).'"', false);
         $this->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('users.two-factor.reset', $user))->assertOk()
-            ->assertSee('<h1 class="h3 mb-3">Reset two-factor sign-in for Pat O&#039;Brien</h1>', false);
+            ->assertSee('>Reset two-factor sign-in for Pat O&#039;Brien</h1>', false);
 
         $this->withSession(['auth.password_confirmed_at' => time()])
             ->delete(route('users.two-factor.destroy', $user))
@@ -635,7 +640,7 @@ class TwoFactorTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->get(route('password.confirm'))
-            ->assertSee('<h1 class="h4 mb-2">Confirm your password</h1>', false)
+            ->assertSee('>Confirm your password</h1>', false)
             ->assertSee("We won't ask again for 15 minutes.", false);
 
         $this->assertSame(900, config('auth.password_timeout'));

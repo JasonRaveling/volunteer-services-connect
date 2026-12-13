@@ -104,7 +104,7 @@ class IconTest extends TestCase
             ->assertSee('aria-label="Edit Sean O&#039;Brien"', false)
             ->assertSee('aria-label="Delete Sean O&#039;Brien"', false)
             ->assertSee('aria-label="Edit Ana Abbott"', false)
-            ->assertSee('class="icon icon-status-approved me-1"', false)
+            ->assertSee('class="icon icon-status-approved tw:size-3"', false)
             ->assertSee('Approved')
             ->assertSee('Awaiting Approval');
     }

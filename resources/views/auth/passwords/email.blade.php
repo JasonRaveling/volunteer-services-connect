@@ -1,42 +1,18 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <h1 class="card-header h5">Forgot password</h1>
+<div class="tw:mx-auto tw:max-w-md tw:px-4 tw:sm:px-6">
+    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Forgot password</h1>
 
-                <div class="card-body">
-                    {{-- The status message ("If an account exists…") is shown once, by the layout. --}}
-                    <form method="POST" action="{{ route('password.email') }}">
-                        @csrf
+    <x-card class="tw:mt-6">
+        {{-- The status message ("If an account exists…") is shown once, by the layout. --}}
+        <form method="POST" action="{{ route('password.email') }}" class="tw:space-y-6">
+            @csrf
 
-                        <div class="row mb-3">
-                            <label for="email" class="col-md-4 col-form-label text-md-end">{{ __('Email Address') }}</label>
+            <x-input name="email" type="email" label="Email address" required autocomplete="email" autofocus />
 
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
-
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-0">
-                            <div class="col-md-6 offset-md-4">
-                                <button type="submit" class="btn btn-primary">
-                                    {{ __('Send Password Reset Link') }}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+            <x-button type="submit" variant="primary">Send password reset link</x-button>
+        </form>
+    </x-card>
 </div>
 @endsection

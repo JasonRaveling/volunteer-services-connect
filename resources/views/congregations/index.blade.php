@@ -1,44 +1,41 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Congregations</h1>
-        <a href="{{ route('congregations.create') }}" class="btn btn-primary">Add congregation</a>
+<div class="tw:mx-auto tw:max-w-7xl tw:px-4 tw:sm:px-6 tw:lg:px-8">
+    <div class="tw:mb-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4">
+        <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Congregations</h1>
+        <x-button variant="primary" :href="route('congregations.create')"><x-icon name="add-inline" class="tw:size-4" />Add congregation</x-button>
     </div>
 
     @if ($congregations->isEmpty())
-        <p class="text-body-secondary">No congregations yet.</p>
+        <p class="tw:text-gray-600 tw:dark:text-gray-400">No congregations yet.</p>
     @else
-        <div class="table-responsive">
-            <table class="table table-striped align-middle">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Volunteers</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($congregations as $congregation)
-                        <tr>
-                            <td>{{ $congregation->name }}</td>
-                            <td>{{ $congregation->email ?: '—' }}</td>
-                            <td>{{ $congregation->volunteers_count }}</td>
-                            <td class="text-end text-nowrap">
-                                <a href="{{ route('congregations.edit', $congregation) }}" class="btn btn-sm btn-outline-secondary btn-icon" aria-label="Edit {{ $congregation->name }}"><x-icon name="edit" /></a>
-                                <form method="POST" action="{{ route('congregations.destroy', $congregation) }}" class="d-inline" data-confirm="Delete {{ $congregation->name }}? Affected volunteers keep their data but lose this congregation.">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger btn-icon" aria-label="Delete {{ $congregation->name }}"><x-icon name="delete" /></button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+        <x-table caption="Congregations" id="congregations-table">
+            <x-slot:head>
+                <x-table.th>Name</x-table.th>
+                <x-table.th>Email</x-table.th>
+                <x-table.th>Volunteers</x-table.th>
+                <x-table.th class="tw:text-right"><span class="tw:sr-only">Actions</span></x-table.th>
+            </x-slot:head>
+
+            @foreach ($congregations as $congregation)
+                <x-table.row>
+                    <x-table.th scope="row">{{ $congregation->name }}</x-table.th>
+                    <x-table.td>{{ $congregation->email ?: '—' }}</x-table.td>
+                    <x-table.td>{{ $congregation->volunteers_count }}</x-table.td>
+                    <x-table.td actions>
+                        <div class="tw:inline-flex tw:gap-1">
+                            <x-icon-button icon="edit" :label="'Edit '.$congregation->name" :href="route('congregations.edit', $congregation)" />
+                            <form method="POST" action="{{ route('congregations.destroy', $congregation) }}" class="tw:m-0" data-confirm="Delete {{ $congregation->name }}? Affected volunteers keep their data but lose this congregation.">
+                                @csrf
+                                @method('DELETE')
+                                <x-icon-button icon="delete" variant="danger" type="submit" :label="'Delete '.$congregation->name" />
+                            </form>
+                        </div>
+                    </x-table.td>
+                </x-table.row>
+            @endforeach
+        </x-table>
     @endif
 </div>
 @endsection

@@ -32,7 +32,7 @@ class DepartmentController extends Controller
     {
         $department = DB::transaction(function () use ($request) {
             $department = Department::create(['name' => $request->validated('name')]);
-            $department->overseers()->createMany($request->validated('overseers'));
+            $department->overseers()->createMany($request->overseerRows());
 
             return $department;
         });
@@ -63,7 +63,7 @@ class DepartmentController extends Controller
 
             // Short list — replacing the overseers is the simplest correct sync.
             $fresh->overseers()->delete();
-            $fresh->overseers()->createMany($request->validated('overseers'));
+            $fresh->overseers()->createMany($request->overseerRows());
         });
 
         if (! $applied) {

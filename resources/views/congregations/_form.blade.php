@@ -4,40 +4,28 @@
     $lock = $lock ?? null;
 @endphp
 
-@if ($congregation)
-    @include('partials.edit-lock', ['lockable' => $congregation, 'lockRoutePrefix' => 'congregations', 'readOnly' => $readOnly, 'lock' => $lock])
-@endif
+<div class="tw:space-y-4">
+    @if ($congregation)
+        @include('partials.edit-lock', ['lockable' => $congregation, 'lockRoutePrefix' => 'congregations', 'readOnly' => $readOnly, 'lock' => $lock])
+    @endif
 
-@if ($errors->any())
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+    <x-error-summary />
+</div>
 
-<fieldset class="border-0 p-0 m-0" @disabled($readOnly)>
-    <div class="mb-3">
-        <label for="name" class="form-label">Name</label>
-        <input type="text" id="name" name="name" class="form-control" value="{{ old('name', $congregation?->name) }}" required>
-    </div>
-
-    <div class="mb-3">
-        <label for="email" class="form-label">Email (optional)</label>
-        <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $congregation?->email) }}">
-        <div class="form-text">Group email for contacting the congregation's body of elders.</div>
+<fieldset class="tw:m-0 tw:mt-6 tw:min-w-0 tw:border-0 tw:p-0" @disabled($readOnly)>
+    <legend class="tw:sr-only">Congregation details</legend>
+    <div class="tw:space-y-6">
+        <x-input name="name" label="Name" :value="$congregation?->name" required />
+        <x-input type="email" name="email" label="Email (optional)" :value="$congregation?->email"
+            help="Group email for contacting the congregation's body of elders." />
     </div>
 </fieldset>
 
-@unless ($readOnly)
-    <div class="mt-4 d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Save</button>
-        <a href="{{ route('congregations.index') }}" class="btn btn-link">Cancel</a>
-    </div>
-@else
-    <div class="mt-4">
-        <a href="{{ route('congregations.index') }}" class="btn btn-secondary">Back to list</a>
-    </div>
-@endunless
+<div class="tw:mt-8 tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+    @unless ($readOnly)
+        <x-button variant="primary" type="submit">Save</x-button>
+        <x-button variant="link" :href="route('congregations.index')">Cancel</x-button>
+    @else
+        <x-button :href="route('congregations.index')">Back to list</x-button>
+    @endunless
+</div>

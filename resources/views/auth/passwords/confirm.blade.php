@@ -1,39 +1,29 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
+<div class="tw:mx-auto tw:max-w-xl tw:px-4 tw:sm:px-6">
     @include('partials.two-factor-required-notice')
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card">
-                <div class="card-body">
-                    <h1 class="h4 mb-2">Confirm your password</h1>
-                    <p>For your security, enter your password to continue. We won't ask again for 15 minutes.</p>
 
-                    <form method="POST" action="{{ route('password.confirm') }}">
-                        @csrf
+    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Confirm your password</h1>
+    <p class="tw:mt-2 tw:mb-0 tw:text-gray-600 tw:dark:text-gray-400">For your security, enter your password to continue. We won't ask again for 15 minutes.</p>
 
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input id="password" type="password" name="password" required autocomplete="current-password" autofocus
-                                   class="form-control @error('password') is-invalid @enderror"
-                                   @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
-                            @error('password')
-                                <div id="password-error" class="invalid-feedback">That password is incorrect. Try again, or use Forgot your password.</div>
-                            @enderror
-                        </div>
+    <x-card class="tw:mt-6">
+        <form method="POST" action="{{ route('password.confirm') }}" class="tw:space-y-6">
+            @csrf
 
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-primary">Continue</button>
-                            <a class="btn btn-link" href="{{ route('profile.edit') }}">Cancel</a>
-                            @if (Route::has('password.request'))
-                                <a class="btn btn-link" href="{{ route('password.request') }}">Forgot your password?</a>
-                            @endif
-                        </div>
-                    </form>
-                </div>
+            {{-- Our own message: the default one doesn't say what to do next. --}}
+            <x-input name="password" type="password" label="Password" required autocomplete="current-password" autofocus
+                error-text="That password is incorrect. Try again, or use Forgot your password." />
+
+            <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-2">
+                <x-button type="submit" variant="primary">Continue</x-button>
+                {{-- During forced set-up the profile isn't reachable; Cancel goes back to the choices. --}}
+                <x-link :href="auth()->user()->mustSetUpTwoFactor() ? route('profile.two-factor.start') : route('profile.edit')" class="tw:text-sm">Cancel</x-link>
+                @if (Route::has('password.request'))
+                    <x-link :href="route('password.request')" class="tw:text-sm">Forgot your password?</x-link>
+                @endif
             </div>
-        </div>
-    </div>
+        </form>
+    </x-card>
 </div>
 @endsection

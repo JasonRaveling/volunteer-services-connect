@@ -42,8 +42,8 @@ class PageStructureTest extends TestCase
             $this->assertStringContainsString('<nav', $html);
             // The skip link is the first focusable element in <body>.
             $body = substr($html, strpos($html, '<body'));
-            $this->assertMatchesRegularExpression('/^<body>\s*(\{\{--.*?--\}\}\s*)?<a class="visually-hidden-focusable[^"]*" href="#main">Skip to main content<\/a>/s', $body);
-            $this->assertStringContainsString('tabindex="-1"', substr($html, strpos($html, '<main id="main"'), 80));
+            $this->assertMatchesRegularExpression('/^<body[^>]*>\s*(\{\{--.*?--\}\}\s*)?<a class="[^"]*\btw:sr-only\b[^"]*\btw:focus:not-sr-only\b[^"]*" href="#main">Skip to main content<\/a>/s', $body);
+            $this->assertMatchesRegularExpression('/<main id="main"[^>]*\stabindex="-1"/', $html);
         }
 
         return $html;
@@ -112,7 +112,8 @@ class PageStructureTest extends TestCase
             appLayout: false
         );
         // Status groups are real headings on the share page (A-17).
-        $this->assertMatchesRegularExpression('/<h2 style="[^"]*">[^<]*Approved<\/h2>/', $html);
+        // The status symbol is decorative there, so it isn't read before the name (T-045).
+        $this->assertMatchesRegularExpression('/<h2 style="[^"]*"><span aria-hidden="true">[^<]+<\/span> Approved<\/h2>/', $html);
 
         $department->update(['share_passphrase_hash' => Hash::make('open sesame')]);
         $this->assertStructure($this->get(route('share.show', $department->share_token)), 'Enter passphrase – VS Connect', appLayout: false);

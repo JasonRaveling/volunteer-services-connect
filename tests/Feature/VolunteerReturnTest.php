@@ -37,7 +37,8 @@ class VolunteerReturnTest extends TestCase
             ->get(route('volunteers.edit', ['volunteer' => $volunteer, 'return' => '/?open=unknown']))
             ->assertOk()
             ->assertSee('<input type="hidden" name="return" value="/?open=unknown">', false)
-            ->assertSee('<a href="/?open=unknown" class="btn btn-link">Cancel</a>', false);
+            ->assertSee('<a href="/?open=unknown" class="', false)
+            ->assertSeeInOrder(['<a href="/?open=unknown"', '>Cancel</a>'], false);
     }
 
     public function test_saving_goes_back_to_the_dashboard_with_the_unknown_group_open(): void

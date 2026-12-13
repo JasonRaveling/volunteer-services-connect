@@ -25,6 +25,8 @@ return [
         'add-inline' => '16/solid/plus',
         'back' => '16/solid/arrow-left',
         'changed-to' => '16/solid/arrow-right',
+        'page-previous' => '16/solid/arrow-left', // pagination (T-043)
+        'page-next' => '16/solid/arrow-right',
         'on' => '16/solid/check',
         'status-waiting' => '16/solid/clock',
         'status-denied' => '16/solid/x-circle',
@@ -40,6 +42,7 @@ return [
         'close-menu' => '24/solid/x-mark',
         'expand' => '20/solid/chevron-down',
         'caret' => '16/solid/chevron-down',
+        'selected' => '20/solid/check', // theme menu: the chosen item (T-041)
     ],
 
 ];

@@ -78,9 +78,10 @@ class SecurityKeyTest extends TestCase
         $user = User::factory()->create();
 
         $this->signedIn($user)->get(route('profile.two-factor.keys.create'))->assertOk()
-            ->assertSee('<label for="name" class="form-label">Name for this key</label>', false)
-            ->assertSee('aria-describedby="name-hint"', false)
-            ->assertSee("So you can tell your keys apart, for example 'Blue YubiKey' or 'Work laptop'.", false)
+            ->assertSee('<label for="name" class="', false)
+            ->assertSee('>Name for this key</label>', false)
+            ->assertSee('aria-describedby="name-help"', false)
+            ->assertSee('So you can tell your keys apart, for example &#039;Blue YubiKey&#039; or &#039;Work laptop&#039;.', false)
             ->assertSee('data-webauthn="register"', false)
             ->assertSee('data-msg-waiting="Waiting for your security key. Insert it and touch it, or follow your browser&#039;s instructions."', false)
             ->assertSee('data-msg-duplicate="This key is already added to your account."', false)
@@ -88,7 +89,7 @@ class SecurityKeyTest extends TestCase
             ->assertSee('data-msg-insecure="Security keys only work over a secure (https) connection."', false)
             ->assertSee('<div id="key-status" role="status"', false)
             ->assertSee('aria-describedby="key-status"', false)
-            ->assertSee('<div class="mb-3" data-webauthn-needs-support>', false)
+            ->assertSee('<div data-webauthn-needs-support>', false)
             ->assertDontSee('onclick', false);
     }
 
@@ -189,12 +190,16 @@ class SecurityKeyTest extends TestCase
         $user = User::factory()->create(['is_admin' => true]);
 
         $this->actingAs($user)->get(route('profile.two-factor.start'))->assertOk()
-            ->assertSee('<h1 class="h3 mb-3">Set up two-factor sign-in</h1>', false)
+            ->assertSee('>Set up two-factor sign-in</h1>', false)
             ->assertSee('aria-label="Ways to set up two-factor sign-in"', false)
-            ->assertSee('<a href="'.route('profile.two-factor.setup').'" class="fw-semibold">Use an authenticator app</a>', false)
-            ->assertSee('<a href="'.route('profile.two-factor.keys.create').'" class="fw-semibold">Use a security key or passkey</a>', false)
-            // The key choice is hidden until the script confirms keys can work here.
-            ->assertSee('<li class="mb-3" data-webauthn-option hidden>', false)
+            ->assertSee('<a href="'.route('profile.two-factor.setup').'" class="', false)
+            ->assertSee('>Use an authenticator app</a>', false)
+            ->assertSee('<a href="'.route('profile.two-factor.keys.create').'" class="', false)
+            ->assertSee('>Use a security key or passkey</a>', false)
+            // The key choice is hidden until the script confirms keys can work here, and a
+            // line explains its absence until then (T-042).
+            ->assertSee('data-webauthn-option hidden>', false)
+            ->assertSee('data-webauthn-unavailable>', false)
             ->assertSee('Back to profile');
     }
 
@@ -411,7 +416,8 @@ class SecurityKeyTest extends TestCase
         $this->addKey($user, new VirtualAuthenticator, 'Work laptop');
 
         $this->signedIn($user)->get(route('profile.edit'))->assertOk()
-            ->assertSee('<span class="badge text-bg-success"><svg class="icon icon-on me-1"', false)
+            ->assertSee('tw:bg-green-50', false)
+            ->assertSee('<svg class="icon icon-on tw:size-3"', false)
             ->assertSee('aria-label="Rename Blue YubiKey"', false)
             ->assertSee('aria-label="Remove Blue YubiKey"', false)
             ->assertSee('aria-label="Rename Work laptop"', false)

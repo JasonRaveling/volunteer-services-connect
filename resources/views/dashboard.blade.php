@@ -1,106 +1,91 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <h1 class="h3 mb-3">Emails</h1>
+<div class="tw:mx-auto tw:max-w-7xl tw:px-4 tw:sm:px-6 tw:lg:px-8">
+    <h1 class="tw:mt-0 tw:mb-6 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Emails</h1>
 
     @include('partials.two-factor-prompt')
 
     @if (session()->has('recovery_codes_left'))
         @php $left = (int) session('recovery_codes_left'); @endphp
-        <div class="alert alert-warning">
+        <x-alert type="warning" class="tw:mb-6">
             You signed in with a recovery code. You have {{ $left }} left.
             If you've lost your phone or key, set up two-factor sign-in again from your
-            <a href="{{ route('profile.edit') }}#tfa-heading" class="alert-link">profile</a>.
-        </div>
+            <a href="{{ route('profile.edit') }}#tfa-heading" class="tw:font-medium tw:text-current tw:underline tw:underline-offset-2">profile</a>.
+        </x-alert>
     @endif
 
-    <ul class="nav nav-pills mb-3" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#boe-pane" type="button" role="tab">Bodies of Elders</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#overseer-pane" type="button" role="tab">Departments</button>
-        </li>
-    </ul>
+    <x-tabs label="Email type">
+        <x-tabs.tab id="boe-tab" panel="boe-pane" selected>Bodies of Elders</x-tabs.tab>
+        <x-tabs.tab id="overseer-tab" panel="overseer-pane">Departments</x-tabs.tab>
+    </x-tabs>
 
-    <div class="tab-content">
-        {{-- Bodies of Elders: approval request per congregation --}}
-        <div class="tab-pane fade show active" id="boe-pane" role="tabpanel">
-            <p class="text-body-secondary">
-                Expand a congregation to view the email requesting approval of its volunteers, then copy the text into an email.
-            </p>
+    {{-- Bodies of Elders: approval request per congregation --}}
+    <x-tabs.panel id="boe-pane" tab="boe-tab" selected>
+        <p class="tw:mt-0 tw:mb-4 tw:text-base/7 tw:text-gray-600 tw:dark:text-gray-400">
+            Expand a congregation to view the email requesting approval of its volunteers, then copy the text into an email.
+        </p>
 
-            <div class="accordion" id="boe-accordion">
-                @forelse ($boeGroups as $i => $group)
+        @if ($boeGroups)
+            <x-accordion id="boe-accordion">
+                @foreach ($boeGroups as $i => $group)
                     @php $open = $group['unknown'] && $openUnknown; @endphp
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button @unless ($open) collapsed @endunless" type="button" data-bs-toggle="collapse" data-bs-target="#boe-{{ $i }}"
-                                aria-expanded="{{ $open ? 'true' : 'false' }}" aria-controls="boe-{{ $i }}" @if ($open) autofocus @endif>
-                                {{ $group['name'] }}
-                                @if ($group['unknown'])
-                                    <span class="badge rounded-pill text-bg-warning ms-2">Assign congregations ({{ count($group['volunteers']) }})</span>
-                                @endif
-                            </button>
-                        </h2>
-                        <div id="boe-{{ $i }}" class="accordion-collapse collapse @if ($open) show @endif" data-bs-parent="#boe-accordion">
-                            <div class="accordion-body">
-                                @if ($group['unknown'])
-                                    @include('partials.unknown-congregation', ['volunteers' => $group['volunteers']])
-                                @else
-                                    @if ($group['email'])
-                                        @include('partials.copy-field', ['label' => 'To', 'value' => $group['email'], 'ariaLabel' => 'Copy email address'])
-                                    @else
-                                        @include('partials.copy-field', ['label' => 'To', 'value' => 'No email on file for this congregation.', 'disabled' => true, 'ariaLabel' => 'No email to copy'])
-                                    @endif
+                    <x-accordion.item id="boe-{{ $i }}" :level="2" :open="$open" :autofocus="$open">
+                        <x-slot:title>
+                            {{ $group['name'] }}
+                            @if ($group['unknown'])
+                                <x-badge variant="warning">Assign congregations ({{ count($group['volunteers']) }})</x-badge>
+                            @endif
+                        </x-slot:title>
 
-                                    @include('partials.copy-field', ['label' => 'Subject', 'value' => $group['subject'], 'ariaLabel' => 'Copy subject'])
+                        @if ($group['unknown'])
+                            @include('partials.unknown-congregation', ['volunteers' => $group['volunteers']])
+                        @else
+                            @if ($group['email'])
+                                <x-copy-field id="boe-{{ $i }}-to" label="To" :value="$group['email']" :button-label="'Copy email address for '.$group['name']" class="tw:mb-4" />
+                            @else
+                                <x-copy-field id="boe-{{ $i }}-to" label="To" value="No email on file for this congregation." copy="" :button-label="'No email to copy for '.$group['name']" disabled class="tw:mb-4" />
+                            @endif
 
-                                    @include('partials.email-body', ['body' => $group['body']])
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-body-secondary">No volunteers yet — add some under Volunteers.</p>
-                @endforelse
-            </div>
-        </div>
+                            <x-copy-field id="boe-{{ $i }}-subject" label="Subject" :value="$group['subject']" :button-label="'Copy subject for '.$group['name']" class="tw:mb-4" />
 
-        {{-- Overseers: status email per department --}}
-        <div class="tab-pane fade" id="overseer-pane" role="tabpanel">
-            <p class="text-body-secondary">
-                Expand a department to view the status email for its overseer(s).
-            </p>
+                            @include('partials.email-body', ['body' => $group['body'], 'for' => $group['name']])
+                        @endif
+                    </x-accordion.item>
+                @endforeach
+            </x-accordion>
+        @else
+            <p class="tw:m-0 tw:text-base/7 tw:text-gray-600 tw:dark:text-gray-400">No volunteers yet — add some under Volunteers.</p>
+        @endif
+    </x-tabs.panel>
 
-            <div class="accordion" id="overseer-accordion">
-                @forelse ($overseerGroups as $i => $group)
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ov-{{ $i }}">
-                                {{ $group['name'] }}
-                            </button>
-                        </h2>
-                        <div id="ov-{{ $i }}" class="accordion-collapse collapse" data-bs-parent="#overseer-accordion">
-                            <div class="accordion-body">
-                                @if ($group['recipients'])
-                                    @include('partials.copy-field', ['label' => 'To', 'value' => $group['recipients'], 'ariaLabel' => 'Copy recipients'])
-                                @else
-                                    @include('partials.copy-field', ['label' => 'To', 'value' => 'No overseer emails on file.', 'disabled' => true, 'ariaLabel' => 'No recipients to copy'])
-                                @endif
+    {{-- Overseers: status email per department --}}
+    <x-tabs.panel id="overseer-pane" tab="overseer-tab">
+        <p class="tw:mt-0 tw:mb-4 tw:text-base/7 tw:text-gray-600 tw:dark:text-gray-400">
+            Expand a department to view the status email for its overseer(s).
+        </p>
 
-                                @include('partials.copy-field', ['label' => 'Subject', 'value' => $group['subject'], 'ariaLabel' => 'Copy subject'])
+        @if ($overseerGroups)
+            <x-accordion id="overseer-accordion">
+                @foreach ($overseerGroups as $i => $group)
+                    <x-accordion.item id="ov-{{ $i }}" :level="2">
+                        <x-slot:title>{{ $group['name'] }}</x-slot:title>
 
-                                @include('partials.email-body', ['body' => $group['body']])
-                            </div>
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-body-secondary">No departments with volunteers yet.</p>
-                @endforelse
-            </div>
-        </div>
-    </div>
+                        @if ($group['recipients'])
+                            <x-copy-field id="ov-{{ $i }}-to" label="To" :value="$group['recipients']" :button-label="'Copy recipients for '.$group['name']" class="tw:mb-4" />
+                        @else
+                            <x-copy-field id="ov-{{ $i }}-to" label="To" value="No overseer emails on file." copy="" :button-label="'No recipients to copy for '.$group['name']" disabled class="tw:mb-4" />
+                        @endif
+
+                        <x-copy-field id="ov-{{ $i }}-subject" label="Subject" :value="$group['subject']" :button-label="'Copy subject for '.$group['name']" class="tw:mb-4" />
+
+                        @include('partials.email-body', ['body' => $group['body'], 'for' => $group['name']])
+                    </x-accordion.item>
+                @endforeach
+            </x-accordion>
+        @else
+            <p class="tw:m-0 tw:text-base/7 tw:text-gray-600 tw:dark:text-gray-400">No departments with volunteers yet.</p>
+        @endif
+    </x-tabs.panel>
 </div>
 @endsection

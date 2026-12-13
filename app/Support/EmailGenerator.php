@@ -71,9 +71,12 @@ class EmailGenerator
 
             // Emails get a bold <p> (mail clients restyle headings); the share page asks for
             // real headings so screen-reader users can jump between status groups (A-17).
+            // In headings the status symbol is hidden from screen readers, so "Approved" isn't
+            // announced as "check mark Approved" (T-030 follow-up); emails keep it as is.
             $tag = $groupHeadingLevel ? 'h'.max(2, min(6, $groupHeadingLevel)) : 'p';
+            $icon = $groupHeadingLevel ? '<span aria-hidden="true">'.$status['icon'].'</span>' : $status['icon'];
             $html .= '<'.$tag.' style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:'.$color.';">'
-                .$status['icon'].' '.e($status['nicename']).'</'.$tag.'><ul style="margin:0;">';
+                .$icon.' '.e($status['nicename']).'</'.$tag.'><ul style="margin:0;">';
 
             foreach ($group as $volunteer) {
                 $departments = $withDepartments ? $volunteer->departments->pluck('name')->implode(', ') : '';

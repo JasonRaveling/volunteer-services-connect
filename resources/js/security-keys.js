@@ -1,3 +1,4 @@
+import { focusVisibly } from './autofocus';
 // Security keys and passkeys (T-019): runs the WebAuthn ceremony for a
 // [data-webauthn="register|assert"] button, puts the result (JSON) in the form's
 // hidden "credential" field and submits the form, so the server does all checks
@@ -62,7 +63,9 @@
 
     const setBusy = (button, busy) => {
         button.disabled = busy;
-        button.querySelector('[data-webauthn-spinner]')?.classList.toggle('d-none', !busy);
+        // The `hidden` attribute, not a framework class, so any CSS works.
+        const spinner = button.querySelector('[data-webauthn-spinner]');
+        if (spinner) spinner.hidden = !busy;
     };
 
     const run = async (button) => {
@@ -104,6 +107,8 @@
         // Choices that lead to a key ceremony (the set-up chooser): only where keys can work.
         if (window.isSecureContext && window.PublicKeyCredential && navigator.credentials) {
             document.querySelectorAll('[data-webauthn-option]').forEach((el) => { el.hidden = false; });
+            // …and the line explaining why they're missing goes (T-042).
+            document.querySelectorAll('[data-webauthn-unavailable]').forEach((el) => { el.hidden = true; });
         }
 
         document.querySelectorAll('[data-webauthn]').forEach((button) => {
@@ -125,7 +130,7 @@
             // focus it here. aria-describedby reads any server error from the status region.
             const container = button.closest('[data-js-only]');
             if (container) container.hidden = false;
-            if (button.hasAttribute('autofocus')) button.focus();
+            if (button.hasAttribute('autofocus')) focusVisibly(button);
         });
     };
 

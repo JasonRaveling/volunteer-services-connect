@@ -49,7 +49,7 @@ class TwoFactorPolicyTest extends TestCase
 
         foreach ([route('dashboard'), route('users.index')] as $url) {
             $this->actingAs($admin)->get($url)
-                ->assertSee('<section class="alert alert-info" aria-labelledby="tfa-prompt-heading">', false)
+                ->assertSee('<section aria-labelledby="tfa-prompt-heading"', false)
                 ->assertSee('Protect your administrator account.')
                 ->assertSee('<a href="'.route('profile.two-factor.start').'"', false)
                 ->assertSee('Set up two-factor sign-in')
@@ -111,7 +111,7 @@ class TwoFactorPolicyTest extends TestCase
         $this->get(route('password.confirm'))->assertOk()
             ->assertSee('Two-factor sign-in is required for your account.')
             ->assertSee("If you can't set it up now, sign out and contact an administrator.", false)
-            ->assertSee('alert-warning', false)
+            ->assertSee('id="tfa-required-notice"', false)
             ->assertSee('Sign out');
 
         // Still there on the setup page itself, and gone once set up / for users not forced.
@@ -160,6 +160,35 @@ class TwoFactorPolicyTest extends TestCase
         $this->get(route('profile.two-factor.recovery-codes'))->assertOk();
 
         $this->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_forced_setup_offers_no_links_that_would_bounce_back(): void
+    {
+        config(['ivs.two_factor.required' => 'all']);
+        $user = User::factory()->create();
+
+        $html = $this->actingAs($user)->get(route('profile.two-factor.start'))->assertOk()->getContent();
+        $header = substr($html, strpos($html, '<header'), strpos($html, '</header>') - strpos($html, '<header'));
+        foreach (['dashboard', 'volunteers.index', 'profile.edit', 'templates.edit'] as $name) {
+            $this->assertStringNotContainsString('href="'.route($name).'"', $header, "No {$name} link in forced set-up.");
+        }
+        $this->assertStringContainsString('form="logout-form"', $header);
+        $this->assertStringNotContainsString('Back to profile', $html);
+
+        // Set-up pages point back to the chooser, and cancelling the app set-up goes there too.
+        $this->withSession(['auth.password_confirmed_at' => now()->timestamp])
+            ->get(route('profile.two-factor.setup'))->assertOk()
+            ->assertSee('Choose another way')
+            ->assertSee('href="'.route('profile.two-factor.start').'"', false)
+            ->assertDontSee('Back to profile');
+        $this->post(route('profile.two-factor.cancel'))->assertRedirect(route('profile.two-factor.start'));
+
+        // Not forced: the normal links are back.
+        config(['ivs.two_factor.required' => 'off']);
+        $this->get(route('profile.two-factor.start'))
+            ->assertSee('href="'.route('volunteers.index').'"', false)
+            ->assertSee('Back to profile');
+        $this->post(route('profile.two-factor.cancel'))->assertRedirect(route('profile.edit'));
     }
 
     public function test_signing_out_still_works_under_the_policy(): void

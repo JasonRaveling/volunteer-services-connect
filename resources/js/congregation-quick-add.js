@@ -1,11 +1,17 @@
 // Inline "add congregation" from the volunteer form: POSTs to congregations.store
 // and injects the new option into the congregation <select> without a page reload.
+// Works with a <dialog> (dialog.js); bootstrap-bridge.js adapts the Bootstrap modal
+// that the view still uses until the migration's phase 4b.
+import { closeDialog } from './dialog';
+import { announce, ensureAnnouncer } from './announce';
+
 (() => {
     'use strict';
 
     const init = () => {
         const modalEl = document.getElementById('congregation-quick-add');
         if (!modalEl) return;
+        ensureAnnouncer();
 
         const select = document.getElementById('congregation_id');
         const nameInput = document.getElementById('quick-cong-name');
@@ -26,10 +32,10 @@
             nameInput.focus();
         };
 
-        modalEl.addEventListener('show.bs.modal', () => {
+        modalEl.addEventListener('dialog:open', () => {
             errorEl.textContent = '';
+            nameInput.focus();
         });
-        modalEl.addEventListener('shown.bs.modal', () => nameInput.focus());
 
         // A real <form> submit, so Enter in Name or Email adds the congregation.
         form?.addEventListener('submit', async (event) => {
@@ -65,7 +71,9 @@
                 select?.add(new Option(congregation.name, congregation.id, true, true));
                 nameInput.value = '';
                 emailInput.value = '';
-                window.bootstrap?.Modal.getInstance(modalEl)?.hide();
+                closeDialog(modalEl);
+                // Focus goes back to the "Add a congregation" button; say what happened.
+                announce(`${congregation.name} added and selected`);
             } catch (e) {
                 showError('Network error — please try again.');
             } finally {

@@ -8,11 +8,17 @@
 // Variables
 @import 'variables';
 
-// Bootstrap
-@import 'bootstrap/scss/bootstrap';
+// Bootstrap, in the lowest cascade layer during the Tailwind migration (T-039), so
+// Tailwind utilities (resources/css/app.css, loaded after this file) win on converted
+// markup. Our own rules below stay unlayered and keep beating both. Removed in phase 5.
+@layer bootstrap, theme, base, components, utilities;
+@layer bootstrap {
+    @import 'bootstrap/scss/bootstrap';
 
-// Icons (<x-icon>)
-@import 'icons';
+    // Icons (<x-icon>). In the Bootstrap layer too (T-041), so Tailwind size utilities
+    // (tw:size-5) on converted markup beat the 1em default.
+    @import 'icons';
+}
 
 // Make table scroll boxes the containing block for absolutely positioned content inside
 // them (e.g. .visually-hidden text in cells), so it can't escape the box and make the
@@ -33,7 +39,6 @@
     --app-secondary-text: #565e64;
     --app-danger-text: #b02a37;
     --app-danger-text-rgb: 176, 42, 55;
-    --app-editor-icon: #444;
 }
 
 [data-bs-theme="dark"] {
@@ -42,14 +47,17 @@
     --app-secondary-text: #adb5bd;
     --app-danger-text: #ea868f;
     --app-danger-text-rgb: 234, 134, 143;
-    --app-editor-icon: var(--bs-body-color);
 }
 
 // A-04: one clearly visible keyboard focus ring. !important because Bootstrap
 // sets `outline: 0` on .form-control:focus, .nav-link:focus-visible,
 // .accordion-button:focus, .btn-close:focus etc. with higher specificity, and
 // relies on a 25%-opacity box-shadow that is only ~1.4:1.
-:focus-visible {
+// T-041: scoped to the Bootstrap components that remove the outline, so converted
+// (Tailwind) markup gets the T-048 2px ring from resources/css/app.css instead.
+:is(.accordion-button, .btn, .btn-close, .dropdown-item, .form-check-input, .form-control,
+    .form-control-plaintext, .form-range, .form-select, .list-group-item, .modal,
+    .modal-content, .navbar-toggler, .nav-link, .page-link):focus-visible {
     outline: 3px solid var(--app-focus-color) !important;
     outline-offset: 2px;
 }
@@ -115,72 +123,7 @@ $app-outline-buttons: (
     }
 }
 
-// ---------------------------------------------------------------------------
-// Quill template editor (T-021). Quill's snow theme hard-codes #444 icons (1.58:1
-// on the dark background) and #06c hover/active, a fixed 13px Helvetica text size
-// and #ccc borders. quill.snow.css loads after this file (it comes in through
-// app.js), so these rules are prefixed with :root[data-bs-theme] to outrank it.
-// ---------------------------------------------------------------------------
-:root[data-bs-theme] {
-    .ql-snow .ql-stroke,
-    .ql-snow .ql-stroke-miter {
-        stroke: var(--app-editor-icon);
-    }
-
-    .ql-snow .ql-fill,
-    .ql-snow .ql-stroke.ql-fill {
-        fill: var(--app-editor-icon);
-    }
-
-    .ql-snow .ql-picker {
-        color: var(--app-editor-icon);
-    }
-
-    // Hover, keyboard focus and the active (e.g. bold-on) state: the link colour.
-    .ql-snow.ql-toolbar {
-        button:hover,
-        button:focus,
-        button.ql-active,
-        .ql-picker-label:hover,
-        .ql-picker-label.ql-active,
-        .ql-picker-item:hover,
-        .ql-picker-item.ql-selected {
-            color: var(--bs-link-color);
-
-            .ql-stroke,
-            .ql-stroke-miter {
-                stroke: var(--bs-link-color);
-            }
-
-            .ql-fill,
-            .ql-stroke.ql-fill {
-                fill: var(--bs-link-color);
-            }
-        }
-    }
-
-    // Active toggles (bold on, list on…) also get an underline, so the state isn't
-    // shown by colour alone (WCAG 1.4.1). aria-pressed is kept in sync by template-editor.js.
-    .ql-snow.ql-toolbar button[aria-pressed="true"] {
-        box-shadow: inset 0 -2px 0 currentColor;
-    }
-
-    // Same boundary contrast as other fields (A-05), and text that follows the
-    // page font size so it scales with browser zoom and text-size settings.
-    .ql-toolbar.ql-snow,
-    .ql-container.ql-snow {
-        border-color: var(--app-input-border-color);
-    }
-
-    .ql-container.ql-snow {
-        font-family: inherit;
-        font-size: 1rem;
-    }
-
-    .ql-editor.ql-blank::before {
-        color: var(--bs-secondary-color);
-    }
-}
+// Quill template editor: themed in resources/css/app.css (T-045, T-048 §4.21).
 
 // Skip-link target (T-030): focus lands on <main id="main" tabindex="-1">; a 3px
 // ring around the whole page content would only distract.

@@ -146,7 +146,8 @@ class TwoFactorController extends Controller
     {
         $this->twoFactor->cancelSetup($request->user());
 
-        return redirect()->route('profile.edit');
+        // During forced set-up the profile would only bounce back to the chooser.
+        return redirect()->route($request->user()->mustSetUpTwoFactor() ? 'profile.two-factor.start' : 'profile.edit');
     }
 
     /** Shown once, straight after the codes are made (they're only stored hashed). */
