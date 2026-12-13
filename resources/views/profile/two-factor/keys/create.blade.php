@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="container">
-    <p class="mb-2"><a href="{{ route('profile.edit') }}">← Back to profile</a></p>
+    <p class="mb-2"><a href="{{ route('profile.edit') }}"><x-icon name="back" class="me-1" />Back to profile</a></p>
     <h1 class="h3 mb-3">Add a security key</h1>
     @include('partials.two-factor-required-notice')
 

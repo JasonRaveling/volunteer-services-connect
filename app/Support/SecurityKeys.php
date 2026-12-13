@@ -3,82 +3,63 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Support\SecurityKeyOptions\RegistrationOptions;
+use App\Support\SecurityKeyOptions\VerificationOptions;
 use Illuminate\Support\Facades\Log;
-use Laragear\WebAuthn\Assertion\Creator\AssertionCreation;
-use Laragear\WebAuthn\Assertion\Creator\AssertionCreator;
-use Laragear\WebAuthn\Assertion\Validator\AssertionValidation;
-use Laragear\WebAuthn\Assertion\Validator\AssertionValidator;
-use Laragear\WebAuthn\Attestation\Creator\AttestationCreation;
-use Laragear\WebAuthn\Attestation\Creator\AttestationCreator;
-use Laragear\WebAuthn\Attestation\Validator\AttestationValidation;
-use Laragear\WebAuthn\Attestation\Validator\AttestationValidator;
-use Laragear\WebAuthn\Enums\ResidentKey;
-use Laragear\WebAuthn\Enums\UserVerification;
-use Laragear\WebAuthn\Events\CredentialCreated;
-use Laragear\WebAuthn\Exceptions\AssertionException;
-use Laragear\WebAuthn\Exceptions\AttestationException;
-use Laragear\WebAuthn\JsonTransport;
-use Laragear\WebAuthn\Models\WebAuthnCredential;
+use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Passkey;
+use Laravel\Passkeys\Passkeys;
+use Laravel\Passkeys\Support\WebAuthn;
+use RuntimeException;
 use Throwable;
+use Webauthn\PublicKeyCredential;
+use Webauthn\PublicKeyCredentialCreationOptions;
+use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * Security keys and passkeys as a SECOND factor (T-019), on laragear/webauthn's
- * ceremonies. Not passwordless: keys are only checked for a user we already know
- * (password step done, or signed in). Challenges live in the session.
+ * Security keys and passkeys as a SECOND factor (T-019), on laravel/passkeys'
+ * actions (T-026, D-007). Not passwordless: keys are only checked for a user we
+ * already know (password step done, or signed in), and the package's routes are off.
+ * Each ceremony's options are kept in the session and used once.
  */
 class SecurityKeys
 {
     public const NAME_MAX = 50;
 
-    public function __construct(private TwoFactor $twoFactor) {}
+    private const CREATION_KEY = 'security_keys.creation';
+
+    private const ASSERTION_KEY = 'security_keys.assertion';
 
     /** Options for navigator.credentials.create(). */
     public function creationOptions(User $user): array
     {
-        $this->useToolNameAsRelyingParty();
+        $options = app(RegistrationOptions::class)($user);
+        $this->remember(self::CREATION_KEY, $options);
 
-        $creation = new AttestationCreation(
-            $user,
-            residentKey: ResidentKey::Discouraged,      // second factor, not a passkey sign-in
-            userVerification: UserVerification::Preferred,
-        );
-
-        return app(AttestationCreator::class)->send($creation)
-            ->then(fn (AttestationCreation $c) => $c->json)->toArray();
+        return WebAuthn::toBrowserArray($options);
     }
 
     /**
      * Check the browser's attestation and save the key.
      *
-     * @throws AttestationException when the response is invalid or for another challenge
+     * @throws Throwable when the response is invalid, a duplicate or for another challenge
      */
-    public function register(User $user, array $credential, string $name): WebAuthnCredential
+    public function register(User $user, array $credential, string $name): Passkey
     {
-        $saved = app(AttestationValidator::class)
-            ->send(new AttestationValidation($user, new JsonTransport($this->only($credential, AttestationValidation::REQUEST_KEYS))))
-            ->then(fn (AttestationValidation $v) => $v->credential);
+        $options = $this->recall(self::CREATION_KEY, PublicKeyCredentialCreationOptions::class)
+            ?? throw new RuntimeException('No security key registration in progress (or it timed out).');
 
-        $saved->forceFill(['alias' => $name])->save();
-        CredentialCreated::dispatch($user, $saved);
-
-        return $saved;
+        return app(StorePasskey::class)($user, $name, $this->credential($credential), $options);
     }
 
     /** Options for navigator.credentials.get(), limited to this user's keys. */
     public function assertionOptions(User $user): array
     {
-        $creation = new AssertionCreation($user, userVerification: UserVerification::Preferred);
+        $options = app(VerificationOptions::class)($user);
+        $this->remember(self::ASSERTION_KEY, $options);
 
-        $options = app(AssertionCreator::class)->send($creation)
-            ->then(fn (AssertionCreation $c) => $c->json)->toArray();
-
-        // The package lists disabled (e.g. cloned) keys too; don't offer them to the browser.
-        // (They're refused on verify either way.)
-        $enabled = $user->webAuthnCredentials()->whereNull('disabled_at')->pluck('id')->all();
-        $options['allowCredentials'] = collect($options['allowCredentials'] ?? [])
-            ->filter(fn ($c) => in_array($c['id'], $enabled, true))->values()->all();
-
-        return $options;
+        return WebAuthn::toBrowserArray($options);
     }
 
     /**
@@ -88,29 +69,36 @@ class SecurityKeys
      */
     public function verify(User $user, array $assertion): string
     {
-        // A key that isn't one of this user's (active) keys gets its own message.
-        $id = $assertion['id'] ?? null;
-        if (! is_string($id) || ! $user->webAuthnCredentials()->whereKey($id)->whereNull('disabled_at')->exists()) {
+        // Use up the challenge first, whatever happens next (T-035): every attempt,
+        // including one with someone else's key, needs fresh options.
+        $options = $this->recall(self::ASSERTION_KEY, PublicKeyCredentialRequestOptions::class);
+
+        // A key that isn't one of this user's keys gets its own message.
+        $id = $assertion['rawId'] ?? $assertion['id'] ?? null;
+        if (! is_string($id) || ! $user->passkeys()->where('credential_id', $id)->exists()) {
             return 'unknown';
         }
 
-        try {
-            $credential = app(AssertionValidator::class)
-                ->send(new AssertionValidation(new JsonTransport($this->only($assertion, AssertionValidation::REQUEST_KEYS)), $user))
-                ->then(fn (AssertionValidation $v) => $v->credential);
-        } catch (AssertionException $e) {
-            Log::info('Security key assertion rejected', ['user_id' => $user->getKey(), 'reason' => $e->getMessage()]);
-
+        if ($options === null) {
             return 'invalid';
+        }
+
+        try {
+            // Also enforces ownership and sets last_used_at.
+            app(VerifyPasskey::class)($this->credential($assertion), $options, $user);
         } catch (Throwable $e) {
-            report($e);
+            Log::info('Security key assertion rejected', ['user_id' => $user->getKey(), 'reason' => $e->getMessage()]);
 
             return 'invalid';
         }
 
-        $credential->forceFill(['last_used_at' => now()])->save();
-
         return 'ok';
+    }
+
+    /** The credential with this browser id, if anyone has registered it. */
+    public static function exists(string $credentialId): bool
+    {
+        return Passkeys::passkeyModel()::where('credential_id', $credentialId)->exists();
     }
 
     /** Decode the JSON a form posted (the JS module puts the credential in a hidden field). */
@@ -127,17 +115,48 @@ class SecurityKeys
 
     public static function defaultName(User $user): string
     {
-        return 'Security key '.($user->webAuthnCredentials()->count() + 1);
+        return 'Security key '.($user->passkeys()->count() + 1);
     }
 
-    private function useToolNameAsRelyingParty(): void
+    private function credential(array $data): PublicKeyCredential
     {
-        config(['webauthn.relying_party.name' => $this->twoFactor->issuer()]);
+        $allowed = array_intersect_key($data, array_flip(['id', 'rawId', 'type', 'response', 'clientExtensionResults', 'authenticatorAttachment']));
+        // json_decode(…, true) turns {} into [], which would re-encode as a list.
+        if (empty($allowed['clientExtensionResults'])) {
+            unset($allowed['clientExtensionResults']);
+        }
+        if (empty($allowed['authenticatorAttachment'])) {
+            unset($allowed['authenticatorAttachment']);
+        }
+
+        return WebAuthn::fromJson(json_encode($allowed, JSON_THROW_ON_ERROR), PublicKeyCredential::class);
     }
 
-    /** @param  list<string>  $keys */
-    private function only(array $data, array $keys): array
+    private function remember(string $key, object $options): void
     {
-        return array_intersect_key($data, array_flip($keys));
+        session()->put($key, ['options' => WebAuthn::toJson($options), 'at' => now()->timestamp]);
+    }
+
+    /**
+     * The stored options, once (pulled, so a challenge can't be replayed), and only
+     * within the ceremony timeout plus a little slack.
+     *
+     * @template T of object
+     *
+     * @param  class-string<T>  $class
+     * @return T|null
+     */
+    private function recall(string $key, string $class): ?object
+    {
+        $stored = session()->pull($key);
+        if (! is_array($stored) || ! is_string($stored['options'] ?? null)) {
+            return null;
+        }
+
+        if (now()->timestamp - (int) ($stored['at'] ?? 0) > intdiv(Passkeys::timeout(), 1000) + 60) {
+            return null;
+        }
+
+        return WebAuthn::fromJson($stored['options'], $class);
     }
 }

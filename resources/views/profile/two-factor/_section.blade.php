@@ -3,7 +3,7 @@
 @php
     $tfaOn = $user->hasTwoFactorEnabled();
     $hasApp = $user->hasAuthenticatorApp();
-    $keys = $user->webAuthnCredentials()->whereNull('disabled_at')->orderBy('created_at')->get();
+    $keys = $user->passkeys()->orderBy('created_at')->get();
     $codesLeft = $tfaOn ? $user->unusedRecoveryCodeCount() : 0;
     $methodCount = ($hasApp ? 1 : 0) + $keys->count();
     // Dates in the Settings timezone, like the notice emails.
@@ -15,7 +15,7 @@
         <h2 id="tfa-heading" class="h4 mb-2">Two-factor sign-in</h2>
         <p class="mb-2">Status:
             @if ($tfaOn)
-                <span class="badge text-bg-success"><span aria-hidden="true">✓ </span>On</span>
+                <span class="badge text-bg-success"><x-icon name="on" class="me-1" />On</span>
             @else
                 <span class="badge text-bg-secondary">Off</span>
             @endif
@@ -59,26 +59,26 @@
             <ul class="list-unstyled mb-3">
                 @foreach ($keys as $key)
                     @php
-                        $lastUsed = $key->last_used_at ? \Illuminate\Support\Carbon::parse($key->last_used_at)->tz($tz) : null;
+                        $lastUsed = $key->last_used_at?->copy()->tz($tz);
                         $isLast = $methodCount === 1;
                     @endphp
                     <li class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom">
                         <div class="me-auto">
-                            <strong class="text-break">{{ $key->alias }}</strong>
+                            <strong class="text-break">{{ $key->name }}</strong>
                             <span class="d-block small text-body-secondary">
                                 Added {{ $key->created_at->copy()->tz($tz)->format('j M Y') }} ·
                                 Last used {{ $lastUsed ? ($lastUsed->isSameDay(now($tz)) ? 'today' : $lastUsed->format('j M Y')) : 'never' }}
                             </span>
                         </div>
                         <a href="{{ route('profile.two-factor.keys.edit', $key->id) }}" class="btn btn-sm btn-outline-secondary"
-                           aria-label="Rename {{ $key->alias }}">Rename</a>
+                           aria-label="Rename {{ $key->name }}">Rename</a>
                         <form method="POST" action="{{ route('profile.two-factor.keys.destroy', $key->id) }}"
                               data-confirm="{{ $isLast
-                                  ? "Remove '{$key->alias}'? It's your only two-factor method, so two-factor sign-in will be turned off."
-                                  : "Remove the security key '{$key->alias}'? You won't be able to use it to sign in." }}">
+                                  ? "Remove '{$key->name}'? It's your only two-factor method, so two-factor sign-in will be turned off."
+                                  : "Remove the security key '{$key->name}'? You won't be able to use it to sign in." }}">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ $key->alias }}">Remove</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ $key->name }}">Remove</button>
                         </form>
                     </li>
                 @endforeach

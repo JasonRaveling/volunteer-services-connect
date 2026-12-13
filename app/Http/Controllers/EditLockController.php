@@ -37,7 +37,11 @@ class EditLockController extends Controller
 
     public function destroy(Request $request): JsonResponse
     {
-        $this->locks->release($this->lockable($request), $request->user(), force: (bool) $request->user()->is_admin);
+        // F-10: only the explicit "Force unlock" button (force=1) removes someone
+        // else's lock, and only for admins. The pagehide beacon releases only our own.
+        $force = $request->boolean('force') && $request->user()->is_admin;
+
+        $this->locks->release($this->lockable($request), $request->user(), force: $force);
 
         return response()->json(['ok' => true]);
     }

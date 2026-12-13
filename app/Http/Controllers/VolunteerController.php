@@ -8,6 +8,7 @@ use App\Models\Congregation;
 use App\Models\Department;
 use App\Models\Setting;
 use App\Models\Volunteer;
+use App\Support\SafeReturnPath;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,6 +19,10 @@ class VolunteerController extends Controller
 
     public function index(Request $request): View
     {
+        // F-09: put clean scalar filters back on the request, so the query, the
+        // pagination links and the view's request('q') etc. never see an array.
+        $request->merge($this->filters($request));
+
         $volunteers = Volunteer::query()
             ->with(['congregation', 'departments'])
             ->when($request->input('q'), fn ($query, $term) => $query->where(
@@ -59,7 +64,7 @@ class VolunteerController extends Controller
         return redirect()->route('volunteers.index')->with('status', "Added {$volunteer->full_name}.");
     }
 
-    public function edit(Volunteer $volunteer): View
+    public function edit(Request $request, Volunteer $volunteer): View
     {
         $volunteer->load('departments');
         [$readOnly, $lock] = $this->acquireEditLock($volunteer);
@@ -69,11 +74,17 @@ class VolunteerController extends Controller
             'volunteer' => $volunteer,
             'readOnly' => $readOnly,
             'lock' => $lock,
+            // e.g. the dashboard's "Unknown congregation" list sends people back there.
+            'returnTo' => SafeReturnPath::from($request->query('return')),
         ]);
     }
 
     public function update(VolunteerRequest $request, Volunteer $volunteer): RedirectResponse
     {
+        if ($rejected = $this->rejectIfLockedByOther($volunteer)) {
+            return $rejected;
+        }
+
         if (! $request->boolean('allow_duplicate') && $duplicate = $this->findDuplicate($request, $volunteer->id)) {
             return back()->withInput()->with('duplicate_volunteer_id', $duplicate->id);
         }
@@ -89,7 +100,11 @@ class VolunteerController extends Controller
 
         $this->releaseEditLock($volunteer);
 
-        return redirect()->route('volunteers.index')->with('status', "Updated {$volunteer->fresh()->full_name}.");
+        $status = "Updated {$volunteer->fresh()->full_name}.";
+        $returnTo = SafeReturnPath::from($request->input('return'));
+
+        return ($returnTo ? redirect()->to($returnTo) : redirect()->route('volunteers.index'))
+            ->with('status', $status);
     }
 
     public function destroy(Volunteer $volunteer): RedirectResponse
@@ -98,6 +113,29 @@ class VolunteerController extends Controller
         $volunteer->delete();
 
         return redirect()->route('volunteers.index')->with('status', "Deleted {$name}.");
+    }
+
+    /**
+     * The list filters, type-checked (F-09): anything that isn't a plain value of the
+     * expected kind (e.g. ?q[]=x or ?department=abc) is dropped instead of reaching
+     * the query or the view, where an array would cause a 500.
+     *
+     * @return array{q: ?string, status: ?string, department: ?string, congregation: ?string}
+     */
+    private function filters(Request $request): array
+    {
+        $string = fn (string $key): ?string => is_string($value = $request->query($key)) && trim($value) !== ''
+            ? mb_substr(trim($value), 0, 100)
+            : null;
+        $id = fn (string $key): ?string => ctype_digit((string) $string($key)) ? $string($key) : null;
+        $status = $string('status');
+
+        return [
+            'q' => $string('q'),
+            'status' => array_key_exists((string) $status, config('ivs.statuses')) ? $status : null,
+            'department' => $id('department'),
+            'congregation' => $id('congregation'),
+        ];
     }
 
     /**

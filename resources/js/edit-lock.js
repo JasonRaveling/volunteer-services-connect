@@ -18,12 +18,33 @@
         navigator.sendBeacon(releaseUrl, data);
     };
 
+    // Show the "lost lock" message once (the container is a role="alert" live region)
+    // and stop heartbeating: the lock belongs to someone else now.
+    const showLost = (timer) => {
+        clearInterval(timer);
+        const box = document.querySelector('[data-edit-lock-lost]');
+        const template = document.getElementById('edit-lock-lost-message');
+        if (!box || !template || box.childElementCount) return;
+        box.append(template.content.cloneNode(true));
+        box.querySelector('[data-edit-lock-reload]')?.addEventListener('click', () => window.location.reload());
+    };
+
     if (mode === 'hold') {
-        const timer = setInterval(() => {
-            fetch(heartbeatUrl, {
-                method: 'POST',
-                headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' },
-            }).catch(() => {});
+        const timer = setInterval(async () => {
+            try {
+                const res = await fetch(heartbeatUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' },
+                });
+                // {"ok":false}: someone else holds the lock. 401/419: signed out or the
+                // session expired, so a save would fail too.
+                const data = res.ok ? await res.json() : null;
+                if ([401, 419].includes(res.status) || data?.ok === false) {
+                    showLost(timer);
+                }
+            } catch (e) {
+                // Network hiccup: keep trying on the next beat.
+            }
         }, 60000);
 
         window.addEventListener('pagehide', () => {
@@ -47,7 +68,8 @@
 
         document.querySelector('[data-force-unlock]')?.addEventListener('click', async (event) => {
             event.target.disabled = true;
-            await fetch(releaseUrl, {
+            // force=1: only this explicit admin action may remove someone else's lock.
+            await fetch(`${releaseUrl}?force=1`, {
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' },
             }).catch(() => {});

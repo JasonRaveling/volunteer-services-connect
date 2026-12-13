@@ -9,23 +9,33 @@
         const template = document.getElementById('overseer-row-template');
         const addBtn = document.querySelector('[data-add-overseer]');
 
+        const nameField = (row) => row?.querySelector('input[name$="[name]"]');
+
         addBtn?.addEventListener('click', () => {
             const index = parseInt(container.dataset.nextIndex || '0', 10);
             container.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', index));
             container.dataset.nextIndex = String(index + 1);
+            // A-26: put the user straight into the new row.
+            nameField(container.lastElementChild)?.focus();
         });
 
         container.addEventListener('click', (event) => {
             if (!event.target.closest('[data-remove-overseer]')) return;
 
             const rows = container.querySelectorAll('.overseer-row');
+            const row = event.target.closest('.overseer-row');
             if (rows.length > 1) {
-                event.target.closest('.overseer-row').remove();
+                // A-26: focus would otherwise drop to the page; go to the row above, or to
+                // "Add overseer" when the first row was removed.
+                const previous = row.previousElementSibling;
+                row.remove();
+                (nameField(previous) || addBtn)?.focus();
             } else {
                 // Keep at least one row visible; just clear it.
                 rows[0].querySelectorAll('input').forEach((input) => {
                     input.value = '';
                 });
+                nameField(rows[0])?.focus();
             }
         });
     };

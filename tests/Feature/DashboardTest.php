@@ -85,4 +85,82 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertSee('May 15'); // {{ response_due_date }} rendered from the setting
     }
+
+    // --- unknown congregation group (T-028) ---
+
+    public function test_unknown_congregation_lists_volunteers_with_edit_links_instead_of_an_email(): void
+    {
+        $attendants = Department::factory()->create(['name' => 'Attendants']);
+        $parking = Department::factory()->create(['name' => 'Parking']);
+        $sean = Volunteer::factory()->create(['first_name' => 'Sean', 'last_name' => "O'Brien", 'congregation_id' => null, 'status' => 'waiting']);
+        $sean->departments()->attach([$attendants->id, $parking->id]); // two departments, still listed once
+        $ana = Volunteer::factory()->create(['first_name' => 'Ana', 'last_name' => 'Abbott', 'congregation_id' => null]);
+
+        $html = $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent();
+
+        $start = strpos($html, 'Unknown congregation');
+        $this->assertNotFalse($start);
+        $section = substr($html, $start, strpos($html, '</div>', strpos($html, 'list-group', $start)) - $start);
+
+        // Count badge, explanation, a real list.
+        $this->assertStringContainsString('Assign congregations (2)', $section);
+        $this->assertStringContainsString("These volunteers have no congregation. Add one so they're included in the emails.", $section);
+        $this->assertSame(2, substr_count($section, '<li class="list-group-item'));
+
+        // Each volunteer once, escaped, with an edit link named after them and a decorative icon.
+        $editUrl = fn (Volunteer $v) => route('volunteers.edit', ['volunteer' => $v, 'return' => '/?open=unknown']);
+        $this->assertSame(1, substr_count($section, 'href="'.$editUrl($sean).'"'));
+        $this->assertSame(1, substr_count($section, 'href="'.$editUrl($ana).'"'));
+        $this->assertStringContainsString('<span class="visually-hidden">Edit O&#039;Brien, Sean</span>', $section);
+        $this->assertStringContainsString('<span class="visually-hidden">Edit Abbott, Ana</span>', $section);
+        $this->assertStringContainsString('aria-hidden="true"', $section);
+        $this->assertStringContainsString('(Attendants, Parking)', $section);
+        $this->assertStringNotContainsString("O'Brien", $html); // never unescaped
+
+        // No email template for this group.
+        $this->assertStringNotContainsString('Copy subject', $section);
+        $this->assertStringNotContainsString('email-text', $section);
+        $this->assertStringNotContainsString('Volunteer approval request', $section);
+    }
+
+    public function test_unknown_congregation_group_is_hidden_when_every_volunteer_has_one(): void
+    {
+        $congregation = Congregation::factory()->create(['name' => 'Ely']);
+        Volunteer::factory()->for($congregation)->create();
+
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Volunteer approval request (Ely)')
+            ->assertDontSee('Unknown congregation')
+            ->assertDontSee('Assign congregations');
+    }
+
+    public function test_known_congregations_still_get_their_email_next_to_the_unknown_list(): void
+    {
+        $congregation = Congregation::factory()->create(['name' => 'Ely', 'email' => 'boe@example.com']);
+        Volunteer::factory()->for($congregation)->create(['first_name' => 'John', 'last_name' => 'Smith']);
+        Volunteer::factory()->create(['first_name' => 'No', 'last_name' => 'Cong', 'congregation_id' => null]);
+
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder(['Unknown congregation', 'Cong, No', 'Ely', 'boe@example.com', 'Volunteer approval request (Ely)', 'John Smith']);
+    }
+
+    public function test_open_unknown_expands_only_the_unknown_group(): void
+    {
+        Volunteer::factory()->create(['congregation_id' => null]);
+        Volunteer::factory()->for(Congregation::factory()->create(['name' => 'Ely']))->create();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(route('dashboard', ['open' => 'unknown']))
+            ->assertOk()
+            ->assertSee('<div id="boe-0" class="accordion-collapse collapse  show "', false)
+            ->assertSee('aria-expanded="true" aria-controls="boe-0"  autofocus', false) // T-036: focus returns to the group
+            ->assertSee('aria-expanded="false" aria-controls="boe-1"', false);
+
+        $this->actingAs($user)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('aria-expanded="true"', false)
+            ->assertDontSee('autofocus', false);
+    }
 }

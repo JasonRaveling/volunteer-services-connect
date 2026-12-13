@@ -178,7 +178,7 @@ class TwoFactor
     {
         DB::transaction(function () use ($user) {
             $user->recoveryCodes()->delete();
-            $user->webAuthnCredentials()->delete();
+            $user->passkeys()->delete();
             $user->forceFill([
                 'two_factor_secret' => null,
                 'two_factor_confirmed_at' => null,

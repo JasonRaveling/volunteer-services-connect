@@ -1,0 +1,17 @@
+// Heroicons inlined by <x-icon> (T-031). Icons next to text are 1em (16px at body size,
+// following zoom); icon-only buttons and theme-menu items are 20px (Heroicons 20/solid).
+// Colour is always currentColor, so contrast follows the text and forced colours work.
+.icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    flex-shrink: 0;
+}
+
+.btn-icon .icon,
+.dropdown-item .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    vertical-align: -0.25em;
+}

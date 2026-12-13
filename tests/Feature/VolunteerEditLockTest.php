@@ -107,7 +107,7 @@ class VolunteerEditLockTest extends TestCase
         $this->actingAs($owner)->get(route('volunteers.edit', $volunteer));
         $this->assertDatabaseCount('edit_locks', 1);
 
-        $this->actingAs($admin)->deleteJson(route('volunteers.lock.destroy', $volunteer))->assertOk();
+        $this->actingAs($admin)->deleteJson(route('volunteers.lock.destroy', [$volunteer, 'force' => 1]))->assertOk();
         $this->assertDatabaseCount('edit_locks', 0);
     }
 }

@@ -1,5 +1,7 @@
 @extends('layouts.public')
 
+@section('title', $department->name.' – Volunteer status')
+
 @section('content')
     <h1 class="h3 mb-1">{{ $department->name }}</h1>
     <p class="text-body-secondary mb-1">Volunteer status</p>

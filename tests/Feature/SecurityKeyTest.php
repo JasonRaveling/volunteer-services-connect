@@ -5,18 +5,20 @@ namespace Tests\Feature;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\SignInSecurityChanged;
+use App\Support\SecurityKeyOptions\VerificationOptions;
 use App\Support\TwoFactor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
-use Laragear\WebAuthn\Models\WebAuthnCredential;
+use Illuminate\Support\Facades\Route;
+use Laravel\Passkeys\Passkey;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Support\VirtualAuthenticator;
 use Tests\TestCase;
 
 /**
  * T-019: security keys and passkeys as a second factor. Uses a software authenticator
- * (tests/Support/VirtualAuthenticator) so laragear/webauthn's real ceremonies run.
+ * (tests/Support/VirtualAuthenticator) so laravel/passkeys' real checks run.
  */
 class SecurityKeyTest extends TestCase
 {
@@ -26,7 +28,7 @@ class SecurityKeyTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(Carbon::parse('2026-12-12 10:00:15'));
-        config(['app.url' => 'http://localhost', 'webauthn.relying_party.id' => null]);
+        config(['app.url' => 'http://localhost', 'passkeys.relying_party_id' => 'localhost', 'passkeys.allowed_origins' => ['http://localhost']]);
         Notification::fake();
     }
 
@@ -55,6 +57,12 @@ class SecurityKeyTest extends TestCase
         $this->flushSession();
 
         return [$user->fresh(), $key];
+    }
+
+    /** The key's database id (used in the rename/remove URLs). */
+    private function rowId(VirtualAuthenticator $key): int
+    {
+        return Passkey::where('credential_id', $key->id())->value('id');
     }
 
     private function startChallenge(User $user): void
@@ -116,7 +124,7 @@ class SecurityKeyTest extends TestCase
         $this->assertTrue($user->hasTwoFactorEnabled());
         $this->assertFalse($user->hasAuthenticatorApp());
         $this->assertSame(TwoFactor::RECOVERY_CODE_COUNT, $user->unusedRecoveryCodeCount());
-        $this->assertSame('Blue YubiKey', $user->webAuthnCredentials()->first()->alias);
+        $this->assertSame('Blue YubiKey', $user->passkeys()->first()->name);
         Notification::assertSentToTimes($user, SignInSecurityChanged::class, 1);
         $this->assertSame($user->id, Activity::where('description', 'added security key "Blue YubiKey"')->first()->subject_id);
     }
@@ -139,7 +147,7 @@ class SecurityKeyTest extends TestCase
         [$user, $key] = $this->userWithKey();
 
         $this->addKey($user, $key)->assertSessionHasErrors(['credential' => 'This key is already added to your account.']);
-        $this->assertSame(1, $user->webAuthnCredentials()->count());
+        $this->assertSame(1, $user->passkeys()->count());
     }
 
     public function test_a_bad_or_stale_attestation_is_refused_with_the_saving_copy(): void
@@ -163,7 +171,7 @@ class SecurityKeyTest extends TestCase
         $key = new VirtualAuthenticator('localhost', 'https://evil.example');
 
         $this->addKey($user, $key)->assertSessionHasErrors('credential');
-        $this->assertSame(0, $user->webAuthnCredentials()->count());
+        $this->assertSame(0, $user->passkeys()->count());
     }
 
     public function test_key_names_are_limited_to_50_characters(): void
@@ -172,6 +180,52 @@ class SecurityKeyTest extends TestCase
 
         $this->addKey($user, new VirtualAuthenticator, str_repeat('a', 51))
             ->assertSessionHasErrors(['name' => 'Use 50 characters or fewer.']);
+    }
+
+    // --- Set-up chooser (T-038) ---
+
+    public function test_the_chooser_offers_the_app_and_a_security_key(): void
+    {
+        $user = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($user)->get(route('profile.two-factor.start'))->assertOk()
+            ->assertSee('<h1 class="h3 mb-3">Set up two-factor sign-in</h1>', false)
+            ->assertSee('aria-label="Ways to set up two-factor sign-in"', false)
+            ->assertSee('<a href="'.route('profile.two-factor.setup').'" class="fw-semibold">Use an authenticator app</a>', false)
+            ->assertSee('<a href="'.route('profile.two-factor.keys.create').'" class="fw-semibold">Use a security key or passkey</a>', false)
+            // The key choice is hidden until the script confirms keys can work here.
+            ->assertSee('<li class="mb-3" data-webauthn-option hidden>', false)
+            ->assertSee('Back to profile');
+    }
+
+    public function test_the_chooser_redirects_once_two_factor_is_on(): void
+    {
+        [$user] = $this->userWithKey();
+
+        $this->actingAs($user)->get(route('profile.two-factor.start'))->assertRedirect(route('profile.edit'));
+    }
+
+    public function test_forced_setup_can_be_finished_with_a_security_key(): void
+    {
+        config(['ivs.two_factor.required' => 'admins']);
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)->get(route('dashboard'))->assertRedirect(route('profile.two-factor.start'));
+        $this->get(route('profile.two-factor.start'))->assertOk()->assertDontSee('Back to profile');
+        // Pages outside setup stay closed...
+        $this->get(route('volunteers.index'))->assertRedirect(route('profile.two-factor.start'));
+
+        // ...but the key path is open all the way: password, add page, options, store, codes.
+        $this->get(route('profile.two-factor.keys.create'))->assertRedirect(route('password.confirm'));
+        $this->post('/password/confirm', ['password' => 'password'])->assertRedirect(route('profile.two-factor.keys.create'));
+        $this->get(route('profile.two-factor.keys.create'))->assertOk()
+            ->assertSee('Two-factor sign-in is required for your account.');
+        $options = $this->postJson(route('profile.two-factor.keys.options'))->assertOk()->json();
+        $this->post(route('profile.two-factor.keys.store'), ['name' => 'Desk key', 'credential' => json_encode((new VirtualAuthenticator)->create($options))])
+            ->assertRedirect(route('profile.two-factor.recovery-codes'));
+        $this->get(route('profile.two-factor.recovery-codes'))->assertOk();
+
+        $this->get(route('volunteers.index'))->assertOk();
     }
 
     // --- Signing in with a key ---
@@ -205,12 +259,32 @@ class SecurityKeyTest extends TestCase
             ->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
-        $this->assertNotNull(WebAuthnCredential::first()->last_used_at);
+        $this->assertNotNull(Passkey::first()->last_used_at);
     }
 
     public function test_key_options_need_a_pending_sign_in(): void
     {
         $this->postJson(route('two-factor.key-options'))->assertStatus(409);
+    }
+
+    public function test_assertion_options_are_never_username_less(): void
+    {
+        // Without keys there's nothing to ask for: an empty allow-list would let the
+        // browser offer any passkey for the site.
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('profile.two-factor.keys.assertion-options'))->assertNotFound();
+
+        $this->expectException(\InvalidArgumentException::class);
+        app(VerificationOptions::class)(User::factory()->create());
+    }
+
+    public function test_the_package_passkey_login_routes_are_not_registered(): void
+    {
+        foreach (['passkey.login-options', 'passkey.login', 'passkey.confirm', 'passkey.store', 'passkey.destroy'] as $name) {
+            $this->assertFalse(Route::has($name), $name);
+        }
+        $this->post('/passkeys/login')->assertNotFound();
+        $this->get('/passkeys/login/options')->assertNotFound();
     }
 
     public function test_a_bad_signature_fails_with_the_copy_and_counts_towards_the_limit(): void
@@ -241,24 +315,63 @@ class SecurityKeyTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_a_disabled_key_is_refused(): void
+    public function test_a_key_removed_from_the_account_is_not_offered_or_accepted(): void
     {
         [$user, $key] = $this->userWithKey();
         $second = new VirtualAuthenticator;
         $this->addKey($user, $second, 'Spare');
         auth()->logout();
-        WebAuthnCredential::whereKey($key->id())->update(['disabled_at' => now()]);
+        Passkey::where('credential_id', $key->id())->delete();
         $this->startChallenge($user);
 
         $options = $this->postJson(route('two-factor.key-options'))->json();
         $this->assertSame([$second->id()], array_column($options['allowCredentials'], 'id'));
 
         $this->post(route('two-factor.verify'), ['method' => 'key', 'credential' => json_encode($key->get($options))])
+            ->assertSessionHasErrors(['credential' => "This key isn't registered to your account. Try another key or choose another way below."]);
+        $this->assertGuest();
+    }
+
+    public function test_a_wrong_user_assertion_uses_up_the_challenge(): void
+    {
+        [$alice, $aliceKey] = $this->userWithKey();
+        [, $bobKey] = $this->userWithKey('Bob key');
+        $this->startChallenge($alice);
+        $options = $this->postJson(route('two-factor.key-options'))->json();
+
+        // Someone else's key against Alice's challenge...
+        $this->post(route('two-factor.verify'), ['method' => 'key', 'credential' => json_encode($bobKey->get($options))])
+            ->assertSessionHasErrors(['credential' => "This key isn't registered to your account. Try another key or choose another way below."]);
+        // ...means even Alice's genuine response to that same challenge is refused.
+        $this->post(route('two-factor.verify'), ['method' => 'key', 'credential' => json_encode($aliceKey->get($options))])
+            ->assertSessionHasErrors(['credential' => "That security key didn't work. Try again, or choose another way below."]);
+        $this->assertGuest();
+
+        // A fresh challenge works.
+        $options = $this->postJson(route('two-factor.key-options'))->json();
+        $this->post(route('two-factor.verify'), ['method' => 'key', 'credential' => json_encode($aliceKey->get($options))])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($alice);
+    }
+
+    public function test_a_challenge_can_only_be_used_once(): void
+    {
+        [$user, $key] = $this->userWithKey();
+        $this->startChallenge($user);
+        $options = $this->postJson(route('two-factor.key-options'))->json();
+        $assertion = $key->get($options);
+
+        // The first try fails on purpose (bad signature) and uses up the challenge...
+        $bad = $assertion;
+        $bad['response']['signature'] = VirtualAuthenticator::b64url(random_bytes(70));
+        $this->post(route('two-factor.verify'), ['method' => 'key', 'credential' => json_encode($bad)]);
+        // ...so even the genuine response to the same challenge is refused.
+        $this->post(route('two-factor.verify'), ['method' => 'key', 'credential' => json_encode($assertion)])
             ->assertSessionHasErrors('credential');
         $this->assertGuest();
     }
 
-    public function test_a_counter_going_backwards_is_refused_and_disables_the_cloned_key(): void
+    public function test_a_counter_going_backwards_is_refused(): void
     {
         [$user, $key] = $this->userWithKey();
         $this->startChallenge($user);
@@ -273,7 +386,6 @@ class SecurityKeyTest extends TestCase
             ->assertSessionHasErrors('credential');
 
         $this->assertGuest();
-        $this->assertNotNull(WebAuthnCredential::first()->disabled_at);
     }
 
     public function test_a_user_with_both_methods_defaults_to_the_app_and_can_switch(): void
@@ -299,7 +411,7 @@ class SecurityKeyTest extends TestCase
         $this->addKey($user, new VirtualAuthenticator, 'Work laptop');
 
         $this->signedIn($user)->get(route('profile.edit'))->assertOk()
-            ->assertSee('<span class="badge text-bg-success"><span aria-hidden="true">✓ </span>On</span>', false)
+            ->assertSee('<span class="badge text-bg-success"><svg class="icon icon-on me-1"', false)
             ->assertSee('aria-label="Rename Blue YubiKey"', false)
             ->assertSee('aria-label="Remove Blue YubiKey"', false)
             ->assertSee('aria-label="Rename Work laptop"', false)
@@ -312,17 +424,17 @@ class SecurityKeyTest extends TestCase
     {
         [$user, $key] = $this->userWithKey();
 
-        $this->signedIn($user)->get(route('profile.two-factor.keys.edit', $key->id()))->assertOk()
+        $this->signedIn($user)->get(route('profile.two-factor.keys.edit', $this->rowId($key)))->assertOk()
             ->assertSee('value="Blue YubiKey"', false);
-        $this->patch(route('profile.two-factor.keys.update', $key->id()), ['name' => ''])
+        $this->patch(route('profile.two-factor.keys.update', $this->rowId($key)), ['name' => ''])
             ->assertSessionHasErrors(['name' => 'Enter a name for this key.']);
-        $this->get(route('profile.two-factor.keys.edit', $key->id()))->assertDontSee(' required', false);
-        $this->patch(route('profile.two-factor.keys.update', $key->id()), ['name' => 'Keyring'])
+        $this->get(route('profile.two-factor.keys.edit', $this->rowId($key)))->assertDontSee(' required', false);
+        $this->patch(route('profile.two-factor.keys.update', $this->rowId($key)), ['name' => 'Keyring'])
             ->assertRedirect(route('profile.edit'))
             ->assertSessionHas('status', "Security key renamed to 'Keyring'.");
         $this->assertNotNull(Activity::where('description', 'renamed security key "Blue YubiKey" to "Keyring"')
             ->where('subject_id', $user->id)->first());
-        $this->assertSame('Keyring', WebAuthnCredential::first()->alias);
+        $this->assertSame('Keyring', Passkey::first()->name);
     }
 
     public function test_another_users_key_is_404_for_rename_and_remove(): void
@@ -330,10 +442,10 @@ class SecurityKeyTest extends TestCase
         [, $key] = $this->userWithKey();
         $mallory = User::factory()->create();
 
-        $this->signedIn($mallory)->get(route('profile.two-factor.keys.edit', $key->id()))->assertNotFound();
-        $this->patch(route('profile.two-factor.keys.update', $key->id()), ['name' => 'Mine'])->assertNotFound();
-        $this->delete(route('profile.two-factor.keys.destroy', $key->id()))->assertNotFound();
-        $this->assertSame('Blue YubiKey', WebAuthnCredential::first()->alias);
+        $this->signedIn($mallory)->get(route('profile.two-factor.keys.edit', $this->rowId($key)))->assertNotFound();
+        $this->patch(route('profile.two-factor.keys.update', $this->rowId($key)), ['name' => 'Mine'])->assertNotFound();
+        $this->delete(route('profile.two-factor.keys.destroy', $this->rowId($key)))->assertNotFound();
+        $this->assertSame('Blue YubiKey', Passkey::first()->name);
     }
 
     public function test_removing_one_of_two_keys_keeps_two_factor_on(): void
@@ -341,7 +453,7 @@ class SecurityKeyTest extends TestCase
         [$user, $key] = $this->userWithKey();
         $this->addKey($user, new VirtualAuthenticator, 'Spare');
 
-        $this->delete(route('profile.two-factor.keys.destroy', $key->id()))
+        $this->delete(route('profile.two-factor.keys.destroy', $this->rowId($key)))
             ->assertSessionHas('status', "Security key 'Blue YubiKey' removed.");
 
         $this->assertTrue($user->fresh()->hasTwoFactorEnabled());
@@ -355,7 +467,7 @@ class SecurityKeyTest extends TestCase
         $this->signedIn($user)->get(route('profile.edit'))
             ->assertSee("Remove 'Blue YubiKey'? It's your only two-factor method, so two-factor sign-in will be turned off.");
 
-        $this->delete(route('profile.two-factor.keys.destroy', $key->id()))
+        $this->delete(route('profile.two-factor.keys.destroy', $this->rowId($key)))
             ->assertSessionHas('status', 'Security key removed. Two-factor sign-in is now off.');
 
         $user->refresh();
@@ -428,7 +540,7 @@ class SecurityKeyTest extends TestCase
             ->assertSessionHas('status', 'Two-factor sign-in is off.');
 
         $this->assertFalse($user->fresh()->hasTwoFactorEnabled());
-        $this->assertSame(0, WebAuthnCredential::count());
+        $this->assertSame(0, Passkey::count());
     }
 
     public function test_an_admin_reset_removes_keys_and_lists_methods(): void
@@ -440,7 +552,7 @@ class SecurityKeyTest extends TestCase
             ->assertSee('Methods: 1 security key.');
         $this->delete(route('users.two-factor.destroy', $user))->assertRedirect(route('users.edit', $user));
 
-        $this->assertSame(0, WebAuthnCredential::count());
+        $this->assertSame(0, Passkey::count());
         $this->assertFalse($user->fresh()->hasTwoFactorEnabled());
     }
 }

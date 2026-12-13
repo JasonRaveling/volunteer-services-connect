@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\View\View;
-use Laragear\WebAuthn\Models\WebAuthnCredential;
+use Laravel\Passkeys\Passkey;
 use Throwable;
 
 /** Profile → security keys and passkeys (T-011 §2.5): add, rename, remove. */
@@ -39,6 +39,8 @@ class SecurityKeyController extends Controller
     /** JSON options for navigator.credentials.get(), for the signed-in user (used when turning 2FA off). */
     public function assertionOptions(Request $request): JsonResponse
     {
+        abort_unless($request->user()->hasSecurityKeys(), 404);
+
         return response()->json($this->keys->assertionOptions($request->user()));
     }
 
@@ -54,7 +56,7 @@ class SecurityKeyController extends Controller
             return back()->withInput()->withErrors(['credential' => 'Something went wrong saving the key. Try again.']);
         }
 
-        if (is_string($credential['id'] ?? null) && WebAuthnCredential::whereKey($credential['id'])->exists()) {
+        if (is_string($credential['rawId'] ?? null) && SecurityKeys::exists($credential['rawId'])) {
             return back()->withInput()->withErrors(['credential' => 'This key is already added to your account.']);
         }
 
@@ -106,19 +108,19 @@ class SecurityKeyController extends Controller
             'name.max' => 'Use '.SecurityKeys::NAME_MAX.' characters or fewer.',
         ]);
 
-        $oldName = $key->alias;
-        $key->forceFill(['alias' => trim($validated['name'])])->save();
+        $oldName = $key->name;
+        $key->forceFill(['name' => trim($validated['name'])])->save();
         activity()->performedOn($request->user())->causedBy($request->user())->event('updated')
-            ->log("renamed security key \"{$oldName}\" to \"{$key->alias}\"");
+            ->log("renamed security key \"{$oldName}\" to \"{$key->name}\"");
 
-        return redirect()->route('profile.edit')->with('status', "Security key renamed to '{$key->alias}'.");
+        return redirect()->route('profile.edit')->with('status', "Security key renamed to '{$key->name}'.");
     }
 
     public function destroy(Request $request, string $credential): RedirectResponse
     {
         $user = $request->user();
         $key = $this->find($user, $credential);
-        $name = $key->alias;
+        $name = $key->name;
         $key->delete();
 
         activity()->performedOn($user)->causedBy($user)->event('updated')->log("removed security key \"{$name}\"");
@@ -138,8 +140,8 @@ class SecurityKeyController extends Controller
     }
 
     /** Only the user's own keys: anyone else's id is a plain 404. */
-    private function find(User $user, string $id): WebAuthnCredential
+    private function find(User $user, string $id): Passkey
     {
-        return $user->webAuthnCredentials()->whereKey($id)->firstOrFail();
+        return $user->passkeys()->whereKey($id)->firstOrFail();
     }
 }

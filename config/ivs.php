@@ -17,19 +17,22 @@ return [
     'statuses' => [
         'waiting' => [
             'nicename' => 'Awaiting Approval',
-            'icon' => '◴',
+            'icon' => '◴',                   // plain-text symbol for emails (Q-011)
+            'ui_icon' => 'status-waiting',   // <x-icon> name for the UI (T-031)
             'color_email' => '#373737',     // inline hex, email templates only
             'color_ui_variant' => 'warning', // Bootstrap variant for UI badges
         ],
         'denied' => [
             'nicename' => 'Not Approved',
             'icon' => '∅',
+            'ui_icon' => 'status-denied',
             'color_email' => '#890000',
             'color_ui_variant' => 'danger',
         ],
         'approved' => [
             'nicename' => 'Approved',
-            'icon' => '🗸',
+            'icon' => '✓', // U+2713: wider font/mail-client support than U+1F5F8 (T-031, PM decision)
+            'ui_icon' => 'status-approved',
             'color_email' => '#006b00',
             'color_ui_variant' => 'success',
         ],

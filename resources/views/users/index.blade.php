@@ -9,7 +9,7 @@
 
     @include('partials.two-factor-prompt')
 
-    <div class="table-responsive position-relative">
+    <div class="table-responsive">
         <table class="table table-striped align-middle">
             <thead>
                 <tr>
@@ -48,12 +48,12 @@
                             @endif
                         </td>
                         <td class="text-end text-nowrap">
-                            <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit user">✏️</a>
+                            <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-secondary btn-icon" aria-label="Edit {{ $user->name }}"><x-icon name="edit" /></a>
                             @unless ($user->id === auth()->id())
                                 <form method="POST" action="{{ route('users.destroy', $user) }}" class="d-inline" data-confirm="Delete {{ $user->name }}?">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger" aria-label="Delete user">🗑</button>
+                                    <button class="btn btn-sm btn-outline-danger btn-icon" aria-label="Delete {{ $user->name }}"><x-icon name="delete" /></button>
                                 </form>
                             @endunless
                         </td>

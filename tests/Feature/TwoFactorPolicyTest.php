@@ -51,6 +51,7 @@ class TwoFactorPolicyTest extends TestCase
             $this->actingAs($admin)->get($url)
                 ->assertSee('<section class="alert alert-info" aria-labelledby="tfa-prompt-heading">', false)
                 ->assertSee('Protect your administrator account.')
+                ->assertSee('<a href="'.route('profile.two-factor.start').'"', false)
                 ->assertSee('Set up two-factor sign-in')
                 ->assertSee('Not now');
         }
@@ -102,7 +103,9 @@ class TwoFactorPolicyTest extends TestCase
 
         // Signed in long ago (e.g. remember-me): setup first asks for the password again.
         $this->actingAs($user)->withSession(['auth.password_confirmed_at' => now()->subHour()->timestamp])
-            ->get(route('volunteers.index'))->assertRedirect(route('profile.two-factor.setup'));
+            ->get(route('volunteers.index'))->assertRedirect(route('profile.two-factor.start'));
+        $this->get(route('profile.two-factor.start'))->assertOk()
+            ->assertSee('Two-factor sign-in is required for your account.');
         $this->get(route('profile.two-factor.setup'))->assertRedirect(route('password.confirm'));
 
         $this->get(route('password.confirm'))->assertOk()
@@ -128,7 +131,7 @@ class TwoFactorPolicyTest extends TestCase
         $staff = User::factory()->create();
 
         $this->actingAs($admin)->get(route('dashboard'))
-            ->assertRedirect(route('profile.two-factor.setup'));
+            ->assertRedirect(route('profile.two-factor.start'));
         $this->getJson(route('volunteers.index'))->assertForbidden()
             ->assertJson(['message' => EnsureTwoFactorEnabled::MESSAGE]);
 
@@ -140,9 +143,12 @@ class TwoFactorPolicyTest extends TestCase
         config(['ivs.two_factor.required' => 'all']);
         $staff = User::factory()->create();
 
-        $this->actingAs($staff)->get(route('dashboard'))->assertRedirect(route('profile.two-factor.setup'));
+        $this->actingAs($staff)->get(route('dashboard'))->assertRedirect(route('profile.two-factor.start'));
 
-        // The way through stays open: confirm password, set up, save codes.
+        // The way through stays open: choose the app, confirm password, set up, save codes.
+        $this->get(route('profile.two-factor.start'))->assertOk()
+            ->assertSee('href="'.route('profile.two-factor.setup').'"', false)
+            ->assertDontSee('Back to profile');
         $this->get(route('profile.two-factor.setup'))->assertRedirect(route('password.confirm'));
         $this->get(route('password.confirm'))->assertOk();
         $this->post('/password/confirm', ['password' => 'password'])->assertRedirect(route('profile.two-factor.setup'));

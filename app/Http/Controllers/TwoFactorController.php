@@ -32,6 +32,16 @@ class TwoFactorController extends Controller
         private SecurityNotices $notices,
     ) {}
 
+    /** The choice between an authenticator app and a security key (T-038). */
+    public function start(Request $request): View|RedirectResponse
+    {
+        if ($request->user()->hasTwoFactorEnabled()) {
+            return redirect()->route('profile.edit');
+        }
+
+        return view('profile.two-factor.start');
+    }
+
     public function setup(Request $request): View|RedirectResponse
     {
         $user = $request->user();

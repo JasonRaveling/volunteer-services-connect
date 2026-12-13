@@ -57,17 +57,17 @@
                             <td>{{ $volunteer->departments->pluck('name')->implode(', ') ?: '—' }}</td>
                             <td>
                                 <span class="badge rounded-pill text-bg-{{ $status['color_ui_variant'] ?? 'secondary' }}">
-                                    {{ $status['icon'] ?? '' }} {{ $status['nicename'] ?? $volunteer->status }}
+                                    @isset($status['ui_icon'])<x-icon :name="$status['ui_icon']" class="me-1" />@endisset{{ $status['nicename'] ?? $volunteer->status }}
                                 </span>
                             </td>
                             <td>{{ $volunteer->notes_public }}</td>
                             <td>{{ $volunteer->status_updated_at?->timezone($timezone)?->format($dateFormat) ?? '—' }}</td>
                             <td class="text-end text-nowrap">
-                                <a href="{{ route('volunteers.edit', $volunteer) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit volunteer">✏️</a>
+                                <a href="{{ route('volunteers.edit', $volunteer) }}" class="btn btn-sm btn-outline-secondary btn-icon" aria-label="Edit {{ $volunteer->full_name }}"><x-icon name="edit" /></a>
                                 <form method="POST" action="{{ route('volunteers.destroy', $volunteer) }}" class="d-inline" data-confirm="Delete {{ $volunteer->full_name }}?">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger" aria-label="Delete volunteer">🗑</button>
+                                    <button class="btn btn-sm btn-outline-danger btn-icon" aria-label="Delete {{ $volunteer->full_name }}"><x-icon name="delete" /></button>
                                 </form>
                             </td>
                         </tr>

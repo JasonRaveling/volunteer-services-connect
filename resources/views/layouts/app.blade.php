@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ $toolName }}</title>
+    {{-- A distinct title per page (A-07). A view may set the page part with @section('title', '…'). --}}
+    <title>{{ \App\Support\PageTitle::for(request()->route()?->getName(), $toolName ?? '', html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES)) }}</title>
 
     {{-- Set the colour theme before paint to avoid a flash of the wrong theme.
          Inline scripts need the CSP nonce (App\Http\Middleware\SecurityHeaders). --}}
@@ -22,9 +23,12 @@
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
 </head>
 <body>
+    {{-- Skip link (A-08): first focusable element, shown on focus. --}}
+    <a class="visually-hidden-focusable btn btn-primary position-absolute top-0 start-0 m-2 z-3" href="#main">Skip to main content</a>
+
     <div id="app" class="d-flex flex-column min-vh-100">
         <header>
-            <nav class="navbar navbar-expand-lg bg-body-tertiary">
+            <nav class="navbar navbar-expand-lg bg-body-tertiary" aria-label="Main">
                 <div class="container">
                     <a class="navbar-brand" href="{{ url('/') }}">{{ $toolName }}</a>
 
@@ -73,9 +77,9 @@
                                     Theme
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="theme-menu">
-                                    <li><button type="button" class="dropdown-item" data-bs-theme-value="light">&#9728;&#65039; Light</button></li>
-                                    <li><button type="button" class="dropdown-item" data-bs-theme-value="dark">&#127769; Dark</button></li>
-                                    <li><button type="button" class="dropdown-item" data-bs-theme-value="auto">&#128421;&#65039; Auto</button></li>
+                                    <li><button type="button" class="dropdown-item" data-bs-theme-value="light"><x-icon name="theme-light" class="me-2" />Light</button></li>
+                                    <li><button type="button" class="dropdown-item" data-bs-theme-value="dark"><x-icon name="theme-dark" class="me-2" />Dark</button></li>
+                                    <li><button type="button" class="dropdown-item" data-bs-theme-value="auto"><x-icon name="theme-auto" class="me-2" />Auto</button></li>
                                 </ul>
                             </li>
 
@@ -110,7 +114,7 @@
             </nav>
         </header>
 
-        <main class="py-4 flex-grow-1">
+        <main id="main" class="py-4 flex-grow-1" tabindex="-1">
             @if (session('status'))
                 <div class="container">
                     <div class="alert alert-success alert-dismissible fade show" role="alert">

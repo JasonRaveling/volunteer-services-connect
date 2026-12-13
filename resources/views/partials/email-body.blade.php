@@ -6,8 +6,8 @@
 <div class="card email-section mb-2">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span class="text-body-secondary">Email text</span>
-        <button type="button" class="btn btn-sm btn-outline-secondary copy-button" aria-label="Copy email text">
-            @include('partials.copy-icon')
+        <button type="button" class="btn btn-sm btn-outline-secondary btn-icon copy-button" aria-label="Copy email text">
+            <x-icon name="copy" />
         </button>
     </div>
     <div class="card-body email-text bg-white text-body rounded-bottom" data-bs-theme="light">{!! $body !!}</div>

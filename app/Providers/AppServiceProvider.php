@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,7 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Security keys are a second factor only (T-019/T-026): no passkey login,
+        // confirm or management routes from laravel/passkeys. Ours are in routes/two-factor.php.
+        Passkeys::ignoreRoutes();
     }
 
     /**

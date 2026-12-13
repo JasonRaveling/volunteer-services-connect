@@ -22,3 +22,13 @@ $form-check-input-border: var(--bs-border-width) solid var(--app-input-border-co
 // validation states). Every one of them derives its width from this variable;
 // a zero width keeps the box-shadow values valid but invisible.
 $focus-ring-width: 0;
+
+// T-029: the active dropdown item (e.g. "Profile" in the user menu) was white on
+// #0d6efd, exactly 4.50:1. The link colour gives white text 6.44:1 in both themes.
+$dropdown-link-active-bg: $link-color;
+
+// T-029: inline <code> in light mode was Bootstrap's #d63384 on #f8fafc (4.30:1).
+// Dark keeps Bootstrap's #e685b5 (6.16:1 on #212529, 5.32 on #2b3035); it has to be
+// pinned, because Bootstrap derives the dark value from $code-color.
+$code-color: #ab296a;
+$code-color-dark: #e685b5;

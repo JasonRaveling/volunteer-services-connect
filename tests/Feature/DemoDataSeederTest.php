@@ -51,7 +51,7 @@ class DemoDataSeederTest extends TestCase
         $this->assertTrue(Volunteer::where('first_name', 'Zoë')->exists());
         $this->assertTrue(Volunteer::where('last_name', '李')->exists());
         $this->assertTrue(Volunteer::whereRaw('length(first_name || last_name) > 60')->exists());
-        $this->assertTrue(Volunteer::whereNull('congregation_id')->exists());
+        $this->assertSame(2, Volunteer::whereNull('congregation_id')->count());
     }
 
     public function test_creates_known_logins_templates_and_share_links(): void

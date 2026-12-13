@@ -1,5 +1,7 @@
 @extends('layouts.public')
 
+@section('title', 'Enter passphrase')
+
 @section('content')
     <h1 class="h4 mb-1">Enter passphrase</h1>
     <p class="text-body-secondary">This shared page is protected.</p>

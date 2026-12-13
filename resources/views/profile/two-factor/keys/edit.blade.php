@@ -12,7 +12,7 @@
                 @php $nameError = $errors->has('name'); @endphp
                 <div class="mb-3">
                     <label for="name" class="form-label">Name for this key</label>
-                    <input type="text" id="name" name="name" value="{{ old('name', $key->alias) }}" maxlength="{{ \App\Support\SecurityKeys::NAME_MAX }}"
+                    <input type="text" id="name" name="name" value="{{ old('name', $key->name) }}" maxlength="{{ \App\Support\SecurityKeys::NAME_MAX }}"
                            autocomplete="off" class="form-control @if ($nameError) is-invalid @endif" autofocus
                            aria-describedby="name-hint{{ $nameError ? ' name-error' : '' }}" @if ($nameError) aria-invalid="true" @endif>
                     <div id="name-hint" class="form-text">So you can tell your keys apart, for example 'Blue YubiKey' or 'Work laptop'.</div>

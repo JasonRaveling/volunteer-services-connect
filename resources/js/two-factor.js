@@ -44,7 +44,9 @@
             const button = event.target.closest('button');
             if (!button) return;
 
-            if (button.dataset.copyText !== undefined) {
+            // Only the 2FA setup-key copy button (it has data-copy-status); other
+            // [data-copy-text] buttons (dashboard To/Subject) belong to copy-buttons.js.
+            if (button.dataset.copyText !== undefined && button.dataset.copyStatus) {
                 copy(button, button.dataset.copyText);
             } else if (button.dataset.copyList) {
                 copy(button, listText(button.dataset.copyList).text);

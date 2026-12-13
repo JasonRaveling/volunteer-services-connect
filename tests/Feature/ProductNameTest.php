@@ -50,7 +50,7 @@ class ProductNameTest extends TestCase
 
         $html = $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<title>VS Connect</title>', $html);
+        $this->assertStringContainsString('<title>Emails – VS Connect</title>', $html);
         // Navbar brand, footer and About modal.
         $this->assertGreaterThanOrEqual(4, substr_count($html, 'VS Connect'));
         $this->assertStringNotContainsString('IVS Email Generator', $html);

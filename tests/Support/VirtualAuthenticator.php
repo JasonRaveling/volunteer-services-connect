@@ -4,7 +4,7 @@ namespace Tests\Support;
 
 /**
  * A software security key for tests (T-019): an EC P-256 key pair that produces the
- * same JSON the browser module posts, so laragear/webauthn's real pipelines run.
+ * same JSON the browser module posts, so the real WebAuthn checks (laravel/passkeys on web-auth/webauthn-lib) run.
  * Only what's needed: "none" attestation, ES256, a tiny CBOR encoder.
  */
 class VirtualAuthenticator
@@ -54,6 +54,9 @@ class VirtualAuthenticator
                 'attestationObject' => self::b64url($attestation),
                 'transports' => ['usb'],
             ],
+            // As resources/js/security-keys.js sends them.
+            'clientExtensionResults' => ['credProps' => ['rk' => false]],
+            'authenticatorAttachment' => 'cross-platform',
         ];
     }
 
@@ -75,6 +78,8 @@ class VirtualAuthenticator
                 'signature' => self::b64url($signature),
                 'userHandle' => null,
             ],
+            'clientExtensionResults' => [],
+            'authenticatorAttachment' => 'cross-platform',
         ];
     }
 

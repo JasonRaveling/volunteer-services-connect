@@ -4,9 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Congregation;
 use Closure;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class CongregationRequest extends FormRequest
 {
@@ -27,23 +25,6 @@ class CongregationRequest extends FormRequest
     }
 
     /**
-     * The volunteer form's quick-add posts JSON and needs a JSON 422 back so it can
-     * show the error. bootstrap/app.php only renders JSON errors for api/*, so
-     * without this the request would be redirected to an HTML page instead.
-     */
-    protected function failedValidation(Validator $validator): void
-    {
-        if ($this->wantsJson()) {
-            throw new HttpResponseException(response()->json([
-                'message' => $validator->errors()->first(),
-                'errors' => $validator->errors(),
-            ], 422));
-        }
-
-        parent::failedValidation($validator);
-    }
-
-    /**
      * Case-insensitive unique congregation name (ignoring the record being edited).
      */
     private function uniqueNameRule(): Closure
@@ -51,7 +32,12 @@ class CongregationRequest extends FormRequest
         $ignoreId = $this->route('congregation')?->id;
 
         return function (string $attribute, mixed $value, Closure $fail) use ($ignoreId) {
-            $exists = Congregation::whereRaw('lower(trim(name)) = ?', [strtolower(trim((string) $value))])
+            // The 'string' rule reports non-strings; don't cast an array here (F-09).
+            if (! is_string($value)) {
+                return;
+            }
+
+            $exists = Congregation::whereRaw('lower(trim(name)) = ?', [strtolower(trim($value))])
                 ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
                 ->exists();
 

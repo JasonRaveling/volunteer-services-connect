@@ -6,6 +6,9 @@
     <form method="POST" action="{{ route('volunteers.update', $volunteer) }}">
         @csrf
         @method('PUT')
+        @if ($returnTo)
+            <input type="hidden" name="return" value="{{ $returnTo }}">
+        @endif
         @include('volunteers._form')
     </form>
 </div>

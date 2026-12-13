@@ -81,7 +81,7 @@ class ImportVolunteers extends Command
                 // Congregation (nullable — blank means "unknown").
                 $congregationId = null;
                 if (($congName = $get($row, 'congregation')) !== '') {
-                    $congregation = Congregation::firstOrCreate(['name' => $congName]);
+                    $congregation = $this->firstOrCreateByName(Congregation::class, $congName);
                     $stats['congregations'] += $congregation->wasRecentlyCreated ? 1 : 0;
                     $congregationId = $congregation->id;
                 }
@@ -91,7 +91,7 @@ class ImportVolunteers extends Command
                     $deptName = 'Unassigned';
                     $stats['rows_without_department']++;
                 }
-                $department = Department::firstOrCreate(['name' => $deptName]);
+                $department = $this->firstOrCreateByName(Department::class, $deptName);
                 $stats['departments'] += $department->wasRecentlyCreated ? 1 : 0;
 
                 // Overseer name -> department overseer (legacy data has no overseer email).
@@ -151,5 +151,22 @@ class ImportVolunteers extends Command
             (bool) preg_match('/^(n|no)$/', $approved) => 'denied',
             default => 'waiting',
         };
+    }
+
+    /**
+     * Match names the way the app's forms do (F-15): case-insensitive, ignoring
+     * surrounding spaces, so "Hall A" and " hall a " end up as one record.
+     *
+     * @template T of Congregation|Department
+     *
+     * @param  class-string<T>  $model
+     * @return T
+     */
+    private function firstOrCreateByName(string $model, string $name)
+    {
+        $name = trim($name);
+
+        return $model::whereRaw('lower(trim(name)) = ?', [strtolower($name)])->first()
+            ?? $model::create(['name' => $name]);
     }
 }

@@ -29,7 +29,7 @@ class PublicOverseerController extends Controller
 
         return $this->noindex(response()->view('share.show', [
             'department' => $department,
-            'volunteerList' => $generator->volunteerListHtml($department->volunteers, withDepartments: false),
+            'volunteerList' => $generator->volunteerListHtml($department->volunteers, withDepartments: false, groupHeadingLevel: 2),
             'overseerNames' => $department->overseers->pluck('name')->implode(', '),
         ]));
     }
@@ -44,7 +44,8 @@ class PublicOverseerController extends Controller
         }
 
         if ($department->share_passphrase_hash
-            && Hash::check((string) $request->input('passphrase'), $department->share_passphrase_hash)) {
+            && is_string($passphrase = $request->input('passphrase'))
+            && Hash::check($passphrase, $department->share_passphrase_hash)) {
             $request->session()->put($this->sessionKey($token), true);
 
             return redirect()->route('share.show', $token);

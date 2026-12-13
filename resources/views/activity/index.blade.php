@@ -33,7 +33,8 @@
                                     <div>
                                         <span class="text-body-secondary">{{ $change['field'] }}:</span>
                                         @if (! is_null($change['from']))
-                                            <del class="text-body-secondary">{{ $change['from'] }}</del> &rarr;
+                                            <span class="visually-hidden">from </span><del class="text-body-secondary">{{ $change['from'] }}</del>
+                                            <x-icon name="changed-to" /><span class="visually-hidden"> changed to</span>
                                         @endif
                                         {{ $change['to'] }}
                                     </div>

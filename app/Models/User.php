@@ -9,15 +9,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Laragear\WebAuthn\Contracts\WebAuthnAuthenticatable;
-use Laragear\WebAuthn\WebAuthnAuthentication;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-class User extends Authenticatable implements WebAuthnAuthenticatable
+class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, LogsActivity, Notifiable, WebAuthnAuthentication;
+    use HasFactory, LogsActivity, Notifiable, PasskeyAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -100,13 +100,13 @@ class User extends Authenticatable implements WebAuthnAuthenticatable
 
     public function hasSecurityKeys(): bool
     {
-        return $this->webAuthnCredentials()->whereNull('disabled_at')->exists();
+        return $this->passkeys()->exists();
     }
 
     /** When two-factor sign-in was first turned on (app confirmed or first key added). */
     public function twoFactorEnabledSince(): ?Carbon
     {
-        $firstKey = $this->webAuthnCredentials()->whereNull('disabled_at')->min('created_at');
+        $firstKey = $this->passkeys()->min('created_at');
         $dates = array_filter([
             $this->hasAuthenticatorApp() ? $this->two_factor_confirmed_at : null,
             $firstKey ? Carbon::parse($firstKey) : null,

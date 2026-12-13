@@ -39,10 +39,11 @@
                     </div>
 
                     <div>
-                        <label class="form-label">Body</label>
+                        <label class="form-label" id="{{ $type }}-body-label" data-editor-body-label>Body</label>
                         {{-- old() holds the raw submitted input after a failed save, so sanitise it here too. --}}
                         <div data-editor-body>{!! \App\Support\TemplateSanitizer::clean(old($type.'_body', $template->body_html)) !!}</div>
                         <input type="hidden" name="{{ $type }}_body" data-editor-body-input>
+                        <div class="form-text" id="{{ $type }}-body-hint" data-editor-body-hint>Tab moves to the next field. To nest a list item, use the indent buttons in the toolbar.</div>
                     </div>
                 </div>
             </div>

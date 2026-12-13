@@ -19,15 +19,18 @@ class ProfileRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->id)],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->id)],
             // Changing the email or password needs the current password, so a borrowed
             // session can't be turned into a permanent account takeover.
             'current_password' => [
+                // bail + string: an array must stop here, before password_verify() sees it.
+                'bail',
                 'nullable',
+                'string',
                 Rule::requiredIf(fn () => $this->filled('password') || $this->changesEmail()),
                 'current_password',
             ],
-            'password' => ['nullable', 'string', 'confirmed', 'min:8'],
+            'password' => ['bail', 'nullable', 'string', 'confirmed', 'min:8'],
         ];
     }
 
@@ -43,6 +46,9 @@ class ProfileRequest extends FormRequest
 
     private function changesEmail(): bool
     {
-        return (string) $this->input('email') !== $this->user()->email;
+        $email = $this->input('email');
+
+        // Not a string (e.g. email[]=x): the email rules reject it, so no change.
+        return is_string($email) && $email !== $this->user()->email;
     }
 }

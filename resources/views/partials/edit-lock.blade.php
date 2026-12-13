@@ -27,6 +27,20 @@
     </div>
 @endif
 
+{{-- Filled by edit-lock.js if the heartbeat finds we've lost the lock. A live region
+     that exists from page load, so screen readers announce the message when it appears. --}}
+<div data-edit-lock-lost role="alert"></div>
+<template id="edit-lock-lost-message">
+    <div class="alert alert-danger">
+        <p class="mb-2">
+            <strong>You no longer have this record locked for editing.</strong>
+            Someone else may be editing it now, and saving could fail or overwrite their changes.
+        </p>
+        <p class="mb-2">Copy anything you've typed that you want to keep, then reload to see the latest version.</p>
+        <button type="button" class="btn btn-sm btn-primary" data-edit-lock-reload>Reload page</button>
+    </div>
+</template>
+
 <input type="hidden" name="version" value="{{ $lockable->version }}">
 
 <div id="edit-lock"

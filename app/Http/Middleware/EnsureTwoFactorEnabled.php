@@ -38,6 +38,6 @@ class EnsureTwoFactorEnabled
 
         // No flash: the setup and confirm-password pages show a lasting notice instead,
         // which survives the confirm-password redirect (partials.two-factor-required-notice).
-        return redirect()->route('profile.two-factor.setup');
+        return redirect()->route('profile.two-factor.start');
     }
 }

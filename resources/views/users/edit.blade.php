@@ -17,7 +17,7 @@
         @elseif ($user->hasTwoFactorEnabled())
             @php
                 $codesLeft = $user->unusedRecoveryCodeCount();
-                $keyCount = $user->webAuthnCredentials()->whereNull('disabled_at')->count();
+                $keyCount = $user->passkeys()->count();
                 $methods = array_filter([
                     $user->hasAuthenticatorApp() ? 'authenticator app' : null,
                     $keyCount ? $keyCount.' '.Str::plural('security key', $keyCount) : null,

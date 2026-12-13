@@ -53,7 +53,7 @@
                         <option value="{{ $congregation->id }}" @selected((string) old('congregation_id', $volunteer?->congregation_id) === (string) $congregation->id)>{{ $congregation->name }}</option>
                     @endforeach
                 </select>
-                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#congregation-quick-add" title="Add a congregation" aria-label="Add a congregation">＋</button>
+                <button type="button" class="btn btn-outline-secondary btn-icon" data-bs-toggle="modal" data-bs-target="#congregation-quick-add" aria-label="Add a congregation"><x-icon name="add" /></button>
             </div>
         </div>
 
@@ -97,11 +97,15 @@
 @unless ($readOnly)
     <div class="mt-4 d-flex gap-2">
         <button type="submit" class="btn btn-primary">Save</button>
-        <a href="{{ route('volunteers.index') }}" class="btn btn-link">Cancel</a>
+        <a href="{{ ($returnTo ?? null) ?: route('volunteers.index') }}" class="btn btn-link">Cancel</a>
     </div>
 @else
     <div class="mt-4">
-        <a href="{{ route('volunteers.index') }}" class="btn btn-secondary">Back to list</a>
+        @if ($returnTo ?? null)
+            <a href="{{ $returnTo }}" class="btn btn-secondary">Back</a>
+        @else
+            <a href="{{ route('volunteers.index') }}" class="btn btn-secondary">Back to list</a>
+        @endif
     </div>
 @endunless
 

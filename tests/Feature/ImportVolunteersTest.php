@@ -55,6 +55,27 @@ class ImportVolunteersTest extends TestCase
         @unlink($path);
     }
 
+    public function test_names_match_case_insensitively_and_ignore_spaces(): void
+    {
+        // An existing record typed differently in the app must be reused, too (F-15).
+        Congregation::factory()->create(['name' => 'Hall A']);
+
+        $path = $this->makeFixture([
+            ['first name', 'last name', 'congregation', 'department', 'overseer', 'approved'],
+            ['Ann', 'One', 'hall a', 'Parking', '', ''],
+            ['Ben', 'Two', ' HALL A ', 'PARKING', '', ''],
+            ['Cy', 'Three', 'Hall A', ' parking ', '', ''],
+        ]);
+
+        $this->artisan('ivs:import', ['file' => $path])->assertSuccessful();
+
+        $this->assertSame(['Hall A'], Congregation::pluck('name')->all());
+        $this->assertSame(['Parking'], Department::pluck('name')->all());
+        $this->assertSame(3, Department::first()->volunteers()->count());
+
+        @unlink($path);
+    }
+
     /**
      * @param  array<int, array<int, string>>  $rows
      */

@@ -80,4 +80,12 @@ class TemplateTest extends TestCase
             ->assertRedirect(route('templates.edit'))
             ->assertSessionHasErrors('boe_subject');
     }
+
+    public function test_editor_body_has_a_label_id_and_a_keyboard_hint(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('templates.edit'))
+            ->assertOk()
+            ->assertSee('<label class="form-label" id="boe-body-label" data-editor-body-label>Body</label>', false)
+            ->assertSee('id="overseer-body-hint" data-editor-body-hint>Tab moves to the next field. To nest a list item, use the indent buttons in the toolbar.</div>', false);
+    }
 }

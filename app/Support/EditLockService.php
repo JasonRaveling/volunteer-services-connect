@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\EditLock;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,6 +22,18 @@ class EditLockService
      * (compare its user_id to know whether $user holds it).
      */
     public function acquire(Model $lockable, User $user): EditLock
+    {
+        try {
+            return $this->acquireOnce($lockable, $user);
+        } catch (UniqueConstraintViolationException) {
+            // F-10: two people opened the form at the same moment. SQLite ignores
+            // lockForUpdate, so the second insert hits the unique index: the first
+            // one won, so return whichever lock is now in effect.
+            return $this->acquireOnce($lockable, $user);
+        }
+    }
+
+    protected function acquireOnce(Model $lockable, User $user): EditLock
     {
         return DB::transaction(function () use ($lockable, $user) {
             $lock = $this->current($lockable, lockForUpdate: true);

@@ -250,12 +250,20 @@ TWO_FACTOR_NOTIFY=true         # email users when their two-factor sign-in chang
 
   ```ini
   WEBAUTHN_ID=vs-connect.example.org         # default: the host of APP_URL
-  WEBAUTHN_ORIGINS=                    # extra allowed origins, comma separated (rarely needed)
+  WEBAUTHN_ORIGINS=                    # extra full origins, comma separated, e.g. https://other.example.org (rarely needed)
   ```
 
   Browsers only allow security keys over **https**, or on `http://localhost`. For local
   development use `APP_URL=http://localhost:8000` and open the app at that address:
   `http://127.0.0.1:8000` won't work, because an IP address can't be a relying party ID.
-  The key prompt times out after 5 minutes (`config/webauthn.php`).
+  The key prompt times out after 5 minutes (`config/passkeys.php`). Security keys use the
+  `laravel/passkeys` package (pre-1.0, so composer.json pins it to one minor version: read
+  its changelog before raising it). Only the second-factor checks are used; the package's
+  passkey sign-in routes are turned off.
+- **Upgrading from before T-026:** the move to `laravel/passkeys` drops security keys added
+  earlier (the old format can't be converted). Users add their keys again from their profile.
+  Anyone whose only method was a security key has two-factor sign-in turned off by the
+  migration; if `TWO_FACTOR_REQUIRED` applies to them, they're asked to set it up again at
+  their next sign-in.
 - An administrator who is locked out needs another administrator to reset them. Keep at
   least two administrators, or keep your recovery codes somewhere safe.

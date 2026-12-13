@@ -554,7 +554,7 @@ class TwoFactorTest extends TestCase
         $this->actingAs($admin)->get(route('users.index'))
             ->assertSee('<th>Two-factor</th>', false)
             // Positioned so the visually hidden text can't widen the page at 320px (WCAG 1.4.10).
-            ->assertSee('<div class="table-responsive position-relative">', false)
+            ->assertSee('<div class="table-responsive">', false) // positioned via app.scss (T-031)
             ->assertSee('<span class="badge text-bg-success">On</span>', false)
             ->assertSee('<span class="text-body-secondary">Off</span>', false);
     }

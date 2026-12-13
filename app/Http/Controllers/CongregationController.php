@@ -51,6 +51,10 @@ class CongregationController extends Controller
 
     public function update(CongregationRequest $request, Congregation $congregation): RedirectResponse
     {
+        if ($rejected = $this->rejectIfLockedByOther($congregation)) {
+            return $rejected;
+        }
+
         $applied = $this->applyWithVersionCheck($congregation, (int) $request->input('version', 0), function (Congregation $fresh) use ($request) {
             $fresh->fill($request->validated());
         });

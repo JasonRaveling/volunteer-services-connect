@@ -1,11 +1,16 @@
 <?php
 
-use Illuminate\Database\Schema\Blueprint;
-use Laragear\WebAuthn\Models\WebAuthnCredential;
+use Illuminate\Database\Migrations\Migration;
 
-// Security keys and passkeys (T-019), from laragear/webauthn's migration.
-return WebAuthnCredential::migration()->with(function (Blueprint $table) {
-    // Shown as "Last used" on the profile. (The signature counter isn't reliable for
-    // this: many passkeys always report 0.)
-    $table->timestamp('last_used_at')->nullable();
-});
+/*
+ * T-019 created `webauthn_credentials` here with the first WebAuthn package. T-026 replaced that
+ * package with laravel/passkeys, so this migration no longer creates anything (the
+ * package is gone). 2026_12_13_100000_switch_security_keys_to_passkeys drops the old
+ * table where it exists and creates `passkeys`.
+ */
+return new class extends Migration
+{
+    public function up(): void {}
+
+    public function down(): void {}
+};

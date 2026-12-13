@@ -32,6 +32,7 @@ class DashboardController extends Controller
             ->orderBy('last_name')->orderBy('first_name')->get();
 
         return view('dashboard', [
+            'openUnknown' => $request->query('open') === 'unknown',
             'boeGroups' => $this->boeGroups($generator, $boeTemplate, $volunteers),
             'overseerGroups' => $this->overseerGroups($generator, $overseerTemplate),
         ]);
@@ -49,13 +50,13 @@ class DashboardController extends Controller
 
         $unknown = $volunteers->whereNull('congregation_id');
         if ($unknown->isNotEmpty()) {
-            $groups[] = $this->boeGroup($generator, $template, 'Unknown congregation', null, $unknown, true);
+            $groups[] = $this->unknownCongregationGroup($unknown);
         }
 
         foreach (Congregation::orderBy('name')->get() as $congregation) {
             $theirs = $volunteers->where('congregation_id', $congregation->id);
             if ($theirs->isNotEmpty()) {
-                $groups[] = $this->boeGroup($generator, $template, $congregation->name, $congregation->email, $theirs, false);
+                $groups[] = $this->boeGroup($generator, $template, $congregation->name, $congregation->email, $theirs);
             }
         }
 
@@ -66,7 +67,7 @@ class DashboardController extends Controller
      * @param  Collection<int, Volunteer>  $volunteers
      * @return array<string, mixed>
      */
-    private function boeGroup(EmailGenerator $generator, EmailTemplate $template, string $name, ?string $email, $volunteers, bool $unknown): array
+    private function boeGroup(EmailGenerator $generator, EmailTemplate $template, string $name, ?string $email, $volunteers): array
     {
         $tokens = [
             'congregation_name' => $name,
@@ -77,9 +78,30 @@ class DashboardController extends Controller
         return [
             'name' => $name,
             'email' => $email,
-            'unknown' => $unknown,
+            'unknown' => false,
             'subject' => $generator->renderPlain($template->subject, $tokens),
             'body' => $generator->render($template->body_html, $tokens),
+        ];
+    }
+
+    /**
+     * Volunteers with no congregation can't be emailed as a group, so this group lists
+     * them with edit links instead of an email (T-028).
+     *
+     * @param  Collection<int, Volunteer>  $volunteers
+     * @return array<string, mixed>
+     */
+    private function unknownCongregationGroup($volunteers): array
+    {
+        return [
+            'name' => 'Unknown congregation',
+            'unknown' => true,
+            'volunteers' => $volunteers->map(fn (Volunteer $volunteer) => [
+                'name' => trim($volunteer->last_name.', '.$volunteer->first_name, ', '),
+                'departments' => $volunteer->departments->pluck('name')->implode(', '),
+                // Saving (or cancelling) the edit comes back here with this group open.
+                'edit_url' => route('volunteers.edit', ['volunteer' => $volunteer, 'return' => '/?open=unknown']),
+            ])->values()->all(),
         ];
     }
 

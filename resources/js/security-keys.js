@@ -101,6 +101,11 @@
     };
 
     const init = () => {
+        // Choices that lead to a key ceremony (the set-up chooser): only where keys can work.
+        if (window.isSecureContext && window.PublicKeyCredential && navigator.credentials) {
+            document.querySelectorAll('[data-webauthn-option]').forEach((el) => { el.hidden = false; });
+        }
+
         document.querySelectorAll('[data-webauthn]').forEach((button) => {
             let problem = null;
             if (!window.isSecureContext) problem = button.dataset.msgInsecure;

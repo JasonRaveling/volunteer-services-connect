@@ -54,6 +54,10 @@ class DepartmentController extends Controller
 
     public function update(DepartmentRequest $request, Department $department): RedirectResponse
     {
+        if ($rejected = $this->rejectIfLockedByOther($department)) {
+            return $rejected;
+        }
+
         $applied = $this->applyWithVersionCheck($department, (int) $request->input('version', 0), function (Department $fresh) use ($request) {
             $fresh->fill(['name' => $request->validated('name')]);
 

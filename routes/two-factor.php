@@ -40,6 +40,9 @@ Route::middleware('auth')->group(function () {
     // Signing a fresh challenge with a key already proves possession; no password step needed.
     Route::post('profile/two-factor/keys/assertion-options', [SecurityKeyController::class, 'assertionOptions'])->name('profile.two-factor.keys.assertion-options');
 
+    // "Set up two-factor sign-in": choose an app or a security key (T-038). Only links;
+    // both targets ask for the password themselves.
+    Route::get('profile/two-factor', [TwoFactorController::class, 'start'])->name('profile.two-factor.start');
     Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('profile.two-factor.confirm');
     Route::post('profile/two-factor/cancel', [TwoFactorController::class, 'cancel'])->name('profile.two-factor.cancel');
     Route::post('profile/two-factor/prompt/dismiss', [TwoFactorController::class, 'dismissPrompt'])->name('profile.two-factor.prompt.dismiss');

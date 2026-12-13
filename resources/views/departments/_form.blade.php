@@ -45,7 +45,7 @@
                 </div>
             @endforeach
         </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-add-overseer>+ Add overseer</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-add-overseer><x-icon name="add-inline" class="me-1" />Add overseer</button>
         <div class="form-text">At least one overseer is required.</div>
     </div>
 </fieldset>

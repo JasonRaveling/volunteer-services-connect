@@ -53,7 +53,7 @@ class EmailGenerator
      *
      * @param  Collection<int, Volunteer>  $volunteers
      */
-    public function volunteerListHtml(Collection $volunteers, bool $withDepartments = true): string
+    public function volunteerListHtml(Collection $volunteers, bool $withDepartments = true, ?int $groupHeadingLevel = null): string
     {
         $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
         $timeFormat = Setting::get('time_format', config('ivs.default_settings.time_format'));
@@ -69,8 +69,11 @@ class EmailGenerator
             $status = config("ivs.statuses.{$statusKey}");
             $color = $status['color_email'];
 
-            $html .= '<p style="margin:0.6em 0 0.2em;font-weight:bold;color:'.$color.';">'
-                .$status['icon'].' '.e($status['nicename']).'</p><ul style="margin:0;">';
+            // Emails get a bold <p> (mail clients restyle headings); the share page asks for
+            // real headings so screen-reader users can jump between status groups (A-17).
+            $tag = $groupHeadingLevel ? 'h'.max(2, min(6, $groupHeadingLevel)) : 'p';
+            $html .= '<'.$tag.' style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:'.$color.';">'
+                .$status['icon'].' '.e($status['nicename']).'</'.$tag.'><ul style="margin:0;">';
 
             foreach ($group as $volunteer) {
                 $departments = $withDepartments ? $volunteer->departments->pluck('name')->implode(', ') : '';

@@ -6,6 +6,7 @@ use App\Models\EditLock;
 use App\Support\EditLockService;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -31,6 +32,23 @@ trait InteractsWithEditLocks
         $readOnly = $lock->user_id !== $user->id;
 
         return [$readOnly, $readOnly ? $lock : null];
+    }
+
+    /**
+     * F-10: refuse a save while someone else holds an active lock (e.g. a stale tab
+     * whose lease expired and was taken over). Returns the redirect to send back, or
+     * null when the save may go ahead. The version check still guards the rest.
+     */
+    protected function rejectIfLockedByOther(Model $lockable): ?RedirectResponse
+    {
+        $lock = $this->editLockService()->heldByOther($lockable, request()->user());
+
+        if (! $lock) {
+            return null;
+        }
+
+        return back()->withInput()->with('error', ($lock->user?->name ?? 'Someone else')
+            .' is editing this now, so your changes were not saved. Copy anything you need, then try again when they have finished.');
     }
 
     protected function releaseEditLock(Model $lockable): void

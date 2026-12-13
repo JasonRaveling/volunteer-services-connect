@@ -46,7 +46,12 @@ class DepartmentRequest extends FormRequest
         $ignoreId = $this->route('department')?->id;
 
         return function (string $attribute, mixed $value, Closure $fail) use ($ignoreId) {
-            $exists = Department::whereRaw('lower(trim(name)) = ?', [strtolower(trim((string) $value))])
+            // The 'string' rule reports non-strings; don't cast an array here (F-09).
+            if (! is_string($value)) {
+                return;
+            }
+
+            $exists = Department::whereRaw('lower(trim(name)) = ?', [strtolower(trim($value))])
                 ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
                 ->exists();
 
