@@ -77,7 +77,7 @@
         cursor: pointer;
     }
 
-    /* Heroicons inlined by <x-icon> (T-031): 1em next to text, following zoom, on the text
+    /* Font Awesome icons inlined by <x-icon> (T-031, T-053; same square box for every icon): 1em next to text, following zoom, on the text
        baseline. Preflight makes SVGs display:block; icons are inline. In the base layer, so
        size-*, hidden and block utilities on an icon win. */
     .icon {

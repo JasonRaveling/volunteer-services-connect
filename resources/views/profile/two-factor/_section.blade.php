@@ -33,7 +33,8 @@
             <p class="m-0">Turned on {{ $since->format('j M Y') }}.</p>
         @endif
 
-        <h3 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Authenticator app</h3>
+        {{-- Method icons as on the chooser (T-050, T-054); decorative, so the names stay the text. --}}
+        <h3 class="mt-8 mb-0 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"><x-icon name="authenticator-app" class="size-5 shrink-0 text-indigo-600 dark:text-indigo-400" />Authenticator app</h3>
         @if ($hasApp)
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <span class="me-auto">Set up {{ $user->two_factor_confirmed_at->copy()->tz($tz)->format('j M Y') }}.</span>
@@ -54,7 +55,7 @@
             <x-button :href="route('profile.two-factor.setup')" :variant="$tfaOn ? 'secondary' : 'primary'" class="mt-3">Set up authenticator app</x-button>
         @endif
 
-        <h3 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Security keys</h3>
+        <h3 class="mt-8 mb-0 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"><x-icon name="security-key" class="size-5 shrink-0 text-indigo-600 dark:text-indigo-400" />Security keys</h3>
         @if ($keys->isEmpty())
             <p class="mt-2 mb-0">Use a USB, NFC or Bluetooth security key (such as a YubiKey) or a passkey.</p>
         @else
