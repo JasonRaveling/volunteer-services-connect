@@ -21,9 +21,13 @@
                 @endforeach
             </x-select>
 
-            <x-select name="time_format" label="Date format" required help="How “last updated” dates appear in the app and generated emails.">
-                @foreach ($timeFormats as $format => $preview)
-                    <option value="{{ $format }}" @selected(old('time_format', $settings['time_format']) === $format)>{{ $preview }}</option>
+            <x-select name="time_format" label="Date format" required help="How dates such as “last updated” appear in the tool and in the volunteer lists in emails.">
+                @foreach ($timeFormats as $group => $formats)
+                    <optgroup label="{{ $group }}">
+                        @foreach ($formats as $format => $optionLabel)
+                            <option value="{{ $format }}" @selected(old('time_format', $settings['time_format']) === $format)>{{ $optionLabel }}</option>
+                        @endforeach
+                    </optgroup>
                 @endforeach
             </x-select>
 
@@ -31,9 +35,22 @@
                 <x-input type="datetime-local" name="response_due_date" label="Response due date" :value="$settings['response_due_date']" required :full="false"
                     aria-describedby="response_due_date-help" />
                 <p id="response_due_date-help" class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400">
-                    Inserted into emails via the <code class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-sm text-gray-900 dark:bg-gray-800 dark:text-gray-100">@{{ response_due_date }}</code> variable (shown as e.g. “May 15”).
+                    Inserted into emails via the <code class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-sm text-gray-900 dark:bg-gray-800 dark:text-gray-100">@{{ response_due_date }}</code> variable, in the response due date format below.
                 </p>
             </div>
+
+            {{-- T-058: its own format (default "May 15"); previews show the saved due date. --}}
+            {{-- Split so Blade doesn't read the variable name as an echo tag. --}}
+            @php($dueFormatHelp = 'How {'.'{ response_due_date }} appears in emails.')
+            <x-select name="response_due_date_format" label="Response due date format" required :help="$dueFormatHelp">
+                @foreach ($dueDateFormats as $group => $formats)
+                    <optgroup label="{{ $group }}">
+                        @foreach ($formats as $format => $optionLabel)
+                            <option value="{{ $format }}" @selected(old('response_due_date_format', $settings['response_due_date_format']) === $format)>{{ $optionLabel }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+            </x-select>
         </div>
 
         <div class="mt-8 flex flex-wrap items-center gap-3">

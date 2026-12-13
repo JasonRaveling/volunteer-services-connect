@@ -172,7 +172,13 @@
             <p>The emails aren't sent from here: copy the text into your own email program.</p>
         </div>
         <div class="mt-5 space-y-1 border-t border-gray-200 pt-4 text-xs/5 text-gray-600 dark:border-gray-700 dark:text-gray-400">
-            <p>© 2025 Jason Raveling. Released under the MIT License.</p>
+            {{-- T-056: the links follow config('ivs.repository_url'); empty hides them. --}}
+            @php($repo = config('ivs.repository_url'))
+            @if ($repo)
+                <p>© 2025 Jason Raveling. Released under the <x-link :href="$repo.'/blob/main/LICENSE'">MIT License</x-link>. <x-link :href="$repo">Source code on GitHub</x-link>.</p>
+            @else
+                <p>© 2025 Jason Raveling. Released under the MIT License.</p>
+            @endif
             <p>Icons by <x-link href="https://fontawesome.com">Font Awesome Free</x-link>, licensed under <x-link href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</x-link>.</p>
         </div>
     </x-modal>

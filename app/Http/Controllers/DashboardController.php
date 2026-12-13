@@ -138,7 +138,9 @@ class DashboardController extends Controller
     }
 
     /**
-     * The response-due-date setting, formatted for the email (e.g. "May 15").
+     * The response-due-date setting, formatted for the email with its own format setting
+     * (T-058; default "F j", e.g. "May 15"). The date is shown as entered: no timezone
+     * conversion.
      */
     private function dueDate(): string
     {
@@ -150,7 +152,7 @@ class DashboardController extends Controller
             }
 
             try {
-                return Carbon::parse($raw)->format('F j');
+                return Carbon::parse($raw)->format(Setting::responseDueDateFormat());
             } catch (\Throwable) {
                 return (string) $raw;
             }

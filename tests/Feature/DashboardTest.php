@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Congregation;
 use App\Models\Department;
+use App\Models\EmailTemplate;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Volunteer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -213,5 +215,46 @@ class DashboardTest extends TestCase
         // No Bootstrap tab/collapse wiring left.
         $main = substr($html, strpos($html, '<main'), strpos($html, '</main>') - strpos($html, '<main'));
         $this->assertStringNotContainsString('data-bs-', $main);
+    }
+
+    /** @return array<string, array{0: ?string, 1: string}> stored format => expected due date */
+    public static function dueDateFormats(): array
+    {
+        return [
+            'default (none saved)' => [null, 'May 15'],
+            'European, no year' => ['j F', '15 May'],
+            'European numeric' => ['d/m/Y', '15/05/2026'],
+            'with a time, as entered (no timezone shift)' => ['d.m.Y H:i', '15.05.2026 10:00'],
+            'US with time' => ['M j, Y g:ia', 'May 15, 2026 10:00am'],
+            'empty falls back' => ['', 'May 15'],
+            'unknown falls back' => ['totally-made-up', 'May 15'],
+        ];
+    }
+
+    #[DataProvider('dueDateFormats')]
+    public function test_response_due_date_uses_its_own_format_setting(?string $format, string $expected): void
+    {
+        // T-058: {{ response_due_date }} follows response_due_date_format, not time_format.
+        Setting::set('response_due_date', '2026-05-15T10:00');
+        Setting::set('timezone', 'Pacific/Auckland'); // must not shift the due date
+        Setting::set('time_format', 'Y-m-d');
+        if ($format !== null) {
+            Setting::set('response_due_date_format', $format);
+        }
+        $congregation = Congregation::factory()->create();
+        Volunteer::factory()->for($congregation)->create();
+        $department = Department::factory()->create();
+        $department->volunteers()->attach(Volunteer::factory()->for($congregation)->create());
+        $user = User::factory()->create();
+        EmailTemplate::where('user_id', $user->id)->delete();
+        foreach (['boe', 'overseer'] as $type) {
+            EmailTemplate::create(['user_id' => $user->id, 'type' => $type, 'subject' => 'Due {{ response_due_date }}', 'body_html' => '<p>Reply by {{ response_due_date }}.</p>']);
+        }
+
+        $html = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Reply by '.$expected.'.', $html);
+        $this->assertGreaterThanOrEqual(2, substr_count($html, 'Reply by '.$expected.'.')); // elders and overseer emails
+        $this->assertStringContainsString('value="Due '.e($expected).'"', $html);
     }
 }

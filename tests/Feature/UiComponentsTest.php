@@ -295,15 +295,53 @@ class UiComponentsTest extends TestCase
         $this->assertStringContainsString("The emails aren't sent from here", $about);
 
         // This app's licence, then the Font Awesome credit (CC BY 4.0) as the last line.
-        $licence = strpos($about, '© 2025 Jason Raveling. Released under the MIT License.');
+        $licence = strpos($about, '© 2025 Jason Raveling. Released under the ');
         $this->assertNotFalse($licence);
         $this->assertMatchesRegularExpression('/Icons by <a href="https:\/\/fontawesome\.com" class="[^"]*underline[^"]*">Font Awesome Free<\/a>, licensed under <a href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/" class="[^"]*underline[^"]*">CC BY 4\.0<\/a>\.<\/p>/', $about);
         $this->assertStringNotContainsString('<p', substr($about, strpos($about, 'Icons by')), 'The Font Awesome credit is the last line.');
         $this->assertLessThan(strpos($about, 'Icons by'), $licence);
-        // Same-tab links, and no contact details or repo link.
+        // Same-tab links, and no contact details.
         $this->assertStringNotContainsString('target=', $about);
         $this->assertStringNotContainsString('jasonrav', $about);
-        $this->assertStringNotContainsString('github.com', $about);
+    }
+
+    /** The About dialog's slice of the dashboard page, whitespace squished. */
+    private function aboutDialog(): string
+    {
+        $html = $this->squish($this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent());
+        $start = strpos($html, '<dialog id="modal-about"');
+
+        return substr($html, $start, strpos($html, '</dialog>', $start) - $start);
+    }
+
+    public function test_about_dialog_links_the_licence_and_source_code_from_config(): void
+    {
+        // T-056: the default is the upstream repo; a fork can override it.
+        $this->assertSame('https://github.com/JasonRaveling/volunteer-services-connect', config('ivs.repository_url'));
+        $about = $this->aboutDialog();
+
+        $this->assertMatchesRegularExpression(
+            '/<p>© 2025 Jason Raveling\. Released under the <a href="https:\/\/github\.com\/JasonRaveling\/volunteer-services-connect\/blob\/main\/LICENSE" class="[^"]*underline[^"]*">MIT License<\/a>\. <a href="https:\/\/github\.com\/JasonRaveling\/volunteer-services-connect" class="[^"]*underline[^"]*">Source code on GitHub<\/a>\.<\/p>/',
+            $about,
+        );
+        // Order: description, licence line, Font Awesome credit last.
+        $this->assertLessThan(strpos($about, 'MIT License'), strpos($about, "The emails aren't sent from here"));
+        $this->assertLessThan(strpos($about, 'Icons by'), strpos($about, 'Source code on GitHub'));
+    }
+
+    public function test_about_dialog_uses_a_forks_repository_and_hides_the_links_when_it_is_empty(): void
+    {
+        config(['ivs.repository_url' => 'https://example.org/fork']);
+        $about = $this->aboutDialog();
+        $this->assertStringContainsString('href="https://example.org/fork/blob/main/LICENSE"', $about);
+        $this->assertStringContainsString('href="https://example.org/fork"', $about);
+
+        config(['ivs.repository_url' => '']);
+        $about = $this->aboutDialog();
+        $this->assertStringContainsString('<p>© 2025 Jason Raveling. Released under the MIT License.</p>', $about);
+        $this->assertStringNotContainsString('Source code on GitHub', $about);
+        $this->assertStringNotContainsString('/blob/main/LICENSE', $about);
+        $this->assertStringContainsString('Font Awesome Free</a>', $about); // the credit always stays
     }
 
     public function test_theme_menu_is_an_icon_button_left_of_about(): void

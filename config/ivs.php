@@ -61,15 +61,45 @@ return [
         'timezone' => 'America/Chicago',
         'time_format' => 'm/d/Y g:ia',
         'response_due_date' => '05/15/2026 10:00',
+        'response_due_date_format' => 'F j', // "May 15", as before T-058
     ],
 
-    // Curated date/time formats offered on the settings page (admin picks one).
+    // Curated date/time formats offered on the settings page (admin picks one), grouped
+    // for the dropdown (T-057). Value: a hint shown after the live preview, so numeric
+    // dates can't be misread (05/06/2026 is May 6 in the US, 5 June in Europe); null when
+    // the month is written out. European and ISO times are 24-hour. Keep existing values:
+    // a saved format must stay valid. Setting::timeFormats() flattens this list.
     'time_formats' => [
-        'M j, Y',
-        'F j, Y',
-        'm/d/Y',
-        'm/d/Y g:ia',
-        'M j, Y g:ia',
+        'United States' => [
+            'M j, Y' => null,
+            'F j, Y' => null,
+            'm/d/Y' => 'month/day/year',
+            'm/d/Y g:ia' => 'month/day/year',
+            'M j, Y g:ia' => null,
+        ],
+        'European' => [
+            'j M Y' => null,
+            'j M Y H:i' => null,
+            'j F Y' => null,
+            'd/m/Y' => 'day/month/year',
+            'd/m/Y H:i' => 'day/month/year',
+            'd.m.Y' => 'day.month.year',
+            'd.m.Y H:i' => 'day.month.year',
+        ],
+        'International (ISO)' => [
+            'Y-m-d' => 'year-month-day',
+            'Y-m-d H:i' => 'year-month-day',
+        ],
+    ],
+
+    // Extra formats for {{ response_due_date }} only (T-058), offered before the time_formats
+    // groups. A due date usually needs no year; "last updated" dates do, so these aren't in
+    // the main Date format. Setting::responseDueDateFormats() is the flat list.
+    'response_due_date_formats' => [
+        'No year' => [
+            'F j' => 'month and day, no year',
+            'j F' => 'day and month, no year',
+        ],
     ],
 
     /*
@@ -91,6 +121,18 @@ return [
             'body_html' => "<p>Hello Brother,</p>\n<p>Below is the current list of volunteers requested for {{ department_name }}.</p>\n{{ volunteer_list }}",
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Source code (T-056)
+    |--------------------------------------------------------------------------
+    |
+    | Linked from the About dialog's licence line ("MIT License" → its LICENSE,
+    | "Source code on GitHub" → the repo). A fork can point it at its own repo;
+    | set APP_REPOSITORY_URL= (empty) to hide both links.
+    |
+    */
+    'repository_url' => rtrim((string) env('APP_REPOSITORY_URL', 'https://github.com/JasonRaveling/volunteer-services-connect'), '/'),
 
     /*
     |--------------------------------------------------------------------------
