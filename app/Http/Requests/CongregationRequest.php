@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Congregation;
+use Closure;
+use Illuminate\Foundation\Http\FormRequest;
+
+class CongregationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255', $this->uniqueNameRule()],
+            'email' => ['nullable', 'email', 'max:255'],
+        ];
+    }
+
+    /**
+     * Case-insensitive unique congregation name (ignoring the record being edited).
+     */
+    private function uniqueNameRule(): Closure
+    {
+        $ignoreId = $this->route('congregation')?->id;
+
+        return function (string $attribute, mixed $value, Closure $fail) use ($ignoreId) {
+            $exists = Congregation::whereRaw('lower(trim(name)) = ?', [strtolower(trim((string) $value))])
+                ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
+                ->exists();
+
+            if ($exists) {
+                $fail('A congregation with this name already exists.');
+            }
+        };
+    }
+}

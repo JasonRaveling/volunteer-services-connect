@@ -1,0 +1,82 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Volunteer approval statuses
+    |--------------------------------------------------------------------------
+    |
+    | Display configuration for each approval status. Ported from the original
+    | tool's config-sample.php ($config['approval_states']). These are
+    | presentation details (label, icon, colour) and intentionally live in
+    | config rather than the database/settings UI.
+    |
+    */
+
+    'statuses' => [
+        'waiting' => [
+            'nicename' => 'Awaiting Approval',
+            'icon' => '◴',
+            'color_email' => '#373737',     // inline hex, email templates only
+            'color_ui_variant' => 'warning', // Bootstrap variant for UI badges
+        ],
+        'denied' => [
+            'nicename' => 'Not Approved',
+            'icon' => '∅',
+            'color_email' => '#890000',
+            'color_ui_variant' => 'danger',
+        ],
+        'approved' => [
+            'nicename' => 'Approved',
+            'icon' => '🗸',
+            'color_email' => '#006b00',
+            'color_ui_variant' => 'success',
+        ],
+    ],
+
+    // Order statuses are rendered in lists and generated emails.
+    'status_order' => ['waiting', 'denied', 'approved'],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Default settings (seeded into the settings table; admin-editable later)
+    |--------------------------------------------------------------------------
+    */
+    'default_settings' => [
+        'tool_name' => 'IVS Email Generator',
+        'timezone' => 'America/Chicago',
+        'time_format' => 'm/d/Y g:ia',
+        'response_due_date' => '05/15/2026 10:00',
+    ],
+
+    // Curated date/time formats offered on the settings page (admin picks one).
+    'time_formats' => [
+        'M j, Y',
+        'F j, Y',
+        'm/d/Y',
+        'm/d/Y g:ia',
+        'M j, Y g:ia',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Default email templates seeded for each user (BOE + overseer)
+    |--------------------------------------------------------------------------
+    |
+    | Tokens replaced at generation time: {{ congregation_name }},
+    | {{ department_name }}, {{ overseer_names }}, {{ volunteer_list }}.
+    |
+    */
+    'default_templates' => [
+        'boe' => [
+            'subject' => 'Volunteer approval request ({{ congregation_name }})',
+            'body_html' => "<p>Hello Brothers,</p>\n<p>I am working in the Information and Volunteer Services Department for our Regional Convention. The following brothers and sisters from your congregation have been requested as volunteers. Please confirm by {{ response_due_date }} whether your body of elders approves them for these positions, and feel free to reach out with any questions.</p>\n{{ volunteer_list }}",
+        ],
+        'overseer' => [
+            'subject' => 'Volunteer status ({{ department_name }})',
+            'body_html' => "<p>Hello Brother,</p>\n<p>Below is the current list of volunteers requested for {{ department_name }}.</p>\n{{ volunteer_list }}",
+        ],
+    ],
+
+];
