@@ -8,7 +8,7 @@ email the Information & Volunteer Services desk sends:
 - **Overseers** — a per-department status email summarising that department's volunteers.
 
 It is a ground-up rewrite of the original spreadsheet-driven PHP tool (formerly called
-"IVS Email Generator"), built on Laravel with a single-file SQLite database and a Bootstrap 5
+"IVS Email Generator"), built on Laravel with a single-file SQLite database and a Tailwind CSS
 interface. See [PLAN.md](PLAN.md) for the original design and phased roadmap.
 
 ## Features
@@ -43,7 +43,8 @@ interface. See [PLAN.md](PLAN.md) for the original design and phased roadmap.
 ## Stack
 
 - PHP 8.4.1+ · Laravel 13 · SQLite
-- Bootstrap 5 (via `laravel/ui`) + Sass · Quill (template editor) · Vite
+- Tailwind CSS 4 (no JS framework; `laravel/ui` for the auth controllers only) · Quill (template editor) · Vite
+- Playwright + axe-core for end-to-end and accessibility tests (`npm run build && npm run test:e2e`)
 - `spatie/laravel-activitylog` (change log) · `phpoffice/phpspreadsheet` (one-time import)
 
 ## Local development

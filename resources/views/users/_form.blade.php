@@ -2,7 +2,7 @@
 
 <x-error-summary />
 
-<div class="tw:mt-6 tw:space-y-6">
+<div class="mt-6 space-y-6">
     <x-input name="name" label="Name" :value="$user?->name" required />
     <x-input type="email" name="email" label="Email" :value="$user?->email" required />
     <x-input type="password" name="password" label="Password" autocomplete="new-password" :required="! $user"
@@ -12,7 +12,7 @@
         help="Administrators can manage users and settings." />
 </div>
 
-<div class="tw:mt-8 tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+<div class="mt-8 flex flex-wrap items-center gap-3">
     <x-button variant="primary" type="submit">Save</x-button>
     <x-button variant="link" :href="route('users.index')">Cancel</x-button>
 </div>

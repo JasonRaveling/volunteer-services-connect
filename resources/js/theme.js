@@ -1,5 +1,5 @@
-// Light / Dark / Auto theme switcher. Sets data-theme (Tailwind's dark: variant, see
-// resources/css/app.css) and, until migration phase 5, data-bs-theme (Bootstrap).
+// Light / Dark / Auto theme switcher. Sets data-theme on <html> (Tailwind's dark:
+// variant, see resources/css/app.css).
 (() => {
     'use strict';
 
@@ -11,7 +11,6 @@
     const apply = (theme) => {
         const resolved = theme === 'auto' ? (systemDark() ? 'dark' : 'light') : theme;
         document.documentElement.setAttribute('data-theme', resolved);
-        document.documentElement.setAttribute('data-bs-theme', resolved);
     };
 
     // A user's switch is instant: transitions are off for one frame (see app.css).
@@ -25,19 +24,21 @@
 
     const NAMES = { light: 'Light', dark: 'Dark', auto: 'Auto' };
 
-    // Theme buttons: data-theme-value (converted markup) or data-bs-theme-value (Bootstrap navbar).
-    const BUTTONS = '[data-theme-value], [data-bs-theme-value]';
-    const valueOf = (el) => el.getAttribute('data-theme-value') ?? el.getAttribute('data-bs-theme-value');
+    // Theme buttons (the navbar's Theme menu): <button data-theme-value="light|dark|auto">.
+    const BUTTONS = '[data-theme-value]';
+    const valueOf = (el) => el.getAttribute('data-theme-value');
 
     const markActive = (theme) => {
         document.querySelectorAll(BUTTONS).forEach((el) => {
             const active = valueOf(el) === theme;
-            el.classList.toggle('active', active); // Bootstrap markup only; remove in phase 5
             el.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
-        // The menu button's name includes the choice: "Theme: Auto" (T-033 Part 3 #13).
+        // The icon-only menu button's name is the choice: "Theme: Auto" (T-033 Part 3 #13,
+        // T-051); its icon follows <html data-theme-choice> (app.blade.php).
+        const choice = NAMES[theme] ? theme : 'auto';
+        document.documentElement.setAttribute('data-theme-choice', choice);
         document.querySelectorAll('[data-theme-current]').forEach((el) => {
-            el.textContent = `: ${NAMES[theme] ?? NAMES.auto}`;
+            el.textContent = `Theme: ${NAMES[choice]}`;
         });
     };
 

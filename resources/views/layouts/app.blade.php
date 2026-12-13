@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light" data-bs-theme="light">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,26 +16,30 @@
                 var t = localStorage.getItem('theme') || 'auto';
                 var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
                 var resolved = t === 'auto' ? (dark ? 'dark' : 'light') : t;
-                // data-theme drives Tailwind's dark: variant; data-bs-theme Bootstrap's (until phase 5).
+                // data-theme drives Tailwind's dark: variant (resources/css/app.css).
                 document.documentElement.setAttribute('data-theme', resolved);
-                document.documentElement.setAttribute('data-bs-theme', resolved);
+                // The choice itself picks the Theme button's icon (T-051).
+                document.documentElement.setAttribute('data-theme-choice', t);
             } catch (e) {}
         })();
     </script>
 
-    @vite(['resources/sass/app.scss', 'resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="tw:min-h-full tw:bg-gray-50 tw:font-sans tw:text-base tw:text-gray-900 tw:antialiased tw:dark:bg-gray-950 tw:dark:text-gray-100">
+<body class="min-h-full bg-gray-50 font-sans text-base text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">
     {{-- Skip link (A-08): first focusable element, shown on focus (T-048 §4.2). --}}
-    <a class="tw:sr-only tw:focus:not-sr-only tw:focus:absolute tw:focus:left-2 tw:focus:top-2 tw:focus:z-50 tw:focus:rounded-md tw:focus:bg-indigo-600 tw:focus:px-3 tw:focus:py-2 tw:focus:text-sm tw:focus:font-semibold tw:focus:text-white tw:focus:no-underline" href="#main">Skip to main content</a>
+    <a class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-indigo-600 focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:no-underline" href="#main">Skip to main content</a>
 
     @php
         // Desktop: underline bar for the current page; stacked (< lg): left bar. Not colour alone.
-        $navLink = 'tw:flex tw:items-center tw:border-0 tw:border-solid tw:border-l-4 tw:py-2 tw:pl-3 tw:pr-4 tw:text-base tw:font-medium tw:no-underline tw:transition-colors tw:motion-reduce:transition-none '
-            .'tw:lg:border-l-0 tw:lg:border-b-2 tw:lg:px-1 tw:lg:pt-1 tw:lg:pb-0 tw:lg:text-sm '
-            .'tw:border-transparent tw:text-gray-600 tw:hover:border-gray-300 tw:hover:bg-gray-50 tw:hover:text-gray-900 tw:lg:hover:bg-transparent tw:dark:text-gray-400 tw:dark:hover:border-gray-600 tw:dark:hover:bg-gray-800 tw:dark:hover:text-white tw:lg:dark:hover:bg-transparent '
-            .'tw:aria-[current=page]:border-indigo-600 tw:aria-[current=page]:bg-indigo-50 tw:aria-[current=page]:text-indigo-700 tw:lg:aria-[current=page]:bg-transparent tw:lg:aria-[current=page]:text-gray-900 '
-            .'tw:dark:aria-[current=page]:border-indigo-400 tw:dark:aria-[current=page]:bg-indigo-950 tw:dark:aria-[current=page]:text-indigo-300 tw:lg:dark:aria-[current=page]:bg-transparent tw:lg:dark:aria-[current=page]:text-white';
+        // Forced colours paint transparent borders in the text colour, so there the bar is
+        // Canvas (invisible) on other links and Highlight on the current one (T-047).
+        $navLink = 'flex items-center border-0 border-solid border-l-4 py-2 pl-3 pr-4 text-base font-medium no-underline transition-colors motion-reduce:transition-none '
+            .'lg:border-l-0 lg:border-b-2 lg:px-1 lg:pt-1 lg:pb-0 lg:text-sm '
+            .'border-transparent text-gray-600 hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 lg:hover:bg-transparent dark:text-gray-400 dark:hover:border-gray-600 dark:hover:bg-gray-800 dark:hover:text-white lg:dark:hover:bg-transparent '
+            .'aria-[current=page]:border-indigo-600 aria-[current=page]:bg-indigo-50 aria-[current=page]:text-indigo-700 lg:aria-[current=page]:bg-transparent lg:aria-[current=page]:text-gray-900 '
+            .'dark:aria-[current=page]:border-indigo-400 dark:aria-[current=page]:bg-indigo-950 dark:aria-[current=page]:text-indigo-300 lg:dark:aria-[current=page]:bg-transparent lg:dark:aria-[current=page]:text-white '
+            .'forced-colors:border-[Canvas] forced-colors:aria-[current=page]:border-[Highlight]';
         $navItems = [];
         // Forced two-factor set-up: every other page would bounce to the chooser, so don't
         // offer them (T-038/T-042). Only About, Theme and Log out stay.
@@ -55,21 +59,21 @@
         }
     @endphp
 
-    <div id="app" class="tw:flex tw:min-h-screen tw:flex-col">
-        <header class="tw:border-b tw:border-gray-200 tw:bg-white tw:dark:border-gray-800 tw:dark:bg-gray-900">
-            <nav aria-label="Main" class="tw:mx-auto tw:max-w-7xl tw:px-4 tw:sm:px-6 tw:lg:flex tw:lg:h-16 tw:lg:gap-x-8 tw:lg:px-8">
-                <div class="tw:flex tw:h-16 tw:items-center tw:justify-between tw:gap-4 tw:lg:h-auto">
+    <div id="app" class="flex min-h-screen flex-col">
+        <header class="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+            <nav aria-label="Main" class="mx-auto max-w-7xl px-4 sm:px-6 lg:flex lg:h-16 lg:gap-x-8 lg:px-8">
+                <div class="flex h-16 items-center justify-between gap-4 lg:h-auto">
                     @if ($setupOnly)
-                        <span class="tw:text-base tw:font-semibold tw:text-gray-900 tw:dark:text-white">{{ $toolName }}</span>
+                        <span class="text-base font-semibold text-gray-900 dark:text-white">{{ $toolName }}</span>
                     @else
-                        <a class="tw:text-base tw:font-semibold tw:text-gray-900 tw:no-underline tw:dark:text-white" href="{{ url('/') }}">{{ $toolName }}</a>
+                        <a class="text-base font-semibold text-gray-900 no-underline dark:text-white" href="{{ url('/') }}">{{ $toolName }}</a>
                     @endif
 
-                    <button type="button" class="tw:group tw:inline-flex tw:items-center tw:justify-center tw:rounded-md tw:border-0 tw:bg-transparent tw:p-2 tw:text-gray-600 tw:cursor-pointer tw:hover:bg-gray-100 tw:hover:text-gray-900 tw:lg:hidden tw:dark:text-gray-400 tw:dark:hover:bg-gray-800 tw:dark:hover:text-white"
+                    <button type="button" class="group inline-flex items-center justify-center rounded-md border-0 bg-transparent p-2 text-gray-600 cursor-pointer hover:bg-gray-100 hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
                         aria-controls="main-nav" aria-expanded="false" data-disclosure="nav">
-                        <span class="tw:sr-only">{{ __('Toggle navigation') }}</span>
-                        <x-icon name="menu" class="tw:size-6 tw:group-aria-expanded:hidden" />
-                        <x-icon name="close-menu" class="tw:hidden tw:size-6 tw:group-aria-expanded:block" />
+                        <span class="sr-only">{{ __('Toggle navigation') }}</span>
+                        <x-icon name="menu" class="size-6 group-aria-expanded:hidden" />
+                        <x-icon name="close-menu" class="hidden size-6 group-aria-expanded:block" />
                     </button>
                 </div>
 
@@ -77,29 +81,38 @@
                      toggle's panel: display:none while closed, so its links leave the Tab
                      order (T-040 review). disclosure.js never sets `hidden` on nav panels. --}}
                 <div id="main-nav" data-state="closed"
-                    class="tw:hidden tw:max-lg:data-[state=open]:block tw:border-t tw:border-gray-200 tw:pb-3 tw:dark:border-gray-800 tw:lg:flex tw:lg:flex-1 tw:lg:items-stretch tw:lg:justify-between tw:lg:border-t-0 tw:lg:pb-0">
-                    <ul role="list" class="tw:m-0 tw:list-none tw:space-y-1 tw:p-0 tw:pt-2 tw:lg:flex tw:lg:gap-x-8 tw:lg:space-y-0 tw:lg:pt-0">
+                    class="hidden max-lg:data-[state=open]:block border-t border-gray-200 pb-3 dark:border-gray-800 lg:flex lg:flex-1 lg:items-stretch lg:justify-between lg:border-t-0 lg:pb-0">
+                    <ul role="list" class="m-0 list-none space-y-1 p-0 pt-2 lg:flex lg:gap-x-8 lg:space-y-0 lg:pt-0">
                         @foreach ($navItems as [$text, $url, $current])
-                            <li class="tw:lg:flex">
+                            <li class="lg:flex">
                                 <a href="{{ $url }}" class="{{ $navLink }}" @if ($current) aria-current="page" @endif>{{ $text }}</a>
                             </li>
                         @endforeach
                     </ul>
 
-                    <ul role="list" class="tw:relative tw:m-0 tw:mt-3 tw:flex tw:list-none tw:flex-wrap tw:items-center tw:gap-2 tw:border-t tw:border-gray-200 tw:p-0 tw:pt-3 tw:dark:border-gray-800 tw:lg:mt-0 tw:lg:flex-nowrap tw:lg:gap-x-4 tw:lg:border-t-0 tw:lg:pt-0">
+                    <ul role="list" class="relative m-0 mt-3 flex list-none flex-wrap items-center gap-2 border-t border-gray-200 p-0 pt-3 dark:border-gray-800 lg:mt-0 lg:flex-nowrap lg:gap-x-4 lg:border-t-0 lg:pt-0">
+                        {{-- Theme switcher (light / dark / auto), resources/js/theme.js (T-051): an
+                             icon-only menu button showing the current choice. The icon follows
+                             <html data-theme-choice> (set before paint, so it never flashes); the
+                             name is the sr-only text, "Theme: Dark", kept current by theme.js. --}}
                         <li>
-                            <button type="button" data-dialog-open="modal-about" aria-haspopup="dialog"
-                                class="tw:inline-flex tw:min-h-9 tw:items-center tw:rounded-md tw:border-0 tw:bg-transparent tw:px-2 tw:py-1 tw:text-sm tw:font-medium tw:text-gray-700 tw:cursor-pointer tw:hover:text-gray-900 tw:dark:text-gray-300 tw:dark:hover:text-white">About</button>
-                        </li>
-
-                        {{-- Theme switcher (light / dark / auto), resources/js/theme.js. --}}
-                        <li>
-                            <x-dropdown id="theme-menu" align="nav">
-                                <x-slot:trigger>Theme<span class="tw:sr-only" data-theme-current>: Auto</span></x-slot:trigger>
+                            <x-dropdown id="theme-menu" align="nav" :caret="false"
+                                trigger-class="inline-flex size-9 items-center justify-center rounded-md border-0 bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 aria-expanded:bg-gray-100 aria-expanded:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white dark:aria-expanded:bg-gray-800 dark:aria-expanded:text-white forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText]">
+                                <x-slot:trigger>
+                                    <x-icon name="theme-light" class="hidden size-5 in-data-[theme-choice=light]:block" data-theme-icon="light" />
+                                    <x-icon name="theme-dark" class="hidden size-5 in-data-[theme-choice=dark]:block" data-theme-icon="dark" />
+                                    <x-icon name="theme-auto" class="block size-5 in-data-[theme-choice=dark]:hidden in-data-[theme-choice=light]:hidden" data-theme-icon="auto" />
+                                    <span class="sr-only" data-theme-current>Theme: Auto</span>
+                                </x-slot:trigger>
                                 <x-dropdown.item icon="theme-light" data-theme-value="light" aria-pressed="false" data-disclosure-close>Light</x-dropdown.item>
                                 <x-dropdown.item icon="theme-dark" data-theme-value="dark" aria-pressed="false" data-disclosure-close>Dark</x-dropdown.item>
                                 <x-dropdown.item icon="theme-auto" data-theme-value="auto" aria-pressed="false" data-disclosure-close>Auto</x-dropdown.item>
                             </x-dropdown>
+                        </li>
+
+                        <li>
+                            <button type="button" data-dialog-open="modal-about" aria-haspopup="dialog"
+                                class="inline-flex min-h-9 items-center rounded-md border-0 bg-transparent px-2 py-1 text-sm font-medium text-gray-700 cursor-pointer hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">About</button>
                         </li>
 
                         @auth
@@ -118,7 +131,7 @@
                             </li>
                         @else
                             <li>
-                                <a class="tw:inline-flex tw:min-h-9 tw:items-center tw:px-2 tw:text-sm tw:font-medium tw:text-gray-700 tw:no-underline tw:hover:text-gray-900 tw:dark:text-gray-300 tw:dark:hover:text-white" href="{{ route('login') }}">Log in</a>
+                                <a class="inline-flex min-h-9 items-center px-2 text-sm font-medium text-gray-700 no-underline hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" href="{{ route('login') }}">Log in</a>
                             </li>
                         @endauth
                     </ul>
@@ -126,10 +139,10 @@
             </nav>
         </header>
 
-        <main id="main" class="tw:flex-1 tw:py-8 tw:focus:outline-none" tabindex="-1">
+        <main id="main" class="flex-1 py-8 focus:outline-none" tabindex="-1">
             @foreach (['status' => 'success', 'error' => 'danger'] as $key => $type)
                 @if (session($key))
-                    <div class="tw:mx-auto tw:mb-6 tw:max-w-7xl tw:px-4 tw:sm:px-6 tw:lg:px-8">
+                    <div class="mx-auto mb-6 max-w-7xl px-4 sm:px-6 lg:px-8">
                         <x-alert :type="$type" live dismissible>{{ session($key) }}</x-alert>
                     </div>
                 @endif
@@ -137,15 +150,15 @@
             @yield('content')
         </main>
 
-        <footer class="tw:mt-auto tw:border-t tw:border-gray-200 tw:bg-white tw:py-4 tw:dark:border-gray-800 tw:dark:bg-gray-900">
-            <div class="tw:mx-auto tw:max-w-7xl tw:px-4 tw:text-sm tw:text-gray-600 tw:sm:px-6 tw:lg:px-8 tw:dark:text-gray-400">
+        <footer class="mt-auto border-t border-gray-200 bg-white py-4 dark:border-gray-800 dark:bg-gray-900">
+            <div class="mx-auto max-w-7xl px-4 text-sm text-gray-600 sm:px-6 lg:px-8 dark:text-gray-400">
                 {{ $toolName }}
             </div>
         </footer>
     </div>
 
     <x-modal id="modal-about" title="About this tool" focus-title>
-        <p class="tw:m-0 tw:text-sm/6">
+        <p class="m-0 text-sm/6">
             {{ $toolName }} manages volunteers and
             generates approval and status emails for departments and congregations.
         </p>

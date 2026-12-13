@@ -11,16 +11,16 @@
 @endphp
 
 @if ($bagErrors && $bagErrors->any())
-    <div role="alert" {{ $attributes->class('tw:rounded-md tw:bg-red-50 tw:p-4 tw:text-red-800 tw:dark:bg-red-950 tw:dark:text-red-300') }}>
-        <h2 class="tw:m-0 tw:text-sm tw:font-semibold tw:text-red-800 tw:dark:text-red-300">There's a problem</h2>
-        <ul role="list" class="tw:mt-2 tw:mb-0 tw:list-disc tw:space-y-1 tw:pl-5 tw:text-sm">
+    <div role="alert" {{ $attributes->class('rounded-md bg-red-50 p-4 text-red-800 dark:bg-red-950 dark:text-red-300') }}>
+        <h2 class="m-0 text-sm font-semibold text-red-800 dark:text-red-300">There's a problem</h2>
+        <ul role="list" class="mt-2 mb-0 list-disc space-y-1 pl-5 text-sm">
             @foreach ($bagErrors->messages() as $key => $messages)
                 @php
                     $first = explode('.', $key)[0];
                     $target = $fields[$key] ?? $fields[$first] ?? str_replace('.', '-', $first);
                 @endphp
                 @foreach ($messages as $message)
-                    <li><a href="#{{ $target }}" class="tw:font-medium tw:text-red-800 tw:underline tw:hover:text-red-900 tw:dark:text-red-300 tw:dark:hover:text-red-200">{{ $message }}</a></li>
+                    <li><a href="#{{ $target }}" class="font-medium text-red-800 underline hover:text-red-900 dark:text-red-300 dark:hover:text-red-200">{{ $message }}</a></li>
                 @endforeach
             @endforeach
         </ul>

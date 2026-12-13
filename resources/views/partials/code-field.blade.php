@@ -6,7 +6,7 @@
     $hasError = $errors->has($name);
 @endphp
 <x-input :name="$name" :id="$id ?? $name" :label="$label" :help="$hint ?? null" :full="false"
-    size="14" class="tw:font-mono"
+    size="14" class="font-mono"
     :inputmode="$inputmode" :autocomplete="$autocomplete"
     autocapitalize="none" spellcheck="false"
     :autofocus="$autofocus ?? $hasError" />

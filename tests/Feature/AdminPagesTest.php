@@ -34,7 +34,7 @@ class AdminPagesTest extends TestCase
         ];
         foreach ($views as $view) {
             $source = file_get_contents(resource_path("views/{$view}.blade.php"));
-            $this->assertDoesNotMatchRegularExpression('/data-bs-(?!theme)|style="|class="[^"]*(?<![\w:-])(btn|btn-[a-z-]+|form-control|form-select|form-check|form-label|form-text|alert|alert-[a-z]+|table|table-[a-z]+|card|card-[a-z]+|badge|row|col-[a-z0-9-]+|container|d-flex|text-body-secondary|mb-\d|h[1-6])(?![\w-])/', $source, $view);
+            $this->assertDoesNotMatchRegularExpression('/data-bs-|style="|class="[^"]*(?<![\w:\[-])(btn|btn-[a-z-]+|form-control|form-select|form-check[a-z-]*|form-label|form-text|alert|alert-[a-z]+|card|card-[a-z]+|badge|row|col-\d+|col-(sm|md|lg|xl|xxl)-\d+|d-(none|flex|block|inline|grid)|text-body-secondary|text-bg-[a-z]+|visually-hidden[a-z-]*|modal[a-z-]*|navbar[a-z-]*|dropdown-(menu|item|toggle)|h[1-6]|table-(striped|responsive|hover|bordered)|g-\d)(?![\w-])/', $source, $view);
         }
     }
 
@@ -52,7 +52,7 @@ class AdminPagesTest extends TestCase
             $this->assertStringContainsString('<label for="overseers-'.$i.'-name"', $html);
             $this->assertStringContainsString('<label for="overseers-'.$i.'-email"', $html);
             $this->assertMatchesRegularExpression('/<input type="text" id="overseers-'.$i.'-name" name="overseers\['.$i.'\]\[name\]"/', $html);
-            $this->assertMatchesRegularExpression('/data-remove-overseer[^>]*>Remove<span class="tw:sr-only"> overseer <span data-overseer-number>'.$n.'<\/span><\/span><\/button>/', $html);
+            $this->assertMatchesRegularExpression('/data-remove-overseer[^>]*>Remove<span class="sr-only"> overseer <span data-overseer-number>'.$n.'<\/span><\/span><\/button>/', $html);
         }
         $this->assertStringContainsString('placeholder', $html); // passphrase field only…
         $this->assertStringNotContainsString('placeholder="Name"', $html); // …overseer fields have real labels now
@@ -144,15 +144,15 @@ class AdminPagesTest extends TestCase
         $this->assertMatchesRegularExpression('/<h2 id="share-link-title"[^>]*>Shareable overseer link<\/h2>/', $html);
         $this->assertStringContainsString('aria-label="Copy share link"', $html);
         $this->assertStringContainsString('<label for="share-link-url"', $html);
-        $this->assertStringContainsString('Save<span class="tw:sr-only"> passphrase</span>', $html);
-        $this->assertStringContainsString('Save<span class="tw:sr-only"> expiry date</span>', $html);
+        $this->assertStringContainsString('Save<span class="sr-only"> passphrase</span>', $html);
+        $this->assertStringContainsString('Save<span class="sr-only"> expiry date</span>', $html);
         $this->assertStringContainsString('>Rotate link</button>', $html);
         $this->assertStringContainsString('>Revoke link</button>', $html);
     }
 
     public function test_share_page_hides_the_status_symbol_in_headings_but_emails_keep_it(): void
     {
-        $volunteer = Volunteer::factory()->create(['status' => 'approved']);
+        $volunteer = Volunteer::factory()->for(Congregation::factory())->create(['status' => 'approved']);
         $icon = config('ivs.statuses.approved.icon');
 
         $generator = app(EmailGenerator::class);
@@ -172,7 +172,7 @@ class AdminPagesTest extends TestCase
         $html = $this->get(route('share.show', $department->share_token))->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertMatchesRegularExpression('/<div class="email-text[^"]*tw:bg-white[^"]*tw:text-gray-900[^"]*" data-theme="light"/', $html);
+        $this->assertMatchesRegularExpression('/<div class="email-text[^"]*bg-white[^"]*text-gray-900[^"]*" data-theme="light"/', $html);
         $this->assertStringNotContainsString('<script', $html);
     }
 
@@ -190,7 +190,7 @@ class AdminPagesTest extends TestCase
             $caption = array_shift($expected);
             $labels = $expected;
             $html = $this->actingAs($this->admin)->get($url)->assertOk()->getContent();
-            $this->assertMatchesRegularExpression('/<caption id="[a-z-]+-caption" class="tw:sr-only">\s*'.$caption.'\s*<\/caption>/', $html, $url);
+            $this->assertMatchesRegularExpression('/<caption id="[a-z-]+-caption" class="sr-only">\s*'.$caption.'\s*<\/caption>/', $html, $url);
             $this->assertStringContainsString('<th scope="row"', $html, $url);
             foreach ($labels as $label) {
                 $this->assertSame(1, substr_count($html, 'aria-label="'.$label.'"'), $label);

@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="tw:mx-auto tw:max-w-xl tw:px-4 tw:sm:px-6">
-    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Two-factor sign-in</h1>
+<div class="mx-auto max-w-xl px-4 sm:px-6">
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Two-factor sign-in</h1>
 
-    <x-card class="tw:mt-6">
-        <div class="tw:space-y-4">
+    <x-card class="mt-6">
+        <div class="space-y-4">
             @if ($throttleSeconds > 0)
                 <x-alert type="warning" live>Too many attempts. Wait {{ $throttleSeconds }} seconds, then try again.</x-alert>
             @endif
@@ -19,16 +19,16 @@
                     Enter the 6-digit code from your authenticator app.
                 @endif
             </p>
-            <div class="tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-1 tw:text-sm tw:text-gray-600 tw:dark:text-gray-400">
+            <div class="flex flex-wrap items-baseline gap-x-1 text-sm text-gray-600 dark:text-gray-400">
                 <span>Signing in as {{ $maskedEmail }} ·</span>
-                <form method="POST" action="{{ route('two-factor.cancel') }}" class="tw:inline">
+                <form method="POST" action="{{ route('two-factor.cancel') }}" class="inline">
                     @csrf
                     <span>Not you?</span>
-                    <button type="submit" class="tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:font-medium tw:text-indigo-600 tw:underline tw:underline-offset-2 tw:hover:text-indigo-700 tw:dark:text-indigo-400 tw:dark:hover:text-indigo-300">Start again</button>
+                    <button type="submit" class="cursor-pointer border-0 bg-transparent p-0 font-medium text-indigo-600 underline underline-offset-2 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300">Start again</button>
                 </form>
             </div>
 
-            <form method="POST" action="{{ route('two-factor.verify') }}" class="tw:space-y-4">
+            <form method="POST" action="{{ route('two-factor.verify') }}" class="space-y-4">
                 @csrf
                 <input type="hidden" name="method" value="{{ $method }}">
 
@@ -70,8 +70,8 @@
             </form>
         </div>
 
-        <h2 class="tw:mt-8 tw:mb-0 tw:text-base tw:font-semibold tw:text-gray-900 tw:dark:text-gray-100">Other ways to sign in</h2>
-        <ul role="list" class="tw:mt-2 tw:mb-0 tw:list-none tw:space-y-2 tw:p-0">
+        <h2 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Other ways to sign in</h2>
+        <ul role="list" class="mt-2 mb-0 list-none space-y-2 p-0">
             @if ($hasKeys && $method !== 'key')
                 <li><x-link :href="route('two-factor.challenge', ['method' => 'key'])">Use a security key</x-link></li>
             @endif
@@ -84,7 +84,7 @@
         </ul>
 
         @if ($method === 'recovery')
-            <p class="tw:mt-4 tw:mb-0 tw:text-sm tw:text-gray-600 tw:dark:text-gray-400">
+            <p class="mt-4 mb-0 text-sm text-gray-600 dark:text-gray-400">
                 Lost your phone, key and recovery codes? Ask an administrator to reset two-factor sign-in for your account.
             </p>
         @endif

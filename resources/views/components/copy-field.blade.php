@@ -11,16 +11,17 @@
     $copy ??= $value;
 @endphp
 
+{{-- The button has a real 1px border (not a ring), so it keeps its boundary in forced colours (T-047). --}}
 <div {{ $attributes }}>
-    <label for="{{ $id }}" class="tw:block tw:text-sm/6 tw:font-medium tw:text-gray-900 tw:dark:text-gray-100">{{ $label }}</label>
-    <div class="tw:mt-1 tw:flex tw:max-w-full tw:rounded-md">
+    <label for="{{ $id }}" class="block text-sm/6 font-medium text-gray-900 dark:text-gray-100">{{ $label }}</label>
+    <div class="mt-1 flex max-w-full rounded-md">
         <input type="text" id="{{ $id }}" value="{{ $value }}" readonly
             size="{{ min(max(mb_strlen((string) $value) + 2, 6), 60) }}"
-            class="tw:block tw:min-w-0 tw:flex-1 tw:rounded-l-md tw:rounded-r-none tw:border tw:border-gray-500 tw:bg-gray-50 tw:px-3 tw:py-1.5 tw:text-base tw:text-gray-900 tw:sm:flex-none tw:sm:text-sm/6 tw:dark:bg-gray-800 tw:dark:text-gray-100">
+            class="block min-w-0 flex-1 rounded-l-md rounded-r-none border border-gray-500 bg-gray-50 px-3 py-1.5 text-base text-gray-900 sm:flex-none sm:text-sm/6 dark:bg-gray-800 dark:text-gray-100">
         <button type="button" data-copy-text="{{ $copy }}" aria-label="{{ $buttonLabel ?? 'Copy '.\Illuminate\Support\Str::lower((string) $label) }}" @disabled($disabled)
-            class="tw:group tw:-ml-px tw:inline-flex tw:min-h-9 tw:min-w-9 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:gap-x-1 tw:rounded-r-md tw:border tw:border-gray-500 tw:bg-white tw:px-2 tw:text-sm tw:font-medium tw:text-gray-600 tw:hover:bg-gray-50 tw:hover:text-gray-900 tw:disabled:cursor-not-allowed tw:disabled:opacity-50 tw:dark:bg-gray-900 tw:dark:text-gray-400 tw:dark:hover:bg-gray-800 tw:dark:hover:text-white tw:data-[state=copied]:text-green-800 tw:dark:data-[state=copied]:text-green-300 tw:data-[state=failed]:text-red-700 tw:dark:data-[state=failed]:text-red-400">
-            <x-icon name="copy" class="tw:size-5 tw:group-data-[state=copied]:hidden" />
-            <x-icon name="copied" class="tw:hidden tw:size-5 tw:group-data-[state=copied]:block" />
+            class="group -ml-px inline-flex min-h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center gap-x-1 rounded-r-md border border-solid border-gray-500 bg-white px-2 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white data-[state=copied]:text-green-800 dark:data-[state=copied]:text-green-300 data-[state=failed]:text-red-700 dark:data-[state=failed]:text-red-400">
+            <x-icon name="copy" class="size-5 group-data-[state=copied]:hidden" />
+            <x-icon name="copied" class="hidden size-5 group-data-[state=copied]:block" />
         </button>
     </div>
 </div>

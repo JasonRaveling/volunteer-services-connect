@@ -3,4 +3,4 @@
 @props(['id', 'tab', 'selected' => false])
 
 <div role="tabpanel" id="{{ $id }}" aria-labelledby="{{ $tab }}" tabindex="0" @unless ($selected) hidden @endunless
-    {{ $attributes->class('tw:pt-6') }}>{{ $slot }}</div>
+    {{ $attributes->class('pt-6') }}>{{ $slot }}</div>

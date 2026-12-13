@@ -9,26 +9,26 @@
 
 @php
     $colours = match ($type) {
-        'success' => 'tw:bg-green-50 tw:text-green-800 tw:dark:bg-green-950 tw:dark:text-green-300',
-        'danger' => 'tw:bg-red-50 tw:text-red-800 tw:dark:bg-red-950 tw:dark:text-red-300',
-        'warning' => 'tw:bg-amber-50 tw:text-amber-800 tw:dark:bg-amber-950 tw:dark:text-amber-300',
-        default => 'tw:bg-sky-50 tw:text-sky-800 tw:dark:bg-sky-950 tw:dark:text-sky-300',
+        'success' => 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300',
+        'danger' => 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300',
+        'warning' => 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+        default => 'bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
     };
     $role = $live ? (in_array($type, ['danger', 'warning'], true) ? 'alert' : 'status') : null;
 @endphp
 
 <div @if ($role) role="{{ $role }}" @endif @if ($dismissible) data-dismissible @endif
-    {{ $attributes->class(['tw:flex tw:items-start tw:gap-3 tw:rounded-md tw:p-4', $colours]) }}>
-    <div class="tw:min-w-0 tw:flex-1">
+    {{ $attributes->class(['flex items-start gap-3 rounded-md p-4', $colours]) }}>
+    <div class="min-w-0 flex-1">
         @if ($title)
-            <p class="tw:m-0 tw:text-sm tw:font-semibold">{{ $title }}</p>
+            <p class="m-0 text-sm font-semibold">{{ $title }}</p>
         @endif
-        <div @class(['tw:text-sm', 'tw:mt-1' => $title])>{{ $slot }}</div>
+        <div @class(['text-sm', 'mt-1' => $title])>{{ $slot }}</div>
         @if ($actions)
-            <div class="tw:mt-3 tw:flex tw:flex-wrap tw:gap-2">{{ $actions }}</div>
+            <div class="mt-3 flex flex-wrap gap-2">{{ $actions }}</div>
         @endif
     </div>
     @if ($dismissible)
-        <x-icon-button icon="close" label="Close" variant="current" data-dismiss class="tw:-my-1.5 tw:-mr-1.5" />
+        <x-icon-button icon="close" label="Close" variant="current" data-dismiss class="-my-1.5 -mr-1.5" />
     @endif
 </div>

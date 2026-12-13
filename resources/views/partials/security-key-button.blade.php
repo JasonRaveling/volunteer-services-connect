@@ -22,8 +22,8 @@
         :data-msg-waiting="$messages['waiting']" :data-msg-cancelled="$messages['cancelled']"
         :data-msg-duplicate="$messages['duplicate']" :data-msg-error="$messages['error']"
         :data-msg-unsupported="$messages['unsupported']" :data-msg-insecure="$messages['insecure']">
-        <span class="tw:inline-block tw:size-4 tw:animate-spin tw:rounded-full tw:border-2 tw:border-current tw:border-r-transparent tw:motion-reduce:animate-none" aria-hidden="true" data-webauthn-spinner hidden></span>{{ $label }}
+        <span class="inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" aria-hidden="true" data-webauthn-spinner hidden></span>{{ $label }}
     </x-button>
 </div>
-<noscript><p class="tw:m-0">Security keys need JavaScript turned on.</p></noscript>
-<div id="{{ $statusId }}" role="status" class="tw:mt-2 tw:text-sm">@error('credential'){{ $message }}@enderror</div>
+<noscript><p class="m-0">Security keys need JavaScript turned on.</p></noscript>
+<div id="{{ $statusId }}" role="status" class="mt-2 text-sm">@error('credential'){{ $message }}@enderror</div>

@@ -19,7 +19,7 @@ return [
     // 20/solid (icon-only buttons and menu items, 20px), 24/solid (navbar toggle).
     // Mapping from the designer-tester's T-033 Part 1.
     'map' => [
-        'edit' => '20/solid/pencil',
+        'edit' => '20/solid/pencil-square', // T-049 (was pencil)
         'delete' => '20/solid/trash',
         'add' => '20/solid/plus',
         'add-inline' => '16/solid/plus',
@@ -42,6 +42,9 @@ return [
         'close-menu' => '24/solid/x-mark',
         'expand' => '20/solid/chevron-down',
         'caret' => '16/solid/chevron-down',
+        // Set-up chooser options (T-050), next to the option's title: 24px.
+        'authenticator-app' => '24/solid/qr-code',
+        'security-key' => '24/solid/key',
         'selected' => '20/solid/check', // theme menu: the chosen item (T-041)
     ],
 

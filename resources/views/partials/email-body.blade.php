@@ -7,14 +7,14 @@
      preview. The card and header still follow the app theme. --}}
 @php $for = isset($for) && $for !== '' ? ' for '.$for : ''; @endphp
 
-<div class="email-section tw:overflow-hidden tw:rounded-lg tw:bg-white tw:shadow-sm tw:ring-1 tw:ring-gray-200 tw:dark:bg-gray-900 tw:dark:ring-gray-800">
-    <div class="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:border-b tw:border-gray-200 tw:px-4 tw:py-2 tw:dark:border-gray-800">
-        <span class="tw:text-sm tw:font-medium tw:text-gray-600 tw:dark:text-gray-400">Email text</span>
-        <button type="button" class="copy-button tw:group tw:inline-flex tw:min-h-8 tw:min-w-8 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:gap-x-1 tw:rounded-md tw:border-0 tw:bg-transparent tw:px-1.5 tw:text-sm tw:font-medium tw:text-gray-600 tw:hover:bg-gray-100 tw:hover:text-gray-900 tw:dark:text-gray-400 tw:dark:hover:bg-gray-800 tw:dark:hover:text-white tw:data-[state=copied]:text-green-800 tw:dark:data-[state=copied]:text-green-300 tw:data-[state=failed]:text-red-700 tw:dark:data-[state=failed]:text-red-400 tw:transition-colors tw:motion-reduce:transition-none"
+<div class="email-section overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+    <div class="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-2 dark:border-gray-800">
+        <span class="text-sm font-medium text-gray-600 dark:text-gray-400">Email text</span>
+        <button type="button" class="copy-button group inline-flex min-h-8 min-w-8 shrink-0 cursor-pointer items-center justify-center gap-x-1 rounded-md border-0 bg-transparent px-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white data-[state=copied]:text-green-800 dark:data-[state=copied]:text-green-300 data-[state=failed]:text-red-700 dark:data-[state=failed]:text-red-400 transition-colors motion-reduce:transition-none"
             aria-label="Copy email text{{ $for }}">
-            <x-icon name="copy" class="tw:size-5 tw:group-data-[state=copied]:hidden" />
-            <x-icon name="copied" class="tw:hidden tw:size-5 tw:group-data-[state=copied]:block" />
+            <x-icon name="copy" class="size-5 group-data-[state=copied]:hidden" />
+            <x-icon name="copied" class="hidden size-5 group-data-[state=copied]:block" />
         </button>
     </div>
-    <div class="email-text tw:bg-white tw:p-4 tw:text-gray-900" data-theme="light" data-bs-theme="light">{!! $body !!}</div>
+    <div class="email-text bg-white p-4 text-gray-900" data-theme="light">{!! $body !!}</div>
 </div>

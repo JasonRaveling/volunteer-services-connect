@@ -5,21 +5,21 @@
 @props(['href' => null, 'type' => 'button', 'current' => false, 'icon' => null])
 
 @php
-    $classes = 'tw:group tw:flex tw:w-full tw:min-h-9 tw:items-center tw:gap-x-2 tw:border-0 tw:bg-transparent tw:px-4 tw:py-2 tw:text-left tw:text-sm tw:text-gray-700 tw:no-underline tw:cursor-pointer tw:hover:bg-gray-100 tw:hover:text-gray-900 tw:dark:text-gray-300 tw:dark:hover:bg-gray-700 tw:dark:hover:text-white '
-        .'tw:aria-[current=page]:font-semibold tw:aria-[current=page]:text-indigo-700 tw:dark:aria-[current=page]:text-indigo-300 '
-        .'tw:aria-pressed:bg-indigo-50 tw:aria-pressed:font-semibold tw:aria-pressed:text-indigo-700 tw:dark:aria-pressed:bg-indigo-950 tw:dark:aria-pressed:text-indigo-300';
+    $classes = 'group flex w-full min-h-9 items-center gap-x-2 border-0 bg-transparent px-4 py-2 text-left text-sm text-gray-700 no-underline cursor-pointer hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white '
+        .'aria-[current=page]:font-semibold aria-[current=page]:text-indigo-700 dark:aria-[current=page]:text-indigo-300 '
+        .'aria-pressed:bg-indigo-50 aria-pressed:font-semibold aria-pressed:text-indigo-700 dark:aria-pressed:bg-indigo-950 dark:aria-pressed:text-indigo-300';
     $pressable = $attributes->has('aria-pressed');
 @endphp
 
 @if ($href !== null)
     <a href="{{ $href }}" @if ($current) aria-current="page" @endif {{ $attributes->class($classes) }}>
-        @if ($icon)<x-icon :name="$icon" class="tw:size-5" />@endif
-        <span class="tw:flex-1">{{ $slot }}</span>
+        @if ($icon)<x-icon :name="$icon" class="size-5" />@endif
+        <span class="flex-1">{{ $slot }}</span>
     </a>
 @else
     <button type="{{ $type }}" {{ $attributes->class($classes) }}>
-        @if ($icon)<x-icon :name="$icon" class="tw:size-5" />@endif
-        <span class="tw:flex-1">{{ $slot }}</span>
-        @if ($pressable)<x-icon name="selected" class="tw:hidden tw:size-5 tw:group-aria-pressed:block" />@endif
+        @if ($icon)<x-icon :name="$icon" class="size-5" />@endif
+        <span class="flex-1">{{ $slot }}</span>
+        @if ($pressable)<x-icon name="selected" class="hidden size-5 group-aria-pressed:block" />@endif
     </button>
 @endif

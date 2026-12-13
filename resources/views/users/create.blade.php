@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="tw:mx-auto tw:max-w-3xl tw:px-4 tw:sm:px-6 tw:lg:px-8">
-    <h1 class="tw:mt-0 tw:mb-6 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Add user</h1>
-    <form method="POST" action="{{ route('users.store') }}" class="tw:m-0">
+<div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+    <h1 class="mt-0 mb-6 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Add user</h1>
+    <form method="POST" action="{{ route('users.store') }}" class="m-0">
         @csrf
         @include('users._form')
     </form>

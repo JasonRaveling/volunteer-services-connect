@@ -6,8 +6,7 @@ export default defineConfig({
     plugins: [
         laravel({
             input: [
-                'resources/sass/app.scss', // Bootstrap, until migration phase 5
-                'resources/css/app.css', // Tailwind
+                'resources/css/app.css',
                 'resources/js/app.js',
             ],
             refresh: true,

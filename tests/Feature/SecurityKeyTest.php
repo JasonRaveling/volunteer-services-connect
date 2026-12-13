@@ -416,8 +416,8 @@ class SecurityKeyTest extends TestCase
         $this->addKey($user, new VirtualAuthenticator, 'Work laptop');
 
         $this->signedIn($user)->get(route('profile.edit'))->assertOk()
-            ->assertSee('tw:bg-green-50', false)
-            ->assertSee('<svg class="icon icon-on tw:size-3"', false)
+            ->assertSee('bg-green-50', false)
+            ->assertSee('<svg class="icon icon-on size-3"', false)
             ->assertSee('aria-label="Rename Blue YubiKey"', false)
             ->assertSee('aria-label="Remove Blue YubiKey"', false)
             ->assertSee('aria-label="Rename Work laptop"', false)

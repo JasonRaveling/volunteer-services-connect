@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="tw:mx-auto tw:max-w-xl tw:px-4 tw:sm:px-6">
-    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Turn off two-factor sign-in</h1>
+<div class="mx-auto max-w-xl px-4 sm:px-6">
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Turn off two-factor sign-in</h1>
 
-    <x-card class="tw:mt-6">
-        <div class="tw:space-y-4">
+    <x-card class="mt-6">
+        <div class="space-y-4">
             <p>
                 Your account will be protected only by your password. Your authenticator app,
                 security keys and recovery codes will be removed from {{ app(\App\Support\TwoFactor::class)->issuer() }}.
@@ -14,7 +14,7 @@
                 <p>As an administrator, we recommend keeping it on.</p>
             @endif
 
-            <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="tw:space-y-4">
+            <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="space-y-4">
                 @csrf
                 @method('DELETE')
                 @php $appOn = $user->hasAuthenticatorApp(); @endphp
@@ -26,14 +26,14 @@
                     'inputmode' => 'text',
                     'autofocus' => true,
                 ])
-                <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-4 tw:gap-y-2">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <x-button type="submit" variant="danger">Turn off</x-button>
-                    <x-link :href="route('profile.edit')" class="tw:text-sm">Cancel</x-link>
+                    <x-link :href="route('profile.edit')" class="text-sm">Cancel</x-link>
                 </div>
             </form>
 
             @if ($user->hasSecurityKeys())
-                <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="tw:border-t tw:border-gray-200 tw:pt-4 tw:dark:border-gray-800">
+                <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="border-t border-gray-200 pt-4 dark:border-gray-800">
                     @csrf
                     @method('DELETE')
                     @include('partials.security-key-button', [

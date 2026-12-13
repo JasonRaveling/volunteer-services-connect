@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="tw:mx-auto tw:max-w-xl tw:px-4 tw:sm:px-6">
+<div class="mx-auto max-w-xl px-4 sm:px-6">
     @include('profile.two-factor._back')
-    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Add a security key</h1>
-    <div class="tw:mt-4">@include('partials.two-factor-required-notice')</div>
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Add a security key</h1>
+    <div class="mt-4">@include('partials.two-factor-required-notice')</div>
 
-    <x-card class="tw:mt-6">
-        <p class="tw:m-0">Use a USB, NFC or Bluetooth security key (such as a YubiKey), or a passkey saved on your phone, computer or password manager.</p>
+    <x-card class="mt-6">
+        <p class="m-0">Use a USB, NFC or Bluetooth security key (such as a YubiKey), or a passkey saved on your phone, computer or password manager.</p>
 
-        <form method="POST" action="{{ route('profile.two-factor.keys.store') }}" class="tw:mt-4 tw:space-y-4">
+        <form method="POST" action="{{ route('profile.two-factor.keys.store') }}" class="mt-4 space-y-4">
             @csrf
             <div data-webauthn-needs-support>
                 <x-input name="name" label="Name for this key" maxlength="{{ \App\Support\SecurityKeys::NAME_MAX }}" autocomplete="off"
@@ -30,7 +30,7 @@
             ])
         </form>
         @unless (auth()->user()->mustSetUpTwoFactor())
-            <p class="tw:mt-4 tw:mb-0 tw:text-sm"><x-link :href="route('profile.edit')">Cancel</x-link></p>
+            <p class="mt-4 mb-0 text-sm"><x-link :href="route('profile.edit')">Cancel</x-link></p>
         @endunless
     </x-card>
 </div>

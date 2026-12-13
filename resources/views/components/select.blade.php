@@ -16,25 +16,25 @@
 
 <div>
     <label for="{{ $id }}" @class([
-        'tw:block tw:text-sm/6 tw:font-medium tw:text-gray-900 tw:dark:text-gray-100',
-        'tw:sr-only' => $labelHidden,
+        'block text-sm/6 font-medium text-gray-900 dark:text-gray-100',
+        'sr-only' => $labelHidden,
     ])>{{ $label }}</label>
-    <div class="tw:mt-1 tw:flex tw:items-stretch tw:gap-2">
+    <div class="mt-1 flex items-stretch gap-2">
         <select id="{{ $id }}" name="{{ $name }}"
             @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
             @if ($error) aria-invalid="true" @endif
             {{ $attributes->except('aria-describedby')->class([
-                'tw:block tw:min-h-9.5 tw:w-full tw:min-w-0 tw:rounded-md tw:border tw:border-gray-500 tw:bg-white tw:px-3 tw:py-1.5 tw:text-base tw:text-gray-900 tw:sm:text-sm/6',
-                'tw:dark:bg-gray-900 tw:dark:text-gray-100',
-                'tw:disabled:bg-gray-100 tw:disabled:text-gray-600 tw:dark:disabled:bg-gray-800 tw:dark:disabled:text-gray-400',
-                'tw:aria-[invalid=true]:border-2 tw:aria-[invalid=true]:border-red-600 tw:dark:aria-[invalid=true]:border-red-400',
+                'block min-h-9.5 w-full min-w-0 rounded-md border border-gray-500 bg-white px-3 py-1.5 text-base text-gray-900 sm:text-sm/6',
+                'dark:bg-gray-900 dark:text-gray-100',
+                'disabled:bg-gray-100 disabled:text-gray-600 dark:disabled:bg-gray-800 dark:disabled:text-gray-400',
+                'aria-[invalid=true]:border-2 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400',
             ]) }}>{{ $slot }}</select>
         {{ $after }}
     </div>
     @if ($error)
-        <p id="{{ $id }}-error" class="tw:mt-1 tw:mb-0 tw:text-sm tw:text-red-700 tw:dark:text-red-400">{{ $error }}</p>
+        <p id="{{ $id }}-error" class="mt-1 mb-0 text-sm text-red-700 dark:text-red-400">{{ $error }}</p>
     @endif
     @if (filled((string) $help))
-        <p id="{{ $id }}-help" class="tw:mt-1 tw:mb-0 tw:text-sm tw:text-gray-600 tw:dark:text-gray-400">{{ $help }}</p>
+        <p id="{{ $id }}-help" class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400">{{ $help }}</p>
     @endif
 </div>

@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="tw:mx-auto tw:max-w-md tw:px-4 tw:sm:px-6">
-    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Choose a new password</h1>
+<div class="mx-auto max-w-md px-4 sm:px-6">
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Choose a new password</h1>
 
-    <x-card class="tw:mt-6">
-        <form method="POST" action="{{ route('password.update') }}" class="tw:space-y-6">
+    <x-card class="mt-6">
+        <form method="POST" action="{{ route('password.update') }}" class="space-y-6">
             @csrf
 
             <input type="hidden" name="token" value="{{ $token }}">

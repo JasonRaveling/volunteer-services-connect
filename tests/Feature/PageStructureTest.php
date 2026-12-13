@@ -42,7 +42,7 @@ class PageStructureTest extends TestCase
             $this->assertStringContainsString('<nav', $html);
             // The skip link is the first focusable element in <body>.
             $body = substr($html, strpos($html, '<body'));
-            $this->assertMatchesRegularExpression('/^<body[^>]*>\s*(\{\{--.*?--\}\}\s*)?<a class="[^"]*\btw:sr-only\b[^"]*\btw:focus:not-sr-only\b[^"]*" href="#main">Skip to main content<\/a>/s', $body);
+            $this->assertMatchesRegularExpression('/^<body[^>]*>\s*(\{\{--.*?--\}\}\s*)?<a class="[^"]*(?<![\w:-])sr-only\b[^"]*\bfocus:not-sr-only\b[^"]*" href="#main">Skip to main content<\/a>/s', $body);
             $this->assertMatchesRegularExpression('/<main id="main"[^>]*\stabindex="-1"/', $html);
         }
 
@@ -104,7 +104,7 @@ class PageStructureTest extends TestCase
     public function test_share_pages_have_landmarks_titles_and_group_headings(): void
     {
         $department = Department::factory()->create(['name' => "O'Hare Parking", 'share_token' => str_repeat('a', 48), 'share_token_created_at' => now()]);
-        $department->volunteers()->attach(Volunteer::factory()->create(['status' => 'approved']));
+        $department->volunteers()->attach(Volunteer::factory()->for(Congregation::factory())->create(['status' => 'approved']));
 
         $html = $this->assertStructure(
             $this->get(route('share.show', $department->share_token)),

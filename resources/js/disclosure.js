@@ -16,7 +16,7 @@
 //               can always show it on wide screens; style it from data-state instead, e.g.
 //               class="hidden data-[state=open]:block lg:flex".
 //   "accordion" plain toggle. Inside an element with [data-accordion], opening one item
-//               closes the others (like Bootstrap's data-bs-parent).
+//               closes the others (like Bootstrap's old accordion "parent" option).
 // Anything inside a panel with [data-disclosure-close] closes it and returns focus to the
 // button when clicked (e.g. the theme menu items).
 //

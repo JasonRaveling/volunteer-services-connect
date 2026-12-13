@@ -3,18 +3,21 @@
 @section('title', $department->name.' – Volunteer status')
 
 @section('content')
-    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900">{{ $department->name }}</h1>
-    <p class="tw:mt-1 tw:mb-1 tw:text-base/7 tw:text-gray-600">Volunteer status</p>
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900">{{ $department->name }}</h1>
+    <p class="mt-1 mb-1 text-base/7 text-gray-600">Volunteer status</p>
     @if ($overseerNames)
-        <p class="tw:m-0 tw:text-base/7 tw:text-gray-600">Overseer(s): {{ $overseerNames }}</p>
+        <p class="m-0 text-base/7 text-gray-600">Overseer(s): {{ $overseerNames }}</p>
     @endif
 
     @if (trim($volunteerList) !== '')
-        {{-- A light island (data-theme + data-bs-theme="light"): fixed email-safe colours stay readable on a light surface. --}}
-        <div class="email-text tw:mt-6 tw:overflow-hidden tw:rounded-lg tw:bg-white tw:p-4 tw:text-gray-900 tw:shadow-sm tw:ring-1 tw:ring-gray-200 tw:sm:p-6" data-theme="light" data-bs-theme="light">
+        {{-- A light island (data-theme="light"): fixed email-safe colours stay readable on a light surface.
+             The generated list starts with a status heading whose inline style (kept for mail
+             clients) has a top margin; here only, an !important utility drops it so the top gap
+             matches the bottom (T-047). The HTML itself is unchanged. --}}
+        <div class="email-text mt-6 overflow-hidden rounded-lg bg-white p-4 text-gray-900 shadow-sm ring-1 ring-gray-200 sm:p-6 [&>:first-child]:mt-0!" data-theme="light">
             {!! $volunteerList !!}
         </div>
     @else
-        <p class="tw:mt-6 tw:mb-0 tw:text-base/7 tw:text-gray-600">No volunteers are currently listed for this department.</p>
+        <p class="mt-6 mb-0 text-base/7 text-gray-600">No volunteers are currently listed for this department.</p>
     @endif
 @endsection

@@ -11,10 +11,10 @@
     $since = $tfaOn ? $user->twoFactorEnabledSince()?->copy()->tz($tz) : null;
 @endphp
 {{-- Not <x-card title>: the heading keeps its id (tfa-heading), which links elsewhere use. --}}
-<section aria-labelledby="tfa-heading" class="tw:mt-8 tw:overflow-hidden tw:rounded-lg tw:bg-white tw:shadow-sm tw:ring-1 tw:ring-gray-200 tw:dark:bg-gray-900 tw:dark:ring-gray-800">
-    <div class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:border-b tw:border-gray-200 tw:px-4 tw:py-4 tw:sm:px-6 tw:dark:border-gray-800">
-        <h2 id="tfa-heading" class="tw:m-0 tw:text-base tw:font-semibold tw:text-gray-900 tw:dark:text-gray-100">Two-factor sign-in</h2>
-        <p class="tw:m-0 tw:text-sm">Status:
+<section aria-labelledby="tfa-heading" class="mt-8 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-4 sm:px-6 dark:border-gray-800">
+        <h2 id="tfa-heading" class="m-0 text-base font-semibold text-gray-900 dark:text-gray-100">Two-factor sign-in</h2>
+        <p class="m-0 text-sm">Status:
             @if ($tfaOn)
                 <x-badge variant="success" icon="on">On</x-badge>
             @else
@@ -22,21 +22,21 @@
             @endif
         </p>
     </div>
-    <div class="tw:px-4 tw:py-5 tw:sm:p-6">
+    <div class="px-4 py-5 sm:p-6">
         @if (! $tfaOn)
-            <p class="tw:m-0">Add a second step when you sign in, so a stolen or guessed password isn't enough to get into your account.</p>
+            <p class="m-0">Add a second step when you sign in, so a stolen or guessed password isn't enough to get into your account.</p>
 
             @if ($user->is_admin)
-                <x-alert type="warning" class="tw:mt-4">You're an administrator. We recommend turning on two-factor sign-in.</x-alert>
+                <x-alert type="warning" class="mt-4">You're an administrator. We recommend turning on two-factor sign-in.</x-alert>
             @endif
         @elseif ($since)
-            <p class="tw:m-0">Turned on {{ $since->format('j M Y') }}.</p>
+            <p class="m-0">Turned on {{ $since->format('j M Y') }}.</p>
         @endif
 
-        <h3 class="tw:mt-8 tw:mb-0 tw:text-base tw:font-semibold tw:text-gray-900 tw:dark:text-gray-100">Authenticator app</h3>
+        <h3 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Authenticator app</h3>
         @if ($hasApp)
-            <div class="tw:mt-2 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-                <span class="tw:me-auto">Set up {{ $user->two_factor_confirmed_at->copy()->tz($tz)->format('j M Y') }}.</span>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <span class="me-auto">Set up {{ $user->two_factor_confirmed_at->copy()->tz($tz)->format('j M Y') }}.</span>
                 @if ($keys->isNotEmpty())
                     <form method="POST" action="{{ route('profile.two-factor.app.destroy') }}"
                           data-confirm="Remove the authenticator app? You'll sign in with your security key or a recovery code.">
@@ -50,24 +50,24 @@
                 @endif
             </div>
         @else
-            <p class="tw:mt-2 tw:mb-0">Use an app on your phone (or your password manager) to get a 6-digit code.</p>
-            <x-button :href="route('profile.two-factor.setup')" :variant="$tfaOn ? 'secondary' : 'primary'" class="tw:mt-3">Set up authenticator app</x-button>
+            <p class="mt-2 mb-0">Use an app on your phone (or your password manager) to get a 6-digit code.</p>
+            <x-button :href="route('profile.two-factor.setup')" :variant="$tfaOn ? 'secondary' : 'primary'" class="mt-3">Set up authenticator app</x-button>
         @endif
 
-        <h3 class="tw:mt-8 tw:mb-0 tw:text-base tw:font-semibold tw:text-gray-900 tw:dark:text-gray-100">Security keys</h3>
+        <h3 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Security keys</h3>
         @if ($keys->isEmpty())
-            <p class="tw:mt-2 tw:mb-0">Use a USB, NFC or Bluetooth security key (such as a YubiKey) or a passkey.</p>
+            <p class="mt-2 mb-0">Use a USB, NFC or Bluetooth security key (such as a YubiKey) or a passkey.</p>
         @else
-            <ul role="list" class="tw:mt-2 tw:mb-0 tw:list-none tw:divide-y tw:divide-gray-200 tw:p-0 tw:dark:divide-gray-800">
+            <ul role="list" class="mt-2 mb-0 list-none divide-y divide-gray-200 p-0 dark:divide-gray-800">
                 @foreach ($keys as $key)
                     @php
                         $lastUsed = $key->last_used_at?->copy()->tz($tz);
                         $isLast = $methodCount === 1;
                     @endphp
-                    <li class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:py-3">
-                        <div class="tw:me-auto tw:min-w-0">
-                            <strong class="tw:break-words tw:font-semibold">{{ $key->name }}</strong>
-                            <span class="tw:block tw:text-sm tw:text-gray-600 tw:dark:text-gray-400">
+                    <li class="flex flex-wrap items-center gap-2 py-3">
+                        <div class="me-auto min-w-0">
+                            <strong class="break-words font-semibold">{{ $key->name }}</strong>
+                            <span class="block text-sm text-gray-600 dark:text-gray-400">
                                 Added {{ $key->created_at->copy()->tz($tz)->format('j M Y') }} ·
                                 Last used {{ $lastUsed ? ($lastUsed->isSameDay(now($tz)) ? 'today' : $lastUsed->format('j M Y')) : 'never' }}
                             </span>
@@ -85,20 +85,20 @@
                 @endforeach
             </ul>
         @endif
-        <x-button :href="route('profile.two-factor.keys.create')" class="tw:mt-3">Add a security key</x-button>
+        <x-button :href="route('profile.two-factor.keys.create')" class="mt-3">Add a security key</x-button>
 
         @if ($tfaOn)
-            <h3 class="tw:mt-8 tw:mb-0 tw:text-base tw:font-semibold tw:text-gray-900 tw:dark:text-gray-100">Recovery codes</h3>
+            <h3 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Recovery codes</h3>
             @if ($codesLeft === 0)
-                <x-alert type="warning" class="tw:mt-2">You have no recovery codes left. Create new ones now.</x-alert>
+                <x-alert type="warning" class="mt-2">You have no recovery codes left. Create new ones now.</x-alert>
             @elseif ($codesLeft <= 3)
-                <x-alert type="warning" class="tw:mt-2">Only {{ $codesLeft }} recovery {{ Str::plural('code', $codesLeft) }} left. Create new ones so you don't get locked out.</x-alert>
+                <x-alert type="warning" class="mt-2">Only {{ $codesLeft }} recovery {{ Str::plural('code', $codesLeft) }} left. Create new ones so you don't get locked out.</x-alert>
             @else
-                <p class="tw:mt-2 tw:mb-0">{{ $codesLeft }} of {{ \App\Support\TwoFactor::RECOVERY_CODE_COUNT }} recovery codes left. Each code works once, for when you can't use your phone or key.</p>
+                <p class="mt-2 mb-0">{{ $codesLeft }} of {{ \App\Support\TwoFactor::RECOVERY_CODE_COUNT }} recovery codes left. Each code works once, for when you can't use your phone or key.</p>
             @endif
-            <x-button :href="route('profile.two-factor.regenerate.confirm')" class="tw:mt-3">Create new recovery codes</x-button>
+            <x-button :href="route('profile.two-factor.regenerate.confirm')" class="mt-3">Create new recovery codes</x-button>
 
-            <div class="tw:mt-8 tw:border-t tw:border-gray-200 tw:pt-6 tw:dark:border-gray-800">
+            <div class="mt-8 border-t border-gray-200 pt-6 dark:border-gray-800">
                 <x-button :href="route('profile.two-factor.disable')" variant="danger">Turn off two-factor sign-in</x-button>
             </div>
         @endif

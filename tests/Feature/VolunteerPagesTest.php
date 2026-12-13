@@ -50,15 +50,15 @@ class VolunteerPagesTest extends TestCase
         $html = $this->actingAs($this->user)->get(route('volunteers.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString('role="region" aria-labelledby="volunteers-table-caption" tabindex="0"', $html);
-        $this->assertStringContainsString('<caption id="volunteers-table-caption" class="tw:sr-only">Volunteers</caption>', $html);
+        $this->assertStringContainsString('<caption id="volunteers-table-caption" class="sr-only">Volunteers</caption>', $html);
         $this->assertMatchesRegularExpression('/<th scope="row"[^>]*>Sean O&#039;Brien<\/th>/', $html);
-        $this->assertMatchesRegularExpression('/<th scope="col"[^>]*><span class="tw:sr-only">Actions<\/span><\/th>/', $html);
+        $this->assertMatchesRegularExpression('/<th scope="col"[^>]*><span class="sr-only">Actions<\/span><\/th>/', $html);
         $this->assertStringContainsString('aria-label="Edit Sean O&#039;Brien"', $html);
         $this->assertStringContainsString('aria-label="Delete Ana Abbott"', $html);
         $this->assertStringContainsString('data-confirm="Delete Sean O&#039;Brien?"', $html);
         // Badges: text plus tint, success / danger variants.
-        $this->assertMatchesRegularExpression('/tw:bg-green-50[^"]*">\s*<svg[^>]*icon-status-approved[^>]*>.*?<\/svg>\s*Approved/s', $html);
-        $this->assertMatchesRegularExpression('/tw:bg-red-50[^"]*">\s*<svg[^>]*icon-status-denied[^>]*>.*?<\/svg>\s*Not Approved/s', $html);
+        $this->assertMatchesRegularExpression('/bg-green-50[^"]*">\s*<svg[^>]*icon-status-approved[^>]*>.*?<\/svg>\s*Approved/s', $html);
+        $this->assertMatchesRegularExpression('/bg-red-50[^"]*">\s*<svg[^>]*icon-status-denied[^>]*>.*?<\/svg>\s*Not Approved/s', $html);
     }
 
     public function test_pagination_is_a_named_nav_with_text_links_and_the_current_page(): void
@@ -67,7 +67,7 @@ class VolunteerPagesTest extends TestCase
 
         $first = $this->actingAs($this->user)->get(route('volunteers.index', ['status' => 'waiting']))->getContent();
         $this->assertStringContainsString('<nav aria-label="Pagination"', $first);
-        $this->assertMatchesRegularExpression('/<span class="[^"]*" aria-current="page"><span class="tw:sr-only">Page <\/span>1<\/span>/', $first);
+        $this->assertMatchesRegularExpression('/<span class="[^"]*" aria-current="page"><span class="sr-only">Page <\/span>1<\/span>/', $first);
         $this->assertMatchesRegularExpression('/<span class="[^"]*" aria-disabled="true">.*?Previous<\/span>/s', $first);
         // The filter survives in the page links.
         $this->assertMatchesRegularExpression('/<a href="[^"]*status=waiting[^"]*page=2" rel="next"[^>]*>Next/', $first);
@@ -123,7 +123,7 @@ class VolunteerPagesTest extends TestCase
 
         $html = $this->actingAs($admin)->get(route('volunteers.edit', $volunteer))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/tw:bg-amber-50[^>]*>.*?<strong>Holly Holder<\/strong> has been editing this since/s', $html);
+        $this->assertMatchesRegularExpression('/bg-amber-50[^>]*>.*?<strong>Holly Holder<\/strong> has been editing this since/s', $html);
         $this->assertMatchesRegularExpression('/<button type="button"[^>]*data-force-unlock="data-force-unlock">Force unlock<\/button>/', $html);
         $this->assertMatchesRegularExpression('/<fieldset[^>]*disabled/', $html);
         $this->assertStringContainsString('<div data-edit-lock-lost role="alert"></div>', $html);
@@ -134,11 +134,11 @@ class VolunteerPagesTest extends TestCase
     {
         foreach (['index', 'create', 'edit', '_form'] as $view) {
             $source = file_get_contents(resource_path("views/volunteers/{$view}.blade.php"));
-            $this->assertDoesNotMatchRegularExpression('/data-bs-|class="[^"]*(?<![\w:-])(btn|btn-[a-z-]+|form-control|form-select|form-check|form-label|alert|alert-[a-z]+|table|row|col-[a-z0-9-]+|container|modal|d-flex|mb-\d)(?![\w-])/', $source, $view);
+            $this->assertDoesNotMatchRegularExpression('/data-bs-|style="|class="[^"]*(?<![\w:\[-])(btn|btn-[a-z-]+|form-control|form-select|form-check[a-z-]*|form-label|form-text|alert|alert-[a-z]+|card|card-[a-z]+|badge|row|col-\d+|col-(sm|md|lg|xl|xxl)-\d+|d-(none|flex|block|inline|grid)|text-body-secondary|text-bg-[a-z]+|visually-hidden[a-z-]*|modal[a-z-]*|navbar[a-z-]*|dropdown-(menu|item|toggle)|h[1-6]|table-(striped|responsive|hover|bordered)|g-\d)(?![\w-])/', $source, $view);
         }
 
         $partial = file_get_contents(resource_path('views/partials/edit-lock.blade.php'));
-        $this->assertDoesNotMatchRegularExpression('/class="[^"]*(?<![\w:-])(btn|alert)(?![\w-])/', $partial);
+        $this->assertDoesNotMatchRegularExpression('/class="[^"]*(?<![\w:\[-])(btn|alert)(?![\w-])/', $partial);
     }
 
     public function test_stale_quick_add_congregation_id_still_selects(): void

@@ -1,7 +1,6 @@
 // Inline "add congregation" from the volunteer form: POSTs to congregations.store
 // and injects the new option into the congregation <select> without a page reload.
-// Works with a <dialog> (dialog.js); bootstrap-bridge.js adapts the Bootstrap modal
-// that the view still uses until the migration's phase 4b.
+// The form lives in an <x-modal> <dialog> (dialog.js).
 import { closeDialog } from './dialog';
 import { announce, ensureAnnouncer } from './announce';
 

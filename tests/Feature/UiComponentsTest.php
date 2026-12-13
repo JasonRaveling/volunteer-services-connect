@@ -46,9 +46,9 @@ class UiComponentsTest extends TestCase
         $html = $this->render('<x-button variant="primary">Save</x-button><x-button href="/x" size="sm">Edit</x-button><x-button type="submit" variant="danger" disabled>Delete</x-button>');
 
         $this->assertStringContainsString('<button type="button"', $html);
-        $this->assertStringContainsString('tw:bg-indigo-600', $html);
-        $this->assertMatchesRegularExpression('/<a href="\/x" class="[^"]*tw:min-h-8/', $html);
-        $this->assertMatchesRegularExpression('/<button type="submit" class="[^"]*tw:bg-red-600[^"]*" disabled/', $html);
+        $this->assertStringContainsString('bg-indigo-600', $html);
+        $this->assertMatchesRegularExpression('/<a href="\/x" class="[^"]*min-h-8/', $html);
+        $this->assertMatchesRegularExpression('/<button type="submit" class="[^"]*bg-red-600[^"]*" disabled/', $html);
     }
 
     public function test_icon_button_is_named_by_its_label_and_icon_is_hidden(): void
@@ -56,7 +56,7 @@ class UiComponentsTest extends TestCase
         $html = $this->render('<x-icon-button icon="delete" label="Delete Smith, John" variant="danger" />');
 
         $this->assertStringContainsString('aria-label="Delete Smith, John"', $html);
-        $this->assertStringContainsString('tw:size-8', $html);
+        $this->assertStringContainsString('size-8', $html);
         $this->assertStringContainsString('aria-hidden="true"', $html);
         $this->assertStringContainsString('focusable="false"', $html);
     }
@@ -78,7 +78,7 @@ class UiComponentsTest extends TestCase
         $plain = $this->render('<x-input name="q" label="Search" label-hidden />');
         $this->assertStringNotContainsString('aria-describedby', $plain);
         $this->assertStringNotContainsString('aria-invalid', $plain);
-        $this->assertMatchesRegularExpression('/<label for="q" class="[^"]*tw:sr-only/', $plain);
+        $this->assertMatchesRegularExpression('/<label for="q" class="[^"]*sr-only/', $plain);
 
         $extra = $this->render('<x-input name="code" label="Code" aria-describedby="code-hint" />', ['code' => ['Wrong code.']]);
         $this->assertStringContainsString('aria-describedby="code-error code-hint"', $extra);
@@ -149,40 +149,40 @@ class UiComponentsTest extends TestCase
 
         $this->assertStringContainsString('<section aria-labelledby="card-two-factor-sign-in-title"', $html);
         $this->assertStringContainsString('<h3 id="card-two-factor-sign-in-title"', $html);
-        $this->assertMatchesRegularExpression('/<div\s+class="tw:overflow-hidden[^"]*">\s*<div class="[^"]*">Plain/', $html);
+        $this->assertMatchesRegularExpression('/<div\s+class="overflow-hidden[^"]*">\s*<div class="[^"]*">Plain/', $html);
     }
 
     public function test_table_is_a_scrollable_region_named_by_its_caption(): void
     {
         $html = $this->render(<<<'BLADE'
             <x-table caption="Users">
-                <x-slot:head><x-table.th>Name</x-table.th><x-table.th><span class="tw:sr-only">Actions</span></x-table.th></x-slot:head>
+                <x-slot:head><x-table.th>Name</x-table.th><x-table.th><span class="sr-only">Actions</span></x-table.th></x-slot:head>
                 <x-table.row><x-table.th scope="row">Ann</x-table.th><x-table.td actions>…</x-table.td></x-table.row>
             </x-table>
         BLADE);
 
-        $this->assertMatchesRegularExpression('/<div role="region" aria-labelledby="table-users-caption" tabindex="0"\s+class="tw:relative tw:overflow-x-auto/', $html);
-        $this->assertStringContainsString('<caption id="table-users-caption" class="tw:sr-only">Users</caption>', $html);
+        $this->assertMatchesRegularExpression('/<div role="region" aria-labelledby="table-users-caption" tabindex="0"\s+class="relative overflow-x-auto/', $html);
+        $this->assertStringContainsString('<caption id="table-users-caption" class="sr-only">Users</caption>', $html);
         $this->assertStringContainsString('<th scope="col"', $html);
         $this->assertStringContainsString('<th scope="row"', $html);
     }
 
-    public function test_badge_variants_including_the_bootstrap_names_from_config(): void
+    public function test_badge_variants_including_the_status_variants_from_config(): void
     {
-        $html = $this->render('<x-badge variant="success" icon="on">On</x-badge><x-badge variant="primary">Admin</x-badge>');
+        $html = $this->render('<x-badge variant="success" icon="on">On</x-badge><x-badge variant="accent">Admin</x-badge>');
 
-        $this->assertStringContainsString('tw:bg-green-50', $html);
-        $this->assertStringContainsString('tw:size-3', $html);
-        $this->assertStringContainsString('tw:bg-indigo-50', $html);
+        $this->assertStringContainsString('bg-green-50', $html);
+        $this->assertStringContainsString('size-3', $html);
+        $this->assertStringContainsString('bg-indigo-50', $html);
 
-        $this->assertStringContainsString('tw:bg-amber-50', Blade::render('<x-badge :variant="$v">W</x-badge>', ['v' => config('ivs.statuses.waiting.color_ui_variant', 'warning')]));
+        $this->assertStringContainsString('bg-amber-50', Blade::render('<x-badge :variant="$v">W</x-badge>', ['v' => config('ivs.statuses.waiting.badge_variant')]));
     }
 
     public function test_dropdown_is_a_disclosure_with_pressed_and_current_items(): void
     {
         $html = $this->render(<<<'BLADE'
             <x-dropdown id="theme-menu">
-                <x-slot:trigger>Theme<span class="tw:sr-only" data-theme-current>: Auto</span></x-slot:trigger>
+                <x-slot:trigger>Theme<span class="sr-only" data-theme-current>: Auto</span></x-slot:trigger>
                 <x-dropdown.item icon="theme-dark" data-theme-value="dark" aria-pressed="false" data-disclosure-close>Dark</x-dropdown.item>
                 <x-dropdown.divider />
                 <x-dropdown.item href="/profile" current>Profile</x-dropdown.item>
@@ -192,7 +192,7 @@ class UiComponentsTest extends TestCase
         $this->assertMatchesRegularExpression('/<button type="button" id="theme-menu-button" aria-expanded="false" aria-controls="theme-menu" data-disclosure="dropdown"/', $html);
         $this->assertMatchesRegularExpression('/<div id="theme-menu" hidden/', $html);
         $this->assertStringContainsString('data-theme-value="dark"', $html);
-        $this->assertStringContainsString('tw:group-aria-pressed:block', $html); // check mark, not colour alone
+        $this->assertStringContainsString('group-aria-pressed:block', $html); // check mark, not colour alone
         $this->assertStringContainsString('role="separator"', $html);
         $this->assertStringContainsString('<a href="/profile" aria-current="page"', $html);
     }
@@ -237,10 +237,10 @@ class UiComponentsTest extends TestCase
         BLADE);
 
         $this->assertStringContainsString('data-accordion', $html);
-        $this->assertMatchesRegularExpression('/<h3 class="tw:m-0">\s*<button type="button" id="boe-0-button" aria-expanded="true" aria-controls="boe-0" data-disclosure="accordion"/', $html);
+        $this->assertMatchesRegularExpression('/<h3 class="m-0">\s*<button type="button" id="boe-0-button" aria-expanded="true" aria-controls="boe-0" data-disclosure="accordion"/', $html);
         $this->assertStringContainsString('aria-expanded="false" aria-controls="boe-1"', $html);
         $this->assertMatchesRegularExpression('/id="boe-1" role="region" aria-labelledby="boe-1-button" data-state="closed"\s+hidden/', $html);
-        $this->assertStringContainsString('tw:motion-reduce:transition-none', $html);
+        $this->assertStringContainsString('motion-reduce:transition-none', $html);
     }
 
     public function test_copy_field_has_a_label_and_a_named_copy_button(): void
@@ -251,7 +251,7 @@ class UiComponentsTest extends TestCase
         $this->assertStringContainsString('readonly', $html);
         $this->assertStringContainsString('aria-label="Copy subject"', $html);
         $this->assertStringContainsString('data-copy-text="Hello &amp;amp; welcome"', $html);
-        $this->assertStringContainsString('tw:group-data-[state=copied]:block', $html);
+        $this->assertStringContainsString('group-data-[state=copied]:block', $html);
     }
 
     public function test_app_layout_nav_menus_and_about_dialog(): void
@@ -264,7 +264,7 @@ class UiComponentsTest extends TestCase
         $this->assertStringContainsString('<nav aria-label="Main"', $html);
         $this->assertMatchesRegularExpression('/aria-controls="main-nav" aria-expanded="false" data-disclosure="nav"/', $html);
         // Closed panel is display:none below lg (CSS), so its links leave the Tab order.
-        $this->assertMatchesRegularExpression('/<div id="main-nav" data-state="closed"\s+class="tw:hidden tw:max-lg:data-\[state=open\]:block/', $html);
+        $this->assertMatchesRegularExpression('/<div id="main-nav" data-state="closed"\s+class="hidden max-lg:data-\[state=open\]:block/', $html);
         $this->assertMatchesRegularExpression('/href="[^"]*\/volunteers"[^>]*aria-current="page">Volunteers</', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="page"'));
         $this->assertStringContainsString('>Users</a>', $html);
@@ -277,6 +277,33 @@ class UiComponentsTest extends TestCase
         $this->assertStringContainsString('data-dialog-open="modal-about" aria-haspopup="dialog"', $html);
         $this->assertStringContainsString('<dialog id="modal-about" aria-labelledby="modal-about-title"', $html);
         $this->assertStringNotContainsString('data-bs-', substr($html, strpos($html, '<body'), strpos($html, '<main') - strpos($html, '<body')));
+    }
+
+    public function test_theme_menu_is_an_icon_button_left_of_about(): void
+    {
+        $html = $this->squish($this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent());
+
+        // T-051: the theme button comes before About in the header's utility list.
+        $theme = strpos($html, 'id="theme-menu-button"');
+        $this->assertNotFalse($theme);
+        $this->assertLessThan(strpos($html, 'data-dialog-open="modal-about"'), $theme);
+
+        $button = substr($html, $theme, strpos($html, '</button>', $theme) - $theme);
+        // Icon-only, no caret, 36px target, a border in forced colours.
+        $this->assertStringContainsString('size-9', $button);
+        $this->assertStringContainsString('forced-colors:border-[CanvasText]', $button);
+        $this->assertStringNotContainsString('icon-caret', $button);
+        foreach (['light' => 'sun', 'dark' => 'moon', 'auto' => 'computer-desktop'] as $choice => $_) {
+            $this->assertMatchesRegularExpression('/<svg class="[^"]*icon-theme-'.$choice.'[^"]*in-data-\\[theme-choice=/', $button);
+            $this->assertStringContainsString('data-theme-icon="'.$choice.'"', $button);
+        }
+        // The name is real text (not only a title), and states the choice.
+        $this->assertMatchesRegularExpression('/<span class="sr-only" data-theme-current>Theme: Auto<\/span>/', $button);
+        $this->assertStringNotContainsString(' title=', $button);
+        $this->assertStringNotContainsString('aria-label=', $button);
+
+        // The pre-paint script records the choice so the icon is right before first paint.
+        $this->assertStringContainsString("setAttribute('data-theme-choice', t)", $html);
     }
 
     public function test_staff_do_not_see_admin_links_and_flash_messages_are_live_and_dismissible(): void

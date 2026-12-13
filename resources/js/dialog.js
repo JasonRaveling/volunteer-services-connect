@@ -68,12 +68,7 @@ export function openDialog(dialog, opener = document.activeElement) {
 }
 
 export function closeDialog(dialog, returnValue) {
-    if (dialog instanceof HTMLDialogElement) {
-        if (dialog.open) dialog.close(returnValue);
-        return;
-    }
-    // Not a <dialog> yet (a Bootstrap modal during the migration): ask whoever manages it.
-    dialog?.dispatchEvent(new CustomEvent('dialog:request-close', { bubbles: true }));
+    if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close(returnValue);
 }
 
 // Backdrop click: the click lands on the <dialog> element itself, outside its box.

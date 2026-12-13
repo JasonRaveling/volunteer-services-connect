@@ -20,26 +20,36 @@ return [
             'icon' => '◴',                   // plain-text symbol for emails (Q-011)
             'ui_icon' => 'status-waiting',   // <x-icon> name for the UI (T-031)
             'color_email' => '#373737',     // inline hex, email templates only
-            'color_ui_variant' => 'warning', // Bootstrap variant for UI badges
+            'badge_variant' => 'warning',    // <x-badge> variant for the UI
         ],
         'denied' => [
             'nicename' => 'Not Approved',
             'icon' => '∅',
             'ui_icon' => 'status-denied',
             'color_email' => '#890000',
-            'color_ui_variant' => 'danger',
+            'badge_variant' => 'danger',
         ],
         'approved' => [
             'nicename' => 'Approved',
             'icon' => '✓', // U+2713: wider font/mail-client support than U+1F5F8 (T-031, PM decision)
             'ui_icon' => 'status-approved',
             'color_email' => '#006b00',
-            'color_ui_variant' => 'success',
+            'badge_variant' => 'success',
         ],
     ],
 
     // Order statuses are rendered in lists and generated emails.
     'status_order' => ['waiting', 'denied', 'approved'],
+
+    // {{ volunteer_list }}: volunteers with no congregation are listed before the status
+    // groups in their own section (T-052), because approval can't be requested for them.
+    // The wording lives only here (Q-018: the human's chosen text).
+    'unknown_congregation_section' => [
+        'heading' => 'More information needed',
+        'paragraph' => "We can't request approval for these volunteers yet because we don't know which congregation they attend. Please ask each person for their congregation and let us know.",
+        'icon' => "\u{26A0}\u{FE0E}",   // ⚠︎ text presentation (not emoji), like the status icons
+        'color_email' => '#8a6100',     // amber for the whole section: 5.54:1 on white (AA). #997700 is 4.21:1 and fails.
+    ],
 
     /*
     |--------------------------------------------------------------------------

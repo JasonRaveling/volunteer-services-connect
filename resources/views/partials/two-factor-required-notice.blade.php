@@ -3,7 +3,7 @@
      Warning alert, not dismissible, not live (it's part of the page). --}}
 @php $authUser = auth()->user(); @endphp
 @if ($authUser && $authUser->mustSetUpTwoFactor())
-    <x-alert type="warning" id="tfa-required-notice" class="tw:mb-6" title="Two-factor sign-in is required for your account.">
+    <x-alert type="warning" id="tfa-required-notice" class="mb-6" title="Two-factor sign-in is required for your account.">
         Set it up to continue. If you can't set it up now, sign out and contact an administrator.
         <x-slot:actions>
             <form method="POST" action="{{ route('logout') }}">

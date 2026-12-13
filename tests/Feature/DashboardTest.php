@@ -184,7 +184,7 @@ class DashboardTest extends TestCase
         // One h1; the accordion headings sit below it as h2s.
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertMatchesRegularExpression('/<h1 [^>]*>Emails<\/h1>/', $html);
-        $this->assertMatchesRegularExpression('/<h2 class="tw:m-0">\s*<button type="button" id="boe-0-button" aria-expanded="false" aria-controls="boe-0" data-disclosure="accordion"/', $html);
+        $this->assertMatchesRegularExpression('/<h2 class="m-0">\s*<button type="button" id="boe-0-button" aria-expanded="false" aria-controls="boe-0" data-disclosure="accordion"/', $html);
 
         // Tabs: roving tabindex, only the first panel shown.
         $this->assertStringContainsString('role="tablist" aria-label="Email type" data-tabs', $html);
@@ -208,10 +208,10 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('<label for="boe-0-to"', $html);
 
         // The email body is a light island with its own colours.
-        $this->assertSame(3, substr_count($html, '<div class="email-text tw:bg-white tw:p-4 tw:text-gray-900" data-theme="light"'));
+        $this->assertSame(3, substr_count($html, '<div class="email-text bg-white p-4 text-gray-900" data-theme="light"'));
 
         // No Bootstrap tab/collapse wiring left.
         $main = substr($html, strpos($html, '<main'), strpos($html, '</main>') - strpos($html, '<main'));
-        $this->assertStringNotContainsString('data-bs-', str_replace('data-bs-theme="light"', '', $main));
+        $this->assertStringNotContainsString('data-bs-', $main);
     }
 }

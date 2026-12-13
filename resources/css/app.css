@@ -1,36 +1,16 @@
 /*
- * Tailwind CSS (D-009/D-010: stock theme, core utilities, minimal custom config).
- *
- * Migration phase 1 (T-039): loaded AFTER the Bootstrap bundle (resources/sass/app.scss)
- * while pages are converted. Bootstrap sits in the lowest cascade layer ("bootstrap"),
- * so Tailwind utilities win on converted markup, and unconverted pages look the same.
- *
- * Every Tailwind class is written with the temporary `tw:` prefix (tw:flex, tw:dark:bg-gray-900,
- * tw:md:grid-cols-2) while both frameworks are loaded. Without it, Bootstrap class names in
- * unconverted views (mb-3, container, collapse, table, form-select, w-100…) would also be
- * generated as Tailwind utilities, with different meanings, and break those pages. Phase 5
- * drops the prefix in one mechanical pass (`tw:` → ``) together with Bootstrap.
- *
- * Preflight (Tailwind's reset) is deliberately NOT loaded yet: it would restyle every
- * Bootstrap page (lists, headings, images/SVGs, borders). It replaces Bootstrap's Reboot
- * in phase 5, when Bootstrap is removed. Until then converted pages sit on Reboot.
+ * Tailwind CSS 4 (D-009/D-010): the stock theme and core utilities, Preflight as the
+ * reset, and only the small amount of custom CSS below. This is the app's only
+ * stylesheet (Bootstrap and Sass were removed in migration phase 5, T-046).
  */
-@layer bootstrap, theme, base, components, utilities;
+@import "tailwindcss";
 
-/* Nunito 500/600/700 for the T-048 weights (font-medium/semibold/bold); 400 still comes from
-   the Bootstrap bundle until phase 5. Self-hosted, CSP font-src 'self'. */
+/* Nunito, self-hosted (CSP font-src 'self'): 400 for body text, 500/600/700 for the
+   T-048 weights (font-medium/semibold/bold). */
+@import "@fontsource/nunito/400.css";
 @import "@fontsource/nunito/500.css";
 @import "@fontsource/nunito/600.css";
 @import "@fontsource/nunito/700.css";
-
-@import "tailwindcss/theme.css" layer(theme) prefix(tw);
-@import "tailwindcss/utilities.css" layer(utilities);
-
-/* Form styles only where asked for (form-input, form-select, form-checkbox…), so
-   Bootstrap fields and the Quill editor are untouched. */
-@plugin "@tailwindcss/forms" {
-    strategy: "class";
-}
 
 /* Class names built in PHP (Blade components, view classes) are scanned too. */
 @source "../../app/View";
@@ -44,8 +24,7 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *):not(:where([data-theme=light], [data-theme=light] *)));
 
 @theme {
-    /* The one font change from stock: self-hosted Nunito (loaded by the Bootstrap
-       bundle's @fontsource import until phase 5; CSP font-src 'self'). */
+    /* The one theme change from stock: self-hosted Nunito. */
     --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
@@ -75,15 +54,13 @@
         transition: none !important;
     }
 
-    /* The one focus indicator: a 2px indigo outline (6.19+ light, 4.69+ dark). No
-       focus:ring-* anywhere. Bootstrap components (.btn, .form-control…) still get the old
-       3px rule from resources/sass/app.scss until phase 5, because Bootstrap removes their
-       outline with higher specificity. */
-    /* [data-focus-visible]: focus the page set for the user (autofocus), which Chromium
+    /* The one focus indicator: a 2px indigo outline (6.19+ light, 4.69+ dark). No ring
+       utilities or box-shadow focus styles anywhere, so nothing doubles it up.
+       [data-focus-visible]: focus the page set for the user (autofocus), which Chromium
        doesn't treat as :focus-visible (resources/js/autofocus.js, T-044 review). */
     :focus-visible,
     [data-focus-visible]:focus {
-        @apply tw:outline-2 tw:outline-offset-2 tw:outline-indigo-600 tw:dark:outline-indigo-400;
+        @apply outline-2 outline-offset-2 outline-indigo-600 dark:outline-indigo-400;
     }
 
     /* The ring appears at once: transition-colors would otherwise fade outline-color in
@@ -92,6 +69,84 @@
     :focus-visible,
     [data-focus-visible]:focus {
         transition-property: color, background-color, border-color, text-decoration-color, fill, stroke !important;
+    }
+
+    /* Buttons get the pointer cursor (Tailwind 4 resets it to default). */
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+
+    /* Heroicons inlined by <x-icon> (T-031): 1em next to text, following zoom, on the text
+       baseline. Preflight makes SVGs display:block; icons are inline. In the base layer, so
+       size-*, hidden and block utilities on an icon win. */
+    .icon {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        vertical-align: -0.125em;
+        flex-shrink: 0;
+    }
+}
+
+/*
+ * Rendered email HTML (the dashboard previews and the share-page list, .email-text): the
+ * usual document spacing that Preflight removes, so the preview reads like the email.
+ * Inline styles in the generated HTML still win. :where() keeps it easy to override.
+ */
+@layer components {
+    .email-text {
+        :where(p, ul, ol, blockquote) {
+            margin-block: 0 1em;
+        }
+
+        :where(ul, ol) {
+            padding-inline-start: 2em;
+        }
+
+        :where(ul) {
+            list-style: disc;
+        }
+
+        :where(ol) {
+            list-style: decimal;
+        }
+
+        :where(h1, h2, h3) {
+            margin-block: 0.6em 0.3em;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        :where(h1) {
+            font-size: 1.5em;
+        }
+
+        :where(h2) {
+            font-size: 1.25em;
+        }
+
+        :where(h3) {
+            font-size: 1.1em;
+        }
+
+        :where(blockquote) {
+            padding-inline-start: 1em;
+            border-inline-start: 3px solid var(--color-gray-300);
+        }
+
+        :where(a) {
+            color: var(--color-indigo-700);
+            text-decoration: underline;
+        }
+
+        :where(small) {
+            font-size: 0.875em;
+        }
+
+        > :last-child {
+            margin-block-end: 0;
+        }
     }
 }
 
@@ -107,27 +162,27 @@
 :root[data-theme] {
     .ql-toolbar.ql-snow,
     .ql-container.ql-snow {
-        @apply tw:border-gray-500;
+        @apply border-gray-500;
     }
 
     .ql-toolbar.ql-snow {
-        @apply tw:rounded-t-md tw:bg-gray-50 tw:text-gray-700 tw:dark:bg-gray-800 tw:dark:text-gray-300;
+        @apply rounded-t-md bg-gray-50 text-gray-700 dark:bg-gray-800 dark:text-gray-300;
     }
 
     .ql-container.ql-snow {
-        @apply tw:rounded-b-md tw:font-sans tw:text-base;
+        @apply rounded-b-md font-sans text-base;
     }
 
     .ql-container.ql-snow:focus-within {
-        @apply tw:outline-2 tw:outline-offset-2 tw:outline-indigo-600 tw:dark:outline-indigo-400;
+        @apply outline-2 outline-offset-2 outline-indigo-600 dark:outline-indigo-400;
     }
 
     .ql-editor {
-        @apply tw:rounded-b-md tw:bg-white tw:text-gray-900 tw:dark:bg-gray-900 tw:dark:text-gray-100;
+        @apply rounded-b-md bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100;
     }
 
     .ql-editor.ql-blank::before {
-        @apply tw:not-italic tw:text-gray-500 tw:dark:text-gray-400;
+        @apply not-italic text-gray-500 dark:text-gray-400;
     }
 
     .ql-snow .ql-stroke,
@@ -146,7 +201,7 @@
 
     .ql-snow.ql-toolbar button,
     .ql-snow.ql-toolbar .ql-picker-label {
-        @apply tw:rounded tw:text-gray-700 tw:dark:text-gray-300;
+        @apply rounded text-gray-700 dark:text-gray-300;
     }
 
     /* Quill colours these states #06c (2.64:1 on gray-800) with selectors like
@@ -161,7 +216,7 @@
         .ql-picker-label.ql-active,
         .ql-picker-item:hover,
         .ql-picker-item.ql-selected {
-            @apply tw:text-indigo-600 tw:dark:text-indigo-400;
+            @apply text-indigo-600 dark:text-indigo-400;
 
             .ql-stroke,
             .ql-stroke-miter {
@@ -183,6 +238,11 @@
     }
 
     .ql-snow .ql-picker-options {
-        @apply tw:bg-white tw:text-gray-700 tw:dark:bg-gray-800 tw:dark:text-gray-300;
+        @apply bg-white text-gray-700 dark:bg-gray-800 dark:text-gray-300;
+    }
+
+    /* Preflight turns SVGs into blocks; Quill lays out its toolbar icons inline. */
+    .ql-toolbar svg {
+        display: inline-block;
     }
 }

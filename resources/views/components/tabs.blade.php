@@ -11,6 +11,6 @@
 @props(['label'])
 
 <div role="tablist" aria-label="{{ $label }}" data-tabs
-    {{ $attributes->class('tw:-mb-px tw:flex tw:gap-x-8 tw:overflow-x-auto tw:border-b tw:border-gray-200 tw:dark:border-gray-800') }}>
+    {{ $attributes->class('-mb-px flex gap-x-8 overflow-x-auto border-b border-gray-200 dark:border-gray-800') }}>
     {{ $slot }}
 </div>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Congregation;
 use App\Models\Department;
 use App\Models\Volunteer;
 use App\Support\EmailGenerator;
@@ -28,8 +29,8 @@ class EmailGeneratorTest extends TestCase
     {
         $department = Department::factory()->create(['name' => 'Parking']);
 
-        $approved = Volunteer::factory()->create(['first_name' => 'Amy', 'last_name' => 'Approved', 'status' => 'approved', 'notes_public' => 'Weekends only']);
-        $waiting = Volunteer::factory()->create(['first_name' => 'Wendy', 'last_name' => 'Waiting', 'status' => 'waiting']);
+        $approved = Volunteer::factory()->for(Congregation::factory())->create(['first_name' => 'Amy', 'last_name' => 'Approved', 'status' => 'approved', 'notes_public' => 'Weekends only']);
+        $waiting = Volunteer::factory()->for(Congregation::factory())->create(['first_name' => 'Wendy', 'last_name' => 'Waiting', 'status' => 'waiting']);
         $approved->departments()->attach($department);
         $waiting->departments()->attach($department);
 

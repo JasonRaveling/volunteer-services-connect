@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="tw:mx-auto tw:max-w-3xl tw:px-4 tw:sm:px-6 tw:lg:px-8">
-    <h1 class="tw:m-0 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-gray-900 tw:dark:text-white">Settings</h1>
-    <p class="tw:mt-1 tw:mb-6 tw:text-base/7 tw:text-gray-600 tw:dark:text-gray-400">Application-wide settings — these apply to everyone.</p>
+<div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Settings</h1>
+    <p class="mt-1 mb-6 text-base/7 text-gray-600 dark:text-gray-400">Application-wide settings — these apply to everyone.</p>
 
-    <x-error-summary class="tw:mb-6" />
+    <x-error-summary class="mb-6" />
 
-    <form method="POST" action="{{ route('settings.update') }}" class="tw:m-0 tw:max-w-xl">
+    <form method="POST" action="{{ route('settings.update') }}" class="m-0 max-w-xl">
         @csrf
         @method('PUT')
 
-        <div class="tw:space-y-6">
+        <div class="space-y-6">
             <x-input name="tool_name" label="Tool name" :value="$settings['tool_name']" required
                 help="Shown in the navbar and the browser tab." />
 
@@ -30,13 +30,13 @@
             <div>
                 <x-input type="datetime-local" name="response_due_date" label="Response due date" :value="$settings['response_due_date']" required :full="false"
                     aria-describedby="response_due_date-help" />
-                <p id="response_due_date-help" class="tw:mt-1 tw:mb-0 tw:text-sm tw:text-gray-600 tw:dark:text-gray-400">
-                    Inserted into emails via the <code class="tw:rounded tw:bg-gray-100 tw:px-1.5 tw:py-0.5 tw:font-mono tw:text-sm tw:text-gray-900 tw:dark:bg-gray-800 tw:dark:text-gray-100">@{{ response_due_date }}</code> variable (shown as e.g. “May 15”).
+                <p id="response_due_date-help" class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400">
+                    Inserted into emails via the <code class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-sm text-gray-900 dark:bg-gray-800 dark:text-gray-100">@{{ response_due_date }}</code> variable (shown as e.g. “May 15”).
                 </p>
             </div>
         </div>
 
-        <div class="tw:mt-8 tw:flex tw:flex-wrap tw:items-center tw:gap-3">
+        <div class="mt-8 flex flex-wrap items-center gap-3">
             <x-button variant="primary" type="submit">Save settings</x-button>
             <x-button variant="link" :href="route('dashboard')">Back to dashboard</x-button>
         </div>

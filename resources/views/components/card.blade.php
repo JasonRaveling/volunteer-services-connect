@@ -11,14 +11,14 @@
 @endphp
 
 <{{ $title ? 'section' : 'div' }} @if ($title) aria-labelledby="{{ $id }}-title" @endif
-    {{ $attributes->class('tw:overflow-hidden tw:rounded-lg tw:bg-white tw:shadow-sm tw:ring-1 tw:ring-gray-200 tw:dark:bg-gray-900 tw:dark:ring-gray-800') }}>
+    {{ $attributes->class('overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800') }}>
     @if ($title)
-        <div class="tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-2 tw:border-b tw:border-gray-200 tw:px-4 tw:py-4 tw:sm:px-6 tw:dark:border-gray-800">
-            <{{ $tag }} id="{{ $id }}-title" class="tw:m-0 tw:text-base tw:font-semibold tw:text-gray-900 tw:dark:text-gray-100">{{ $title }}</{{ $tag }}>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-4 sm:px-6 dark:border-gray-800">
+            <{{ $tag }} id="{{ $id }}-title" class="m-0 text-base font-semibold text-gray-900 dark:text-gray-100">{{ $title }}</{{ $tag }}>
             @if ($actions)
-                <div class="tw:flex tw:flex-wrap tw:gap-2">{{ $actions }}</div>
+                <div class="flex flex-wrap gap-2">{{ $actions }}</div>
             @endif
         </div>
     @endif
-    <div @class(['tw:px-4 tw:py-5 tw:sm:p-6' => ! $flush])>{{ $slot }}</div>
+    <div @class(['px-4 py-5 sm:p-6' => ! $flush])>{{ $slot }}</div>
 </{{ $title ? 'section' : 'div' }}>

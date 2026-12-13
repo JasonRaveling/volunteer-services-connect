@@ -14,18 +14,18 @@
     $describedBy = \App\View\FormField::describedBy($id, $error, $help, $attributes->get('aria-describedby'));
 @endphp
 
-<div class="tw:flex tw:items-start tw:gap-3">
+<div class="flex items-start gap-3">
     <input type="{{ $type }}" id="{{ $id }}" name="{{ $name }}" value="{{ $value }}" @checked($checked)
         @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
         @if ($error) aria-invalid="true" @endif
-        {{ $attributes->except('aria-describedby')->class('tw:mt-1 tw:size-4 tw:shrink-0 tw:cursor-pointer tw:accent-indigo-600 tw:dark:accent-indigo-500 tw:disabled:cursor-not-allowed') }}>
-    <div class="tw:text-sm/6">
-        <label for="{{ $id }}" class="tw:cursor-pointer tw:text-gray-900 tw:dark:text-gray-100">{{ $label }}</label>
+        {{ $attributes->except('aria-describedby')->class('mt-1 size-4 shrink-0 cursor-pointer accent-indigo-600 dark:accent-indigo-500 disabled:cursor-not-allowed') }}>
+    <div class="text-sm/6">
+        <label for="{{ $id }}" class="cursor-pointer text-gray-900 dark:text-gray-100">{{ $label }}</label>
         @if ($error)
-            <p id="{{ $id }}-error" class="tw:mb-0 tw:text-sm tw:text-red-700 tw:dark:text-red-400">{{ $error }}</p>
+            <p id="{{ $id }}-error" class="mb-0 text-sm text-red-700 dark:text-red-400">{{ $error }}</p>
         @endif
         @if (filled((string) $help))
-            <p id="{{ $id }}-help" class="tw:mb-0 tw:text-sm tw:text-gray-600 tw:dark:text-gray-400">{{ $help }}</p>
+            <p id="{{ $id }}-help" class="mb-0 text-sm text-gray-600 dark:text-gray-400">{{ $help }}</p>
         @endif
     </div>
 </div>

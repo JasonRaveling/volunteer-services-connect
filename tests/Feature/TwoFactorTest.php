@@ -376,7 +376,7 @@ class TwoFactorTest extends TestCase
             ->assertSee('<section aria-labelledby="tfa-heading"', false)
             ->assertSee('<h2 id="tfa-heading" class="', false)
             ->assertSee('>Two-factor sign-in</h2>', false)
-            ->assertSeeInOrder(['Status:', 'tw:bg-gray-100', 'Off', '</span>'], false)
+            ->assertSeeInOrder(['Status:', 'bg-gray-100', 'Off', '</span>'], false)
             ->assertSee("You're an administrator. We recommend turning on two-factor sign-in.", false);
 
         $this->actingAs($staff)->get(route('profile.edit'))
@@ -384,7 +384,7 @@ class TwoFactorTest extends TestCase
 
         [$on] = $this->userWithTwoFactor();
         $this->actingAs($on)->get(route('profile.edit'))
-            ->assertSeeInOrder(['Status:', 'tw:bg-green-50', 'On', '</span>'], false)
+            ->assertSeeInOrder(['Status:', 'bg-green-50', 'On', '</span>'], false)
             ->assertSee('10 of 10 recovery codes left.')
             ->assertSee('href="'.route('profile.two-factor.regenerate.confirm').'"', false);
     }
@@ -558,10 +558,10 @@ class TwoFactorTest extends TestCase
             ->assertSeeInOrder(['<th scope="col"', '>Two-factor</th>'], false)
             // Positioned so the visually hidden text can't widen the page at 320px (WCAG 1.4.10).
             ->assertSee('role="region" aria-labelledby="users-table-caption" tabindex="0"', false)
-            ->assertSee('tw:relative tw:overflow-x-auto', false);
+            ->assertSee('relative overflow-x-auto', false);
         // Text badges (not colour alone): green "On", grey "Off".
-        $this->assertMatchesRegularExpression('/tw:ring-green-600\/20[^>]*>\s*On\s*<\/span>/', $response->getContent());
-        $this->assertMatchesRegularExpression('/tw:ring-gray-500\/10[^>]*>\s*Off\s*<\/span>/', $response->getContent());
+        $this->assertMatchesRegularExpression('/ring-green-600\/20[^>]*>\s*On\s*<\/span>/', $response->getContent());
+        $this->assertMatchesRegularExpression('/ring-gray-500\/10[^>]*>\s*Off\s*<\/span>/', $response->getContent());
     }
 
     public function test_an_admin_can_reset_a_users_two_factor(): void

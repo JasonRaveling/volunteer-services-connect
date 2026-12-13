@@ -1,8 +1,7 @@
 {{-- Shared concurrent-edit lock + optimistic-version chrome for editable forms (PLAN §6a).
      Expects: $lockable (the model being edited), $lockRoutePrefix ('volunteers' | 'congregations'
      | 'departments'), $readOnly (bool), $lock (?EditLock — the other holder when read-only).
-     Tailwind components (T-043); they also render correctly inside the Bootstrap pages that
-     still include this partial (congregations, departments) until phase 4d. --}}
+     Built from the Tailwind components (T-043). --}}
 @php
     $readOnly = $readOnly ?? false;
     $lock = $lock ?? null;
@@ -33,8 +32,8 @@
 <div data-edit-lock-lost role="alert"></div>
 <template id="edit-lock-lost-message">
     <x-alert type="danger" title="You no longer have this record locked for editing.">
-        <p class="tw:mt-0 tw:mb-2">Someone else may be editing it now, and saving could fail or overwrite their changes.</p>
-        <p class="tw:m-0">Copy anything you've typed that you want to keep, then reload to see the latest version.</p>
+        <p class="mt-0 mb-2">Someone else may be editing it now, and saving could fail or overwrite their changes.</p>
+        <p class="m-0">Copy anything you've typed that you want to keep, then reload to see the latest version.</p>
         <x-slot:actions>
             <x-button size="sm" data-edit-lock-reload>Reload page</x-button>
         </x-slot:actions>

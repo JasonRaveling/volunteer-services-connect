@@ -14,16 +14,16 @@
 @endphp
 
 <div role="region" aria-labelledby="{{ $id }}-caption" tabindex="0"
-    {{ $attributes->class('tw:relative tw:overflow-x-auto tw:rounded-lg tw:bg-white tw:ring-1 tw:ring-gray-200 tw:dark:bg-gray-900 tw:dark:ring-gray-800') }}>
-    <table id="{{ $id }}" class="tw:m-0 tw:min-w-full tw:border-collapse tw:divide-y tw:divide-gray-200 tw:dark:divide-gray-800">
+    {{ $attributes->class('relative overflow-x-auto rounded-lg bg-white ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800') }}>
+    <table id="{{ $id }}" class="m-0 min-w-full border-collapse divide-y divide-gray-200 dark:divide-gray-800">
         <caption id="{{ $id }}-caption" @class([
-            'tw:sr-only' => ! $captionVisible,
-            'tw:caption-top tw:px-4 tw:py-3 tw:text-left tw:text-base tw:font-semibold tw:text-gray-900 tw:sm:px-6 tw:dark:text-gray-100' => $captionVisible,
+            'sr-only' => ! $captionVisible,
+            'caption-top px-4 py-3 text-left text-base font-semibold text-gray-900 sm:px-6 dark:text-gray-100' => $captionVisible,
         ])>{{ $caption }}</caption>
-        <thead class="tw:bg-gray-50 tw:dark:bg-gray-800">
+        <thead class="bg-gray-50 dark:bg-gray-800">
             <tr>{{ $head }}</tr>
         </thead>
-        <tbody class="tw:divide-y tw:divide-gray-200 tw:bg-white tw:dark:divide-gray-800 tw:dark:bg-gray-900">
+        <tbody class="divide-y divide-gray-200 bg-white dark:divide-gray-800 dark:bg-gray-900">
             {{ $slot }}
         </tbody>
     </table>

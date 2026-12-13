@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Congregation;
 use App\Models\Department;
 use App\Models\User;
 use App\Models\Volunteer;
@@ -34,6 +35,33 @@ class IconTest extends TestCase
     {
         $this->assertStringContainsString('viewBox="0 0 16 16"', Blade::render('<x-icon name="back" />'));
         $this->assertStringContainsString('viewBox="0 0 24 24"', Blade::render('<x-icon name="menu" />'));
+    }
+
+    public function test_edit_uses_the_pencil_square_icon(): void
+    {
+        // T-049: the human chose pencil-square for every Edit button and link.
+        $this->assertSame('20/solid/pencil-square', config('icons.map.edit'));
+
+        $svg = File::get(resource_path('icons/heroicons/20/solid/pencil-square.svg'));
+        preg_match('/<svg[^>]*>(.*)<\/svg>/s', $svg, $m);
+        $html = Blade::render('<x-icon name="edit" />');
+
+        $this->assertStringContainsString(trim($m[1]), $html);
+        $this->assertStringContainsString('viewBox="0 0 20 20"', $html);
+        $this->assertStringContainsString('aria-hidden="true"', $html);
+        $this->assertFileDoesNotExist(resource_path('icons/heroicons/20/solid/pencil.svg')); // no longer mapped
+    }
+
+    public function test_the_two_factor_chooser_shows_an_icon_for_each_option(): void
+    {
+        // T-050: qr-code for the app, key for a security key; decorative, names unchanged.
+        $this->assertSame('24/solid/qr-code', config('icons.map.authenticator-app'));
+        $this->assertSame('24/solid/key', config('icons.map.security-key'));
+
+        $html = $this->actingAs(User::factory()->create())->get(route('profile.two-factor.start'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<svg class="icon icon-authenticator-app [^"]*" [^>]*viewBox="0 0 24 24"\s+aria-hidden="true"\s+focusable="false">.*?<\/svg>\s*<div class="min-w-0">\s*<a href="[^"]*" class="[^"]*">\s*Use an authenticator app\s*<\/a>/s', $html);
+        $this->assertMatchesRegularExpression('/<svg class="icon icon-security-key [^"]*" [^>]*viewBox="0 0 24 24"\s+aria-hidden="true"\s+focusable="false">.*?<\/svg>\s*<div class="min-w-0">\s*<a href="[^"]*" class="[^"]*">\s*Use a security key or passkey\s*<\/a>/s', $html);
     }
 
     public function test_a_label_makes_a_meaningful_image_instead(): void
@@ -104,7 +132,7 @@ class IconTest extends TestCase
             ->assertSee('aria-label="Edit Sean O&#039;Brien"', false)
             ->assertSee('aria-label="Delete Sean O&#039;Brien"', false)
             ->assertSee('aria-label="Edit Ana Abbott"', false)
-            ->assertSee('class="icon icon-status-approved tw:size-3"', false)
+            ->assertSee('class="icon icon-status-approved size-3"', false)
             ->assertSee('Approved')
             ->assertSee('Awaiting Approval');
     }
@@ -114,8 +142,8 @@ class IconTest extends TestCase
         $this->assertSame('✓', config('ivs.statuses.approved.icon'));
 
         $html = (new EmailGenerator)->volunteerListHtml(collect([
-            Volunteer::factory()->create(['status' => 'approved']),
-            Volunteer::factory()->create(['status' => 'waiting']),
+            Volunteer::factory()->for(Congregation::factory())->create(['status' => 'approved']),
+            Volunteer::factory()->for(Congregation::factory())->create(['status' => 'waiting']),
         ])->each->load('departments'));
 
         $this->assertStringContainsString('✓ Approved', $html);
