@@ -52,7 +52,7 @@
             </div>
         @else
             <p class="mt-2 mb-0">Use an app on your phone (or your password manager) to get a 6-digit code.</p>
-            <x-button :href="route('profile.two-factor.setup')" :variant="$tfaOn ? 'secondary' : 'primary'" class="mt-3">Set up authenticator app</x-button>
+            <x-button :href="route('profile.two-factor.setup')" variant="primary" class="mt-3">Set up authenticator app</x-button>
         @endif
 
         <h3 class="mt-8 mb-0 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-gray-100"><x-icon name="security-key" class="size-5 shrink-0 text-indigo-600 dark:text-indigo-400" />Security keys</h3>
@@ -86,7 +86,7 @@
                 @endforeach
             </ul>
         @endif
-        <x-button :href="route('profile.two-factor.keys.create')" class="mt-3">Add a security key</x-button>
+        <x-button :href="route('profile.two-factor.keys.create')" variant="primary" class="mt-3">Add a security key</x-button>
 
         @if ($tfaOn)
             <h3 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Recovery codes</h3>
