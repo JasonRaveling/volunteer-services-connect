@@ -279,6 +279,33 @@ class UiComponentsTest extends TestCase
         $this->assertStringNotContainsString('data-bs-', substr($html, strpos($html, '<body'), strpos($html, '<main') - strpos($html, '<body')));
     }
 
+    public function test_about_dialog_describes_the_app_and_ends_with_the_licence_and_icon_credit(): void
+    {
+        $html = $this->squish($this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent());
+        $start = strpos($html, '<dialog id="modal-about"');
+        $this->assertNotFalse($start);
+        $about = substr($html, $start, strpos($html, '</dialog>', $start) - $start);
+
+        // T-055: plain description, with no claim that the app sends email itself.
+        $this->assertStringContainsString('body of elders', $about);
+        $this->assertStringContainsString('read-only link', $about);
+        $this->assertStringContainsString('<p>You can:</p> <ul', $about);
+        $this->assertStringContainsString('where each one stands', $about);
+        $this->assertStringNotContainsString('approval status', $about); // not true for "More information needed"
+        $this->assertStringContainsString("The emails aren't sent from here", $about);
+
+        // This app's licence, then the Font Awesome credit (CC BY 4.0) as the last line.
+        $licence = strpos($about, '© 2025 Jason Raveling. Released under the MIT License.');
+        $this->assertNotFalse($licence);
+        $this->assertMatchesRegularExpression('/Icons by <a href="https:\/\/fontawesome\.com" class="[^"]*underline[^"]*">Font Awesome Free<\/a>, licensed under <a href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/" class="[^"]*underline[^"]*">CC BY 4\.0<\/a>\.<\/p>/', $about);
+        $this->assertStringNotContainsString('<p', substr($about, strpos($about, 'Icons by')), 'The Font Awesome credit is the last line.');
+        $this->assertLessThan(strpos($about, 'Icons by'), $licence);
+        // Same-tab links, and no contact details or repo link.
+        $this->assertStringNotContainsString('target=', $about);
+        $this->assertStringNotContainsString('jasonrav', $about);
+        $this->assertStringNotContainsString('github.com', $about);
+    }
+
     public function test_theme_menu_is_an_icon_button_left_of_about(): void
     {
         $html = $this->squish($this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent());

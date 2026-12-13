@@ -158,10 +158,23 @@
     </div>
 
     <x-modal id="modal-about" title="About this tool" focus-title>
-        <p class="m-0 text-sm/6">
-            {{ $toolName }} manages volunteers and
-            generates approval and status emails for departments and congregations.
-        </p>
+        {{-- T-055: what the app does (checked against the code; it prepares email text to copy,
+             it doesn't send email), then this app's licence and the Font Awesome credit
+             (CC BY 4.0, Q-019), which must stay last. --}}
+        <div class="space-y-3 text-sm/6">
+            <p>{{ $toolName }} helps the convention's volunteer desk keep track of volunteers, the congregations they come from and the departments they serve in.</p>
+            <p>You can:</p>
+            <ul class="list-disc space-y-1 pl-5">
+                <li>Prepare an email for each congregation's body of elders, asking them to approve its volunteers.</li>
+                <li>Prepare an email for each department's overseers, listing their volunteers and where each one stands.</li>
+                <li>Share a read-only link to a department's volunteer list, so an overseer can check it without signing in.</li>
+            </ul>
+            <p>The emails aren't sent from here: copy the text into your own email program.</p>
+        </div>
+        <div class="mt-5 space-y-1 border-t border-gray-200 pt-4 text-xs/5 text-gray-600 dark:border-gray-700 dark:text-gray-400">
+            <p>© 2025 Jason Raveling. Released under the MIT License.</p>
+            <p>Icons by <x-link href="https://fontawesome.com">Font Awesome Free</x-link>, licensed under <x-link href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</x-link>.</p>
+        </div>
     </x-modal>
 
     {{-- Page-level modals that must live outside any <form> (e.g. volunteer quick-add). --}}
