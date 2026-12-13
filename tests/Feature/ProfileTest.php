@@ -33,6 +33,7 @@ class ProfileTest extends TestCase
         $this->actingAs($user)->put(route('profile.update'), [
             'name' => 'Renamed',
             'email' => 'renamed@example.com',
+            'current_password' => 'password',
         ])->assertRedirect(route('profile.edit'));
 
         $user->refresh();

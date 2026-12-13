@@ -26,20 +26,36 @@
 
         <div class="mb-3">
             <label for="email" class="form-label">Email</label>
-            <input type="email" id="email" name="email" class="form-control" value="{{ old('email', $user->email) }}" required>
+            <input type="email" id="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $user->email) }}" required
+                   @error('email') aria-describedby="email-error" aria-invalid="true" @enderror>
+            @error('email')
+                <div id="email-error" class="invalid-feedback">{{ $message }}</div>
+            @enderror
         </div>
 
         <hr>
-        <p class="text-body-secondary">Leave the password fields blank unless you want to change it.</p>
+        <p class="text-body-secondary">Leave the new password fields blank to keep your current password.</p>
 
         <div class="mb-3">
             <label for="current_password" class="form-label">Current password</label>
-            <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password">
+            <input type="password" id="current_password" name="current_password" class="form-control @error('current_password') is-invalid @enderror" autocomplete="current-password"
+                   aria-describedby="current_password-hint{{ $errors->has('current_password') ? ' current_password-error' : '' }}"
+                   @error('current_password') aria-invalid="true" @enderror>
+            <div id="current_password-hint" class="form-text">Needed to change your email or your password.</div>
+            @error('current_password')
+                <div id="current_password-error" class="invalid-feedback">{{ $message }}</div>
+            @enderror
         </div>
 
         <div class="mb-3">
             <label for="password" class="form-label">New password</label>
-            <input type="password" id="password" name="password" class="form-control" autocomplete="new-password">
+            <input type="password" id="password" name="password" class="form-control @error('password') is-invalid @enderror" autocomplete="new-password"
+                   aria-describedby="password-hint{{ $errors->has('password') ? ' password-error' : '' }}"
+                   @error('password') aria-invalid="true" @enderror>
+            <div id="password-hint" class="form-text">At least 8 characters. Changing it signs you out on your other devices.</div>
+            @error('password')
+                <div id="password-error" class="invalid-feedback">{{ $message }}</div>
+            @enderror
         </div>
 
         <div class="mb-3">

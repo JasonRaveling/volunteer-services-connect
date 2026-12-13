@@ -1,4 +1,4 @@
-# IVS Email Generator
+# VS Connect
 
 A small internal web app for managing convention volunteers and generating the two kinds of
 email the Information & Volunteer Services desk sends:

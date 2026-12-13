@@ -64,7 +64,7 @@
                             <td>{{ $volunteer->status_updated_at?->timezone($timezone)?->format($dateFormat) ?? '—' }}</td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('volunteers.edit', $volunteer) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit volunteer">✏️</a>
-                                <form method="POST" action="{{ route('volunteers.destroy', $volunteer) }}" class="d-inline" onsubmit="return confirm('Delete {{ $volunteer->full_name }}?');">
+                                <form method="POST" action="{{ route('volunteers.destroy', $volunteer) }}" class="d-inline" data-confirm="Delete {{ $volunteer->full_name }}?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger" aria-label="Delete volunteer">🗑</button>

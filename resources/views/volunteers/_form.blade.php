@@ -53,7 +53,7 @@
                         <option value="{{ $congregation->id }}" @selected((string) old('congregation_id', $volunteer?->congregation_id) === (string) $congregation->id)>{{ $congregation->name }}</option>
                     @endforeach
                 </select>
-                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#congregation-quick-add" title="Add a congregation">＋</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#congregation-quick-add" title="Add a congregation" aria-label="Add a congregation">＋</button>
             </div>
         </div>
 
@@ -105,19 +105,22 @@
     </div>
 @endunless
 
-{{-- Inline quick-add congregation (inputs have no name attr so they don't post with the volunteer form) --}}
-<div class="modal fade" id="congregation-quick-add" tabindex="-1" aria-hidden="true" data-url="{{ route('congregations.store') }}">
+{{-- Inline quick-add congregation. Pushed to the end of <body> so it isn't inside the
+     volunteer <form>: its own <form> means Enter adds the congregation instead of
+     submitting the volunteer. Inputs have no name attr; the JS posts them as JSON. --}}
+@push('modals')
+<div class="modal fade" id="congregation-quick-add" tabindex="-1" aria-labelledby="congregation-quick-add-title" aria-hidden="true" data-url="{{ route('congregations.store') }}">
     <div class="modal-dialog">
-        <div class="modal-content">
+        <form class="modal-content" data-quick-add-form novalidate>
             <div class="modal-header">
-                <h2 class="modal-title h5">Add a congregation</h2>
+                <h2 class="modal-title h5" id="congregation-quick-add-title">Add a congregation</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="mb-2 text-danger" data-quick-add-error></div>
+                <div class="mb-2 text-danger" id="quick-cong-error" role="alert" data-quick-add-error></div>
                 <div class="mb-3">
                     <label class="form-label" for="quick-cong-name">Name</label>
-                    <input type="text" id="quick-cong-name" class="form-control">
+                    <input type="text" id="quick-cong-name" class="form-control" aria-describedby="quick-cong-error">
                 </div>
                 <div class="mb-1">
                     <label class="form-label" for="quick-cong-email">Email (optional)</label>
@@ -126,8 +129,9 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" data-quick-add-save>Add congregation</button>
+                <button type="submit" class="btn btn-primary" data-quick-add-save>Add congregation</button>
             </div>
-        </div>
+        </form>
     </div>
 </div>
+@endpush

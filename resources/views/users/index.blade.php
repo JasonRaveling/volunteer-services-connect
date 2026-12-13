@@ -37,7 +37,7 @@
                         <td class="text-end text-nowrap">
                             <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit user">✏️</a>
                             @unless ($user->id === auth()->id())
-                                <form method="POST" action="{{ route('users.destroy', $user) }}" class="d-inline" onsubmit="return confirm('Delete {{ $user->name }}?');">
+                                <form method="POST" action="{{ route('users.destroy', $user) }}" class="d-inline" data-confirm="Delete {{ $user->name }}?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger" aria-label="Delete user">🗑</button>

@@ -34,7 +34,7 @@
                             <td>{{ $department->volunteers_count }}</td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('departments.edit', $department) }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit department">✏️</a>
-                                <form method="POST" action="{{ route('departments.destroy', $department) }}" class="d-inline" onsubmit="return confirm('Delete {{ $department->name }}?');">
+                                <form method="POST" action="{{ route('departments.destroy', $department) }}" class="d-inline" data-confirm="Delete {{ $department->name }}?">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger" aria-label="Delete department">🗑</button>

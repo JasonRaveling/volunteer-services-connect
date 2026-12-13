@@ -4,7 +4,9 @@ namespace App\Http\Requests;
 
 use App\Models\Congregation;
 use Closure;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class CongregationRequest extends FormRequest
 {
@@ -22,6 +24,23 @@ class CongregationRequest extends FormRequest
             'name' => ['required', 'string', 'max:255', $this->uniqueNameRule()],
             'email' => ['nullable', 'email', 'max:255'],
         ];
+    }
+
+    /**
+     * The volunteer form's quick-add posts JSON and needs a JSON 422 back so it can
+     * show the error. bootstrap/app.php only renders JSON errors for api/*, so
+     * without this the request would be redirected to an HTML page instead.
+     */
+    protected function failedValidation(Validator $validator): void
+    {
+        if ($this->wantsJson()) {
+            throw new HttpResponseException(response()->json([
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422));
+        }
+
+        parent::failedValidation($validator);
     }
 
     /**

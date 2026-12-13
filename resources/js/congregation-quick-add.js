@@ -11,15 +11,35 @@
         const nameInput = document.getElementById('quick-cong-name');
         const emailInput = document.getElementById('quick-cong-email');
         const errorEl = modalEl.querySelector('[data-quick-add-error]');
+        const form = modalEl.querySelector('[data-quick-add-form]');
         const saveBtn = modalEl.querySelector('[data-quick-add-save]');
         const url = modalEl.dataset.url;
         const token = document.querySelector('meta[name="csrf-token"]')?.content;
 
-        saveBtn?.addEventListener('click', async () => {
+        // The error box is role="alert". Clearing it first and setting the text a
+        // moment later makes screen readers announce a repeated message again.
+        const showError = (message) => {
+            errorEl.textContent = '';
+            setTimeout(() => {
+                errorEl.textContent = message;
+            }, 100);
+            nameInput.focus();
+        };
+
+        modalEl.addEventListener('show.bs.modal', () => {
+            errorEl.textContent = '';
+        });
+        modalEl.addEventListener('shown.bs.modal', () => nameInput.focus());
+
+        // A real <form> submit, so Enter in Name or Email adds the congregation.
+        form?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (saveBtn.disabled) return;
+
             errorEl.textContent = '';
             const name = nameInput.value.trim();
             if (!name) {
-                errorEl.textContent = 'Name is required.';
+                showError('Name is required.');
                 return;
             }
 
@@ -37,7 +57,7 @@
 
                 if (!res.ok) {
                     const data = await res.json().catch(() => ({}));
-                    errorEl.textContent = data.message || 'Could not add congregation.';
+                    showError(data.message || 'Could not add congregation.');
                     return;
                 }
 
@@ -47,7 +67,7 @@
                 emailInput.value = '';
                 window.bootstrap?.Modal.getInstance(modalEl)?.hide();
             } catch (e) {
-                errorEl.textContent = 'Network error — please try again.';
+                showError('Network error — please try again.');
             } finally {
                 saveBtn.disabled = false;
             }

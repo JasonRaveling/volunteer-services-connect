@@ -24,12 +24,12 @@
             @unless ($readOnly)
                 <div class="d-flex flex-wrap gap-2">
                     <form method="POST" action="{{ route('departments.share.store', $department) }}"
-                        onsubmit="return confirm('Generate a new link? The current link will stop working.');">
+                        data-confirm="Generate a new link? The current link will stop working.">
                         @csrf
                         <button type="submit" class="btn btn-sm btn-outline-secondary">Rotate link</button>
                     </form>
                     <form method="POST" action="{{ route('departments.share.destroy', $department) }}"
-                        onsubmit="return confirm('Revoke the share link? It will stop working immediately.');">
+                        data-confirm="Revoke the share link? It will stop working immediately.">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-outline-danger">Revoke link</button>

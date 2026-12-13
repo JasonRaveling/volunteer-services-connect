@@ -10,6 +10,7 @@ use App\Models\Volunteer;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+
+        // Production is HTTPS-only (DEPLOYMENT.md): generate https:// links even if a
+        // proxy in front of PHP speaks plain HTTP, so reset links and redirects stay secure.
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
 
         // Only administrators may manage users (and, later, the settings page).
         Gate::define('admin', fn (User $user) => $user->is_admin);

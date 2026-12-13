@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UserRequest;
 use App\Models\User;
+use App\Support\UserSessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,7 +38,7 @@ class UserController extends Controller
         return view('users.edit', ['user' => $user]);
     }
 
-    public function update(UserRequest $request, User $user): RedirectResponse
+    public function update(UserRequest $request, User $user, UserSessions $sessions): RedirectResponse
     {
         // Don't let the only administrator demote themselves and lock everyone out.
         if ($user->is_admin && ! $request->boolean('is_admin') && $this->adminCount() === 1) {
@@ -46,11 +47,18 @@ class UserController extends Controller
 
         $user->fill($request->safe()->only(['name', 'email', 'is_admin']));
 
-        if ($request->filled('password')) {
+        $passwordChanged = $request->filled('password');
+        if ($passwordChanged) {
             $user->password = $request->validated('password');
         }
 
         $user->save();
+
+        if ($passwordChanged) {
+            // An admin reset must lock out whoever was using the old password,
+            // but not the admin's own session if they reset their own password here.
+            $sessions->endFor($user, exceptSessionId: $user->is($request->user()) ? $request->session()->getId() : null);
+        }
 
         return redirect()->route('users.index')->with('status', "Updated {$user->name}.");
     }

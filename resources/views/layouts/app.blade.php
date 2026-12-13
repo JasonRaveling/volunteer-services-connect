@@ -155,5 +155,8 @@
             </div>
         </div>
     </div>
+
+    {{-- Page-level modals that must live outside any <form> (e.g. volunteer quick-add). --}}
+    @stack('modals')
 </body>
 </html>
