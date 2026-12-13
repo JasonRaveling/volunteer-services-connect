@@ -80,7 +80,8 @@ class EmailGenerator
             $icon = $groupHeadingLevel ? '<span aria-hidden="true">'.$section['icon'].'</span>' : $section['icon'];
             $html .= '<'.$tag.' style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:'.$color.';">'
                 .$icon.' '.e($section['heading']).'</'.$tag.'>'
-                .'<p style="margin:0 0 0.2em;color:'.$color.';">'.e($section['paragraph']).'</p><ul style="margin:0;">';
+                // The paragraph is unstyled (scope change 3): it takes the email's normal text colour.
+                .'<p>'.e($section['paragraph']).'</p><ul style="margin:0;">';
 
             $order = array_flip(config('ivs.status_order'));
             foreach ($unknown->sortBy(fn (Volunteer $v) => $order[$v->status] ?? PHP_INT_MAX) as $volunteer) {

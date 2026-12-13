@@ -69,7 +69,8 @@ class UnknownCongregationSectionTest extends TestCase
 
         config(['ivs.unknown_congregation_section.color_email' => '#123456']);
         $html = (new EmailGenerator)->volunteerListHtml(collect([$this->unknown()]));
-        $this->assertSame(3, substr_count($html, 'color:#123456;'));
+        $this->assertSame(2, substr_count($html, 'color:#123456;')); // heading + line; the paragraph is unstyled
+        $this->assertStringContainsString('<p>'.e($this->paragraph()).'</p>', $html);
         $this->assertStringNotContainsString('aria-hidden', $html); // plain symbol in emails
     }
 
@@ -102,7 +103,7 @@ class UnknownCongregationSectionTest extends TestCase
         // The section comes first, above the status groups.
         $this->assertStringStartsWith(
             '<p style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:#8a6100;">'.self::ICON.' More information needed</p>'
-            .'<p style="margin:0 0 0.2em;color:#8a6100;">'.e($this->paragraph()).'</p>'
+            .'<p>'.e($this->paragraph()).'</p>' // unstyled: the email's normal text colour
             .'<ul style="margin:0;"><li style="color:#8a6100;">Sam Unknown (Parking) — Evenings'
             .' <small style="color:#666;">(updated '.$sam->status_updated_at->timezone(config('ivs.default_settings.timezone'))->format(config('ivs.default_settings.time_format')).')</small></li></ul>'
             .'<p style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:#006b00;">✓ Approved</p>',
