@@ -51,6 +51,12 @@ class SecurityKeyController extends Controller
             'name.max' => 'Use '.SecurityKeys::NAME_MAX.' characters or fewer.',
         ]);
 
+        // No credential at all: the form was posted without the key step (no JavaScript,
+        // or an old tab), which isn't a failed key (T-061).
+        if (blank($request->input('credential'))) {
+            return back()->withInput()->withErrors(['credential' => 'Use the Add key button and follow your browser\'s steps to add your key.']);
+        }
+
         $credential = SecurityKeys::decode($request->input('credential'));
         if ($credential === null) {
             return back()->withInput()->withErrors(['credential' => 'Something went wrong saving the key. Try again.']);

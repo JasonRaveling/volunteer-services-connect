@@ -79,7 +79,7 @@ test.describe('copy buttons', () => {
     });
 
     test('two-factor setup key copy is announced in its own status region', async ({ page }) => {
-        await gotoConfirmingPassword(page, '/profile/two-factor/setup', 'demo-admin-password');
+        await gotoConfirmingPassword(page, '/profile/two-factor/setup', 'password');
         const button = page.locator('[data-copy-status]');
         const status = page.locator(`#${await button.getAttribute('data-copy-status')}`);
         await button.click();

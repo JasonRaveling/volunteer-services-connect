@@ -5,7 +5,7 @@ import {
     test, expect, fixtures, signIn, signInWithTwoFactor, gotoConfirmingPassword, useTheme, expectNoAxeViolations, axeViolations, totp,
 } from './fixtures.js';
 
-const ADMIN_PASSWORD = 'demo-admin-password';
+const ADMIN_PASSWORD = 'password';
 
 // Paths may use fixture values, resolved inside the test (the server writes fixtures.json
 // only once it starts, after the tests are listed).

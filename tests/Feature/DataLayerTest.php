@@ -49,8 +49,8 @@ class DataLayerTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(5, Setting::count());
-        $this->assertSame('VS Connect', Setting::get('tool_name'));
+        $this->assertSame(4, Setting::count());
+        $this->assertNull(Setting::find('tool_name')); // the name is config, not a setting (T-062)
 
         $admin = User::where('is_admin', true)->first();
         $this->assertNotNull($admin);

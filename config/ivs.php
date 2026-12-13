@@ -53,11 +53,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Product name (D-002, T-062)
+    |--------------------------------------------------------------------------
+    | The one source for the app's name: navbar, page titles, footer, About, the share
+    | page, emails (app.name and the From name, see AppServiceProvider) and the
+    | authenticator-app issuer. Hard-coded on purpose; it used to be a setting.
+    */
+    'tool_name' => 'VS Connect',
+
+    /*
+    |--------------------------------------------------------------------------
     | Default settings (seeded into the settings table; admin-editable later)
     |--------------------------------------------------------------------------
     */
     'default_settings' => [
-        'tool_name' => 'VS Connect',
         'timezone' => 'America/Chicago',
         'time_format' => 'm/d/Y g:ia',
         'response_due_date' => '05/15/2026 10:00',

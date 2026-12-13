@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Congregation;
 use App\Models\Department;
-use App\Models\Setting;
 use App\Models\User;
 use App\Models\Volunteer;
 use App\Support\PageTitle;
@@ -24,7 +23,6 @@ class PageStructureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Setting::set('tool_name', 'VS Connect');
         $this->admin = User::factory()->create(['is_admin' => true]);
     }
 

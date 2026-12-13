@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\Setting;
 use App\Models\User;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -31,14 +30,10 @@ class TwoFactor
 
     // --- Setup ---
 
-    /** The name shown in authenticator apps (the configurable tool name). */
+    /** The name shown in authenticator apps: the product name (config ivs.tool_name). */
     public function issuer(): string
     {
-        return (string) rescue(
-            fn () => Setting::get('tool_name', config('ivs.default_settings.tool_name')),
-            config('ivs.default_settings.tool_name'),
-            report: false,
-        );
+        return (string) config('ivs.tool_name');
     }
 
     /** Start (or resume) setup: an unconfirmed secret stored on the user. */

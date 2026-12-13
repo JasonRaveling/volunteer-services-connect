@@ -12,9 +12,6 @@
         @method('PUT')
 
         <div class="space-y-6">
-            <x-input name="tool_name" label="Tool name" :value="$settings['tool_name']" required
-                help="Shown in the navbar and the browser tab." />
-
             <x-select name="timezone" label="Timezone" required help="Used when showing “last updated” dates.">
                 @foreach ($timezones as $tz)
                     <option value="{{ $tz }}" @selected(old('timezone', $settings['timezone']) === $tz)>{{ $tz }}</option>

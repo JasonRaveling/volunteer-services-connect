@@ -178,13 +178,16 @@ class AdminPagesTest extends TestCase
 
     public function test_index_pages_use_captioned_tables_with_row_headers_and_unique_actions(): void
     {
-        $congregation = Congregation::factory()->create(['name' => "St. Mary's"]);
-        $department = Department::factory()->create(['name' => 'Parking']);
+        // Names with an apostrophe, an accent and an ampersand on every page, plus the admin's
+        // random Faker name. Labels are plain text; Blade escapes them, so compare with e().
+        Congregation::factory()->create(['name' => "St. Mary's"]);
+        Department::factory()->create(['name' => 'Sound & Vidéo']);
+        $user = User::factory()->create(['name' => "Renée O'Kon & Sons"]);
 
         $pages = [
-            route('congregations.index') => ['Congregations', 'Edit St. Mary&#039;s', 'Delete St. Mary&#039;s'],
-            route('departments.index') => ['Departments', 'Edit Parking', 'Delete Parking'],
-            route('users.index') => ['Users', 'Edit '.$this->admin->name],
+            route('congregations.index') => ['Congregations', "Edit St. Mary's", "Delete St. Mary's"],
+            route('departments.index') => ['Departments', 'Edit Sound & Vidéo', 'Delete Sound & Vidéo'],
+            route('users.index') => ['Users', 'Edit '.$this->admin->name, "Edit {$user->name}", "Delete {$user->name}"],
         ];
         foreach ($pages as $url => $expected) {
             $caption = array_shift($expected);
@@ -193,7 +196,7 @@ class AdminPagesTest extends TestCase
             $this->assertMatchesRegularExpression('/<caption id="[a-z-]+-caption" class="sr-only">\s*'.$caption.'\s*<\/caption>/', $html, $url);
             $this->assertStringContainsString('<th scope="row"', $html, $url);
             foreach ($labels as $label) {
-                $this->assertSame(1, substr_count($html, 'aria-label="'.$label.'"'), $label);
+                $this->assertSame(1, substr_count($html, 'aria-label="'.e($label).'"'), $label);
             }
         }
     }
@@ -208,7 +211,7 @@ class AdminPagesTest extends TestCase
             ->assertSee('aria-describedby="is_admin-help"', false);
 
         $this->get(route('settings.edit'))->assertOk()
-            ->assertSee('aria-describedby="tool_name-help"', false)
+            ->assertSee('aria-describedby="timezone-help"', false)
             ->assertSee('aria-describedby="response_due_date-help"', false)
             ->assertSee('<code class="', false);
 

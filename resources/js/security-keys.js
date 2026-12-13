@@ -61,6 +61,10 @@ import { focusVisibly } from './autofocus';
         if (region) region.textContent = text;
     };
 
+    // Still on the page, enabled and visible: somewhere focus can go back to.
+    const canFocus = (el) => el instanceof HTMLElement && el !== document.body && el.isConnected
+        && !el.disabled && !el.closest('[hidden], [inert]') && el.getClientRects().length > 0;
+
     const setBusy = (button, busy) => {
         button.disabled = busy;
         // The `hidden` attribute, not a framework class, so any CSS works.
@@ -72,6 +76,11 @@ import { focusVisibly } from './autofocus';
         const form = button.closest('form');
         const field = form?.querySelector('[data-webauthn-credential]');
         if (!form || !field) return;
+
+        // Where the user was (the name field after Enter, the button after a click), so a
+        // cancel or error returns focus there (T-061 review). Disabling the button below
+        // would otherwise drop focus to <body>.
+        const returnTo = document.activeElement;
 
         setBusy(button, true);
         setStatus(button, button.dataset.msgWaiting);
@@ -99,8 +108,24 @@ import { focusVisibly } from './autofocus';
                     : button.dataset.msgError;
             setStatus(button, message);
             setBusy(button, false);
-            button.focus();
+            (canFocus(returnTo) ? returnTo : button).focus();
         }
+    };
+
+    // Enter in a text field (e.g. "Name for this key") submits a form even without a submit
+    // button (implicit submission), which would post an empty credential (T-061). Where the
+    // key button is the form's only action, Enter starts the key step instead. Forms with
+    // their own submit button keep it; form.submit() after the ceremony fires no submit
+    // event, so the real post isn't caught here.
+    const interceptImplicitSubmit = (form, button) => {
+        const field = form?.querySelector('[data-webauthn-credential]');
+        if (!form || !field || form.querySelector('button[type="submit"], input[type="submit"]')) return;
+
+        form.addEventListener('submit', (event) => {
+            if (field.value !== '' || event.submitter) return;
+            event.preventDefault();
+            if (!button.disabled) run(button); // a ceremony already running: nothing more
+        });
     };
 
     const init = () => {
@@ -125,6 +150,7 @@ import { focusVisibly } from './autofocus';
                 return;
             }
             button.addEventListener('click', () => run(button));
+            interceptImplicitSubmit(form, button);
 
             // autofocus is ignored on an element that was hidden when the page loaded, so
             // focus it here. aria-describedby reads any server error from the status region.

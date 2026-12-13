@@ -19,7 +19,6 @@ class SettingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tool_name' => ['required', 'string', 'max:255'],
             'timezone' => ['required', 'timezone'],
             'time_format' => ['required', 'string', Rule::in(Setting::timeFormats())],
             'response_due_date' => ['required', 'date'],

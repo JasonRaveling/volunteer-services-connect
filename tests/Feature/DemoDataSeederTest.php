@@ -60,6 +60,9 @@ class DemoDataSeederTest extends TestCase
 
         $admin = User::where('is_admin', true)->sole();
         $staff = User::where('email', DemoDataSeeder::STAFF_EMAIL)->sole();
+        // T-060: both demo logins use "password" (README "Demo data").
+        $this->assertSame('password', DemoDataSeeder::ADMIN_PASSWORD);
+        $this->assertSame('password', DemoDataSeeder::STAFF_PASSWORD);
         $this->assertTrue(Hash::check(DemoDataSeeder::ADMIN_PASSWORD, $admin->password));
         $this->assertTrue(Hash::check(DemoDataSeeder::STAFF_PASSWORD, $staff->password));
         $this->assertFalse((bool) $staff->is_admin);
@@ -83,8 +86,8 @@ class DemoDataSeederTest extends TestCase
     public function test_prints_logins_and_share_urls(): void
     {
         $this->artisan('db:seed', ['--class' => DemoDataSeeder::class])
-            ->expectsOutputToContain(DemoDataSeeder::ADMIN_PASSWORD)
-            ->expectsOutputToContain(DemoDataSeeder::STAFF_PASSWORD)
+            ->expectsOutputToContain('Admin:  admin@example.com / password')
+            ->expectsOutputToContain('Staff:  staff@example.com / password')
             ->expectsOutputToContain('/o/')
             ->assertSuccessful();
     }

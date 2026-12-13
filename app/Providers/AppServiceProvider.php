@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Models\Congregation;
 use App\Models\Department;
-use App\Models\Setting;
 use App\Models\User;
 use App\Models\Volunteer;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -55,18 +54,18 @@ class AppServiceProvider extends ServiceProvider
         // (Through the HTTP kernel, which keeps the router in sync; bootstrap/app.php is left alone.)
         $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', EnsureTwoFactorEnabled::class);
 
-        // One product name (A-29): the Settings tool name also becomes app.name (used by
-        // Laravel's mail layout and reset emails) and the mail From name, unless
-        // MAIL_FROM_NAME was set to something other than APP_NAME.
-        $toolName = Setting::toolName();
+        // One product name (A-29, T-062): config ivs.tool_name ("VS Connect") also becomes
+        // app.name (used by Laravel's mail layout and reset emails) and the mail From name,
+        // unless MAIL_FROM_NAME was set to something other than APP_NAME.
+        $toolName = (string) config('ivs.tool_name');
         if (config('mail.from.name') === config('app.name')) {
             config(['mail.from.name' => $toolName]);
         }
         config(['app.name' => $toolName]);
 
-        // Make the configurable tool name available on every page (navbar, title, footer).
-        View::composer(['layouts.app', 'layouts.public'], function ($view) {
-            $view->with('toolName', Setting::toolName());
+        // The product name on every page (navbar, title, footer, About).
+        View::composer(['layouts.app', 'layouts.public'], function ($view) use ($toolName) {
+            $view->with('toolName', $toolName);
         });
     }
 }

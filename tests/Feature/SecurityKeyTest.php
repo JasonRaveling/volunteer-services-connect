@@ -166,6 +166,23 @@ class SecurityKeyTest extends TestCase
         $this->assertFalse($user->fresh()->hasTwoFactorEnabled());
     }
 
+    public function test_a_post_without_the_key_step_gets_a_clear_message_not_a_failure(): void
+    {
+        // T-061: Enter in "Name for this key" used to post an empty credential.
+        $user = User::factory()->create();
+
+        foreach (['', '   '] as $credential) {
+            $this->signedIn($user)->from(route('profile.two-factor.keys.create'))
+                ->post(route('profile.two-factor.keys.store'), ['name' => 'Blue key', 'credential' => $credential])
+                ->assertRedirect(route('profile.two-factor.keys.create'))
+                ->assertSessionHasErrors(['credential' => "Use the Add key button and follow your browser's steps to add your key."])
+                ->assertSessionHasInput('name', 'Blue key');
+        }
+        $this->signedIn($user)->post(route('profile.two-factor.keys.store'), ['name' => 'Blue key'])
+            ->assertSessionHasErrors(['credential' => "Use the Add key button and follow your browser's steps to add your key."]);
+        $this->assertSame(0, $user->passkeys()->count());
+    }
+
     public function test_the_wrong_origin_is_refused(): void
     {
         $user = User::factory()->create();

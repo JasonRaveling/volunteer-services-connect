@@ -24,7 +24,7 @@ interface. See [PLAN.md](PLAN.md) for the original design and phased roadmap.
   with search and filters, soft duplicate detection, and concurrent-edit locking.
 - **Email generation** on the dashboard: copy-ready To / Subject / body per congregation and
   per department, each shown as a formatted preview.
-- **Settings** (admins): tool name, timezone, date/time format, response-due date.
+- **Settings** (admins): timezone, date format, response-due date and its format.
 - **Change log** (`/activity`): who changed what, and when. Entries about user accounts are
   shown to admins only.
 - **Shareable overseer link** (`/o/{token}`): a public, read-only, no-login page for one
@@ -84,8 +84,8 @@ php artisan migrate:fresh --seed --seeder=DemoDataSeeder
 This **wipes the local database** first. It only runs when `APP_ENV` is `local` or `testing`,
 and prints the sign-in details and two share-link URLs at the end:
 
-- Admin: `admin@example.com` / `demo-admin-password`
-- Staff (not an admin): `staff@example.com` / `demo-staff-password`
+- Admin: `admin@example.com` / `password`
+- Staff (not an admin): `staff@example.com` / `password`
 - Passphrase for the protected share link: `open sesame`
 
 Set `APP_URL=http://127.0.0.1:8000` in `.env` first if you want the printed share URLs to
@@ -94,7 +94,7 @@ match `php artisan serve`.
 ## First steps after signing in
 
 1. Sign in with the admin account and change the password under **Profile**.
-2. Under **Settings**, set the tool name, timezone, date/time format and response-due date.
+2. Under **Settings**, set the timezone, date format, response-due date and its format.
 3. Add congregations, departments (with their overseers) and volunteers, or import them from
    the old spreadsheet (below).
 4. Under **Email templates**, adjust your two emails if needed.
@@ -137,10 +137,11 @@ php artisan ivs:import path/to/volunteers.xlsx
 
 ## Configuration
 
-Most settings are editable in the app (admin → **Settings**): tool name, timezone, date/time
-format, and the response-due date used in the emails. Defaults live in
-[`config/ivs.php`](config/ivs.php). The tool name is also used as the app name in emails and as
-the mail "From" name (unless `MAIL_FROM_NAME` is set to something else).
+Most settings are editable in the app (admin → **Settings**): timezone, date format, the
+response-due date and its format (used in the emails). Defaults live in
+[`config/ivs.php`](config/ivs.php). The app is always called "VS Connect" (`ivs.tool_name` in
+the same file, not a setting); that name is also used as the app name in emails and as the
+mail "From" name (unless `MAIL_FROM_NAME` is set to something else).
 
 Email delivery (for password resets) is configured with the `MAIL_*`
 variables in `.env`. The local default (`MAIL_MAILER=log`) writes emails, including

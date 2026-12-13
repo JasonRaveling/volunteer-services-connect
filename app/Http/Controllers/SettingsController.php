@@ -12,8 +12,9 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
-    /** Admin-editable settings (each falls back to its config default). */
-    private const KEYS = ['tool_name', 'timezone', 'time_format', 'response_due_date', 'response_due_date_format'];
+    /** Admin-editable settings (each falls back to its config default). Only these are
+     *  saved; anything else posted (e.g. the old tool_name, T-062) is ignored. */
+    private const KEYS = ['timezone', 'time_format', 'response_due_date', 'response_due_date_format'];
 
     public function edit(): View
     {

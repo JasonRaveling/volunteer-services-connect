@@ -34,8 +34,8 @@ function nextRecoveryCode() {
 }
 
 export const USERS = {
-    admin: { email: 'admin@example.com', password: 'demo-admin-password' }, // DemoDataSeeder
-    staff: { email: 'staff@example.com', password: 'demo-staff-password' },
+    admin: { email: 'admin@example.com', password: 'password' }, // DemoDataSeeder
+    staff: { email: 'staff@example.com', password: 'password' },
 };
 
 export const test = base.extend({

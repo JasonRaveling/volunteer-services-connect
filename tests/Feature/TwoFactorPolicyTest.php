@@ -304,9 +304,9 @@ class TwoFactorPolicyTest extends TestCase
         $this->assertStringContainsString('A recovery code was used to sign in to your VS Connect account on', $text);
     }
 
-    public function test_the_text_and_html_parts_use_only_the_tool_name_with_no_markdown_or_footer(): void
+    public function test_the_text_and_html_parts_use_only_the_product_name_with_no_markdown_or_footer(): void
     {
-        Setting::set('tool_name', 'Hall Helpers');
+        Setting::set('tool_name', 'Hall Helpers'); // a leftover row from before T-062 is ignored
         config(['app.name' => 'Some Other Name']);
         $user = User::factory()->create(['name' => 'Sam O\'Sample']);
         $mail = (new SignInSecurityChanged('enabled'))->toMail($user);
@@ -315,16 +315,17 @@ class TwoFactorPolicyTest extends TestCase
         $html = view($mail->view['html'], $mail->viewData)->render();
 
         $this->assertStringStartsWith("Hi Sam O'Sample,", ltrim($text));
-        $this->assertStringContainsString('for your Hall Helpers account on', $text);
-        $this->assertStringContainsString('— Hall Helpers', $text);
+        $this->assertStringContainsString('for your VS Connect account on', $text);
+        $this->assertStringContainsString('— VS Connect', $text);
         $this->assertStringNotContainsString('#', $text);
         $this->assertStringNotContainsString('&#039;', $text);
         foreach ([$text, $html] as $part) {
             $this->assertStringNotContainsString('Some Other Name', $part);
+            $this->assertStringNotContainsString('Hall Helpers', $part);
             $this->assertStringNotContainsString('©', $part);
             $this->assertStringNotContainsString('All rights reserved', $part);
         }
-        $this->assertStringContainsString('Hall Helpers', $html);
+        $this->assertStringContainsString('VS Connect', $html);
     }
 
     public function test_every_event_has_a_subject(): void

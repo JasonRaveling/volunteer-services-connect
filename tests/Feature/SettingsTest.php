@@ -31,25 +31,47 @@ class SettingsTest extends TestCase
 
     public function test_admin_can_view_the_settings_page(): void
     {
-        Setting::set('tool_name', 'Convention Tool');
-
         $this->actingAs($this->admin())->get(route('settings.edit'))
             ->assertOk()
-            ->assertSee('Convention Tool')
             ->assertSee('America/Chicago'); // a timezone option is rendered
+    }
+
+    public function test_there_is_no_tool_name_field_and_timezone_is_the_first_field(): void
+    {
+        // T-062: the name is hard-coded ("VS Connect"), not a setting.
+        $html = $this->actingAs($this->admin())->get(route('settings.edit'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('tool_name', $html);
+        $this->assertStringNotContainsString('Tool name', $html);
+        $form = substr($html, strpos($html, '<form method="POST" action="'.route('settings.update').'"'));
+        preg_match('/<(input|select|textarea)\b(?![^>]*type="hidden")[^>]*\bname="([^"]+)"/', $form, $first);
+        $this->assertSame('timezone', $first[2]);
+    }
+
+    public function test_a_posted_tool_name_is_ignored(): void
+    {
+        $this->actingAs($this->admin())->put(route('settings.update'), [
+            'tool_name' => 'Hijacked Name',
+            'timezone' => 'America/New_York',
+            'time_format' => 'm/d/Y',
+            'response_due_date' => '2026-05-15T10:00',
+            'response_due_date_format' => 'j F',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('settings.edit'));
+
+        $this->assertNull(Setting::find('tool_name'));
+        $this->actingAs($this->admin())->get(route('dashboard'))->assertOk()
+            ->assertSee('VS Connect')->assertDontSee('Hijacked Name');
     }
 
     public function test_admin_can_update_settings(): void
     {
         $this->actingAs($this->admin())->put(route('settings.update'), [
-            'tool_name' => 'New Name',
             'timezone' => 'America/New_York',
             'time_format' => 'm/d/Y',
             'response_due_date' => '2026-05-15T10:00',
             'response_due_date_format' => 'j F',
         ])->assertRedirect(route('settings.edit'));
 
-        $this->assertSame('New Name', Setting::get('tool_name'));
         $this->assertSame('America/New_York', Setting::get('timezone'));
         $this->assertSame('m/d/Y', Setting::get('time_format'));
         $this->assertSame('2026-05-15T10:00', Setting::get('response_due_date'));
@@ -59,21 +81,11 @@ class SettingsTest extends TestCase
     public function test_settings_are_validated(): void
     {
         $this->actingAs($this->admin())->from(route('settings.edit'))->put(route('settings.update'), [
-            'tool_name' => '',
             'timezone' => 'Not/AZone',
             'time_format' => 'totally-made-up',
             'response_due_date' => 'not-a-date',
             'response_due_date_format' => 'Y-m-d; DROP',
-        ])->assertSessionHasErrors(['tool_name', 'timezone', 'time_format', 'response_due_date', 'response_due_date_format']);
-    }
-
-    public function test_tool_name_is_shown_in_the_navbar(): void
-    {
-        Setting::set('tool_name', 'Branded App');
-
-        $this->actingAs($this->admin())->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Branded App');
+        ])->assertSessionHasErrors(['timezone', 'time_format', 'response_due_date', 'response_due_date_format']);
     }
 
     public function test_time_format_setting_drives_the_volunteer_updated_column(): void
@@ -109,7 +121,6 @@ class SettingsTest extends TestCase
         $admin = $this->admin();
         foreach (Setting::timeFormats() as $format) {
             $this->actingAs($admin)->put(route('settings.update'), [
-                'tool_name' => 'VS Connect',
                 'timezone' => 'Europe/Berlin',
                 'time_format' => $format,
                 'response_due_date' => '2026-05-15T10:00',
