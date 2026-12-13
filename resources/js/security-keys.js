@@ -1,0 +1,132 @@
+// Security keys and passkeys (T-019): runs the WebAuthn ceremony for a
+// [data-webauthn="register|assert"] button, puts the result (JSON) in the form's
+// hidden "credential" field and submits the form, so the server does all checks
+// and the normal page flow (redirects, flash messages) still applies.
+// Feedback goes to the visible role="status" region named by data-status; focus
+// stays on the button. No automatic prompts: the user always presses the button.
+(() => {
+    'use strict';
+
+    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content;
+
+    // --- base64url <-> ArrayBuffer ---
+    const toBuffer = (base64url) => {
+        const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const binary = atob(padded);
+        return Uint8Array.from(binary, (c) => c.charCodeAt(0)).buffer;
+    };
+    const toBase64url = (buffer) => {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        bytes.forEach((b) => { binary += String.fromCharCode(b); });
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+
+    const decodeCreation = (options) => ({
+        ...options,
+        challenge: toBuffer(options.challenge),
+        user: { ...options.user, id: toBuffer(options.user.id) },
+        excludeCredentials: (options.excludeCredentials || []).map((c) => ({ ...c, id: toBuffer(c.id) })),
+    });
+    const decodeRequest = (options) => ({
+        ...options,
+        challenge: toBuffer(options.challenge),
+        allowCredentials: (options.allowCredentials || []).map((c) => ({ ...c, id: toBuffer(c.id) })),
+    });
+
+    const encodeCredential = (credential) => {
+        const r = credential.response;
+        const response = { clientDataJSON: toBase64url(r.clientDataJSON) };
+        if (r.attestationObject) {
+            response.attestationObject = toBase64url(r.attestationObject);
+            if (typeof r.getTransports === 'function') response.transports = r.getTransports();
+        }
+        if (r.authenticatorData) response.authenticatorData = toBase64url(r.authenticatorData);
+        if (r.signature) response.signature = toBase64url(r.signature);
+        if (r.userHandle) response.userHandle = toBase64url(r.userHandle);
+        return {
+            id: credential.id,
+            rawId: toBase64url(credential.rawId),
+            type: credential.type,
+            response,
+            clientExtensionResults: credential.getClientExtensionResults?.() || {},
+            authenticatorAttachment: credential.authenticatorAttachment || null,
+        };
+    };
+
+    const setStatus = (button, text) => {
+        const region = document.getElementById(button.dataset.status || '');
+        if (region) region.textContent = text;
+    };
+
+    const setBusy = (button, busy) => {
+        button.disabled = busy;
+        button.querySelector('[data-webauthn-spinner]')?.classList.toggle('d-none', !busy);
+    };
+
+    const run = async (button) => {
+        const form = button.closest('form');
+        const field = form?.querySelector('[data-webauthn-credential]');
+        if (!form || !field) return;
+
+        setBusy(button, true);
+        setStatus(button, button.dataset.msgWaiting);
+
+        try {
+            const res = await fetch(button.dataset.optionsUrl, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrf(), Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (!res.ok) throw new Error('options');
+            const options = await res.json();
+
+            const credential = button.dataset.webauthn === 'register'
+                ? await navigator.credentials.create({ publicKey: decodeCreation(options) })
+                : await navigator.credentials.get({ publicKey: decodeRequest(options) });
+
+            field.value = JSON.stringify(encodeCredential(credential));
+            form.submit(); // the server checks it and redirects
+        } catch (error) {
+            const message = error?.name === 'NotAllowedError' || error?.name === 'AbortError'
+                ? button.dataset.msgCancelled
+                : error?.name === 'InvalidStateError'
+                    ? button.dataset.msgDuplicate
+                    : button.dataset.msgError;
+            setStatus(button, message);
+            setBusy(button, false);
+            button.focus();
+        }
+    };
+
+    const init = () => {
+        document.querySelectorAll('[data-webauthn]').forEach((button) => {
+            let problem = null;
+            if (!window.isSecureContext) problem = button.dataset.msgInsecure;
+            else if (!window.PublicKeyCredential || !navigator.credentials) problem = button.dataset.msgUnsupported;
+
+            const form = button.closest('form');
+            if (problem) {
+                button.hidden = true;
+                // Nothing to submit without a key, so hide fields like "Name for this key".
+                form?.querySelectorAll('[data-webauthn-needs-support]').forEach((el) => { el.hidden = true; });
+                setStatus(button, problem);
+                return;
+            }
+            button.addEventListener('click', () => run(button));
+
+            // autofocus is ignored on an element that was hidden when the page loaded, so
+            // focus it here. aria-describedby reads any server error from the status region.
+            const container = button.closest('[data-js-only]');
+            if (container) container.hidden = false;
+            if (button.hasAttribute('autofocus')) button.focus();
+        });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

@@ -72,6 +72,9 @@ class DemoDataSeederTest extends TestCase
         $this->assertCount(2, $shared);
         $locked = $shared->whereNotNull('share_passphrase_hash')->sole();
         $this->assertTrue(Hash::check(DemoDataSeeder::SHARE_PASSPHRASE, $locked->share_passphrase_hash));
+        $this->assertTrue($locked->share_expires_on->isFuture());
+        $this->assertFalse($locked->shareLinkExpired());
+        $this->assertGreaterThanOrEqual(8, strlen(DemoDataSeeder::SHARE_PASSPHRASE));
 
         $open = $shared->whereNull('share_passphrase_hash')->sole();
         $this->get(route('share.show', $open->share_token))->assertOk()->assertSee($open->name);

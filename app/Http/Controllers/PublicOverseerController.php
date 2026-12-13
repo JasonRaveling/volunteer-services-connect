@@ -16,23 +16,32 @@ class PublicOverseerController extends Controller
     {
         $department = Department::where('share_token', $token)->firstOrFail();
 
+        if ($department->shareLinkExpired()) {
+            return $this->expired();
+        }
+
         if ($this->isLocked($request, $department)) {
             return $this->noindex(response()->view('share.unlock', ['token' => $token]));
         }
 
-        $department->load(['overseers', 'volunteers.departments']);
+        // Only this department's volunteers, and never their other departments (D-003).
+        $department->load(['overseers', 'volunteers']);
 
         return $this->noindex(response()->view('share.show', [
             'department' => $department,
-            'volunteerList' => $generator->volunteerListHtml($department->volunteers),
+            'volunteerList' => $generator->volunteerListHtml($department->volunteers, withDepartments: false),
             'overseerNames' => $department->overseers->pluck('name')->implode(', '),
         ]));
     }
 
     /** Verify a passphrase and unlock the page for this session. */
-    public function unlock(Request $request, string $token): RedirectResponse
+    public function unlock(Request $request, string $token): RedirectResponse|Response
     {
         $department = Department::where('share_token', $token)->firstOrFail();
+
+        if ($department->shareLinkExpired()) {
+            return $this->expired();
+        }
 
         if ($department->share_passphrase_hash
             && Hash::check((string) $request->input('passphrase'), $department->share_passphrase_hash)) {
@@ -42,6 +51,12 @@ class PublicOverseerController extends Controller
         }
 
         return back()->withErrors(['passphrase' => 'Incorrect passphrase.']);
+    }
+
+    /** 410 Gone: the link existed but has expired. Shows no department data. */
+    private function expired(): Response
+    {
+        return $this->noindex(response()->view('share.expired', [], 410));
     }
 
     private function isLocked(Request $request, Department $department): bool

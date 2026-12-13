@@ -3,7 +3,7 @@
 @section('content')
 <div class="container">
     <h1 class="h3 mb-1">Profile</h1>
-    <p class="text-body-secondary">Update your name, email, and password.</p>
+    <p class="text-body-secondary">Update your name, email, password and sign-in security.</p>
 
     @if ($errors->any())
         <div class="alert alert-danger">
@@ -68,5 +68,7 @@
             <a href="{{ route('dashboard') }}" class="btn btn-link">Back to dashboard</a>
         </div>
     </form>
+
+    @include('profile.two-factor._section')
 </div>
 @endsection

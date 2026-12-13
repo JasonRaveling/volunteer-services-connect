@@ -1,7 +1,16 @@
-# IVS Email Generator — Rewrite Plan
+# VS Connect — Rewrite Plan
+
+> **Current status (December 2026): built.** Phases 1–9 below are built (data layer,
+> volunteers, departments and congregations, edit locking, email generation, template editor,
+> users, settings, change log, share links), and so is most of Phase 10 (tests, deploy docs,
+> README; there is no Docker setup). Later hardening added account security, two-factor
+> sign-in, security headers, template sanitising and accessibility fixes. For how to install,
+> run and use the app today, see [README.md](README.md) and [DEPLOYMENT.md](DEPLOYMENT.md). The
+> rest of this document is the original plan, kept for background; where it differs from the
+> code, the code is right.
 
 > Status: **proposed** (awaiting build). This document is the agreed plan for rewriting
-> `ivs-email-generator`. Nothing in the app has been changed yet.
+> `ivs-email-generator` (now named VS Connect). Nothing in the app has been changed yet.
 
 ## 1. Summary
 
@@ -290,7 +299,7 @@ Target: nginx or Apache with docroot → `public/`, PHP 8.4 FPM, no DB server (S
 
 Bare-metal sequence:
 ```sh
-git clone <repo> /var/www/ivs && cd /var/www/ivs
+git clone <repo> /var/www/vs-connect && cd /var/www/vs-connect
 composer install --no-dev --optimize-autoloader
 cp .env.example .env && php artisan key:generate
 touch database/database.sqlite
@@ -339,7 +348,7 @@ Ordered so the **existing functionality is restored early**, then new features l
     of showing the raw foreign-key ID.
 
   And UI polish:
-  - **Add an "Emails" link to the main nav** pointing at `/` (the email generator/dashboard),
+  - **Add an "Emails" link to the main nav** pointing at `/` (the email dashboard),
     so it reads as a section alongside Volunteers / Departments / Congregations.
   - **Dark-mode readability.** The generated email text / volunteer list is rendered with inline
     email-safe colours (dark text for a light email), which is unreadable on the dark card

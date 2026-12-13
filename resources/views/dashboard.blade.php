@@ -2,6 +2,17 @@
 
 @section('content')
 <div class="container">
+    @include('partials.two-factor-prompt')
+
+    @if (session()->has('recovery_codes_left'))
+        @php $left = (int) session('recovery_codes_left'); @endphp
+        <div class="alert alert-warning">
+            You signed in with a recovery code. You have {{ $left }} left.
+            If you've lost your phone or key, set up two-factor sign-in again from your
+            <a href="{{ route('profile.edit') }}#tfa-heading" class="alert-link">profile</a>.
+        </div>
+    @endif
+
     <ul class="nav nav-pills mb-3" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#boe-pane" type="button" role="tab">Bodies of Elders</button>

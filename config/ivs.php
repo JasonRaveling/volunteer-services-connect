@@ -44,7 +44,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'default_settings' => [
-        'tool_name' => 'IVS Email Generator',
+        'tool_name' => 'VS Connect',
         'timezone' => 'America/Chicago',
         'time_format' => 'm/d/Y g:ia',
         'response_due_date' => '05/15/2026 10:00',
@@ -77,6 +77,23 @@ return [
             'subject' => 'Volunteer status ({{ department_name }})',
             'body_html' => "<p>Hello Brother,</p>\n<p>Below is the current list of volunteers requested for {{ department_name }}.</p>\n{{ volunteer_list }}",
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Two-factor sign-in policy (T-020)
+    |--------------------------------------------------------------------------
+    |
+    | required: who must set up two-factor sign-in before using the app:
+    |   'off' (default: optional for everyone), 'admins', or 'all'.
+    | notify: email users when their sign-in security changes.
+    | prompt_snooze_days: how long "Not now" hides the admin set-up prompt.
+    |
+    */
+    'two_factor' => [
+        'required' => env('TWO_FACTOR_REQUIRED', 'off'),
+        'notify' => (bool) env('TWO_FACTOR_NOTIFY', true),
+        'prompt_snooze_days' => 30,
     ],
 
 ];

@@ -131,4 +131,79 @@ class ActivityTest extends TestCase
             ->assertSee('Ely')                   // old congregation, by name
             ->assertDontSee('congregation_id');  // raw FK field name not shown
     }
+
+    // --- visibility of user-account entries (D-005) ---
+
+    /** One entry each for a volunteer, department, congregation and user account. */
+    private function seedMixedActivity(User $actor): void
+    {
+        $this->actingAs($actor);
+
+        Volunteer::create(['first_name' => 'Vera', 'last_name' => 'Visible', 'status' => 'waiting']);
+        Department::factory()->create(['name' => 'Visible Dept']);
+        Congregation::factory()->create(['name' => 'Visible Cong']);
+
+        $account = User::factory()->create(['name' => 'Hidden Account', 'email' => 'hidden.account@example.com']);
+        $account->update(['is_admin' => true]);
+
+        // A manual entry with a User subject, like the 2FA events.
+        activity()->performedOn($account)->causedBy($actor)->event('updated')->log('enabled two-factor authentication');
+    }
+
+    public function test_non_admins_see_content_changes_but_no_user_account_entries(): void
+    {
+        $staff = User::factory()->create(['name' => 'Staff Sam', 'email' => 'staff.sam@example.com', 'is_admin' => false]);
+        $this->seedMixedActivity($staff);
+
+        $this->actingAs($staff)->get(route('activity.index'))
+            ->assertOk()
+            ->assertSee('Vera Visible')
+            ->assertSee('Visible Dept')
+            ->assertSee('Visible Cong')
+            ->assertSee('Staff Sam')                       // "who" stays visible, by name
+            ->assertDontSee('staff.sam@example.com')        // ...but never the email
+            ->assertDontSee('Hidden Account')
+            ->assertDontSee('hidden.account@example.com')
+            ->assertDontSee('is admin')
+            ->assertDontSee('enabled two-factor authentication', false);
+    }
+
+    public function test_admins_see_every_entry_including_user_accounts(): void
+    {
+        $admin = User::factory()->create(['name' => 'Admin Ada', 'is_admin' => true]);
+        $this->seedMixedActivity($admin);
+
+        $this->actingAs($admin)->get(route('activity.index'))
+            ->assertOk()
+            ->assertSee('Vera Visible')
+            ->assertSee('Visible Dept')
+            ->assertSee('Visible Cong')
+            ->assertSee('Hidden Account')
+            ->assertSee('hidden.account@example.com')
+            ->assertSee('Enabled two-factor authentication');
+    }
+
+    public function test_subjectless_entries_stay_visible_to_non_admins(): void
+    {
+        $staff = User::factory()->create(['is_admin' => false]);
+        activity()->log('imported volunteers');
+
+        $this->actingAs($staff)->get(route('activity.index'))
+            ->assertOk()
+            ->assertSee('Imported volunteers');
+    }
+
+    public function test_non_admin_sees_a_plain_empty_message_when_only_user_entries_exist(): void
+    {
+        $staff = User::factory()->create(['is_admin' => false]);
+        Activity::query()->delete();
+        $other = User::factory()->create(['name' => 'Only Users']);
+        $other->update(['name' => 'Only Users Renamed']);
+
+        $this->actingAs($staff)->get(route('activity.index'))
+            ->assertOk()
+            ->assertSee('No changes yet.')
+            ->assertDontSee('<table', false)
+            ->assertDontSee('Only Users');
+    }
 }

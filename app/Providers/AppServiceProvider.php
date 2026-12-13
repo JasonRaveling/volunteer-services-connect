@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Models\Congregation;
 use App\Models\Department;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Volunteer;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -46,13 +48,25 @@ class AppServiceProvider extends ServiceProvider
         Route::model('congregation', Congregation::class);
         Route::model('department', Department::class);
 
-        // Make the configurable tool name available on every page (navbar + tab title).
+        // Two-factor sign-in routes live in their own file (T-018).
+        Route::middleware('web')->group(base_path('routes/two-factor.php'));
+
+        // Optional 2FA policy (ivs.two_factor.required); does nothing while it's 'off' (T-020).
+        // (Through the HTTP kernel, which keeps the router in sync; bootstrap/app.php is left alone.)
+        $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', EnsureTwoFactorEnabled::class);
+
+        // One product name (A-29): the Settings tool name also becomes app.name (used by
+        // Laravel's mail layout and reset emails) and the mail From name, unless
+        // MAIL_FROM_NAME was set to something other than APP_NAME.
+        $toolName = Setting::toolName();
+        if (config('mail.from.name') === config('app.name')) {
+            config(['mail.from.name' => $toolName]);
+        }
+        config(['app.name' => $toolName]);
+
+        // Make the configurable tool name available on every page (navbar, title, footer).
         View::composer(['layouts.app', 'layouts.public'], function ($view) {
-            $view->with('toolName', rescue(
-                fn () => Setting::get('tool_name', config('ivs.default_settings.tool_name')),
-                config('ivs.default_settings.tool_name'),
-                report: false,
-            ));
+            $view->with('toolName', Setting::toolName());
         });
     }
 }

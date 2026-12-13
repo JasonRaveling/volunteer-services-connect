@@ -50,7 +50,7 @@ class DataLayerTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(4, Setting::count());
-        $this->assertSame('IVS Email Generator', Setting::get('tool_name'));
+        $this->assertSame('VS Connect', Setting::get('tool_name'));
 
         $admin = User::where('is_admin', true)->first();
         $this->assertNotNull($admin);

@@ -204,7 +204,8 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
-     * Attendant gets an open share link; First Aid one with a passphrase.
+     * Attendant gets an open share link; First Aid one with a passphrase that
+     * expires in 30 days.
      *
      * @param  list<Department>  $departments
      * @return array{0: string, 1: string}
@@ -218,6 +219,7 @@ class DemoDataSeeder extends Seeder
             'share_token' => Str::random(48),
             'share_token_created_at' => now(),
             'share_passphrase_hash' => Hash::make(self::SHARE_PASSPHRASE),
+            'share_expires_on' => now()->addDays(30)->toDateString(),
         ]);
 
         return [route('share.show', $open->share_token), route('share.show', $locked->share_token)];

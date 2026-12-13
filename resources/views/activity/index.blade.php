@@ -5,7 +5,7 @@
     <h1 class="h3 mb-3">Activity log</h1>
 
     @if ($activities->isEmpty())
-        <p class="text-body-secondary">No activity recorded yet.</p>
+        <p class="text-body-secondary">No changes yet.</p>
     @else
         <div class="table-responsive">
             <table class="table table-striped align-middle">

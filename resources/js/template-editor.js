@@ -3,6 +3,19 @@
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 
+// Keep the editor to what the server's sanitiser (App\Support\TemplateSanitizer) keeps,
+// so what staff see while editing is what gets saved. Pasted h4-h6 become paragraphs,
+// and sub/sup/code lose their formatting but keep their text.
+const Header = Quill.import('formats/header');
+class TemplateHeader extends Header {}
+TemplateHeader.tagName = ['H1', 'H2', 'H3'];
+Quill.register(TemplateHeader, true);
+
+const Link = Quill.import('formats/link');
+Link.PROTOCOL_WHITELIST = ['http', 'https', 'mailto', 'tel'];
+
+const FORMATS = ['bold', 'italic', 'underline', 'strike', 'link', 'list', 'indent', 'align', 'header', 'blockquote'];
+
 (() => {
     'use strict';
 
@@ -14,9 +27,14 @@ import 'quill/dist/quill.snow.css';
         input.focus();
     };
 
+    // Inline formats a token must not pick up from the text before it. Without this, a
+    // token typed right after a link lands inside the link, and {{ volunteer_list }} then
+    // turns the whole generated list into links (T-024).
+    const PLAIN = { link: false, bold: false, italic: false, underline: false, strike: false };
+
     const insertIntoQuill = (quill, text) => {
         const range = quill.getSelection(true) ?? { index: quill.getLength() };
-        quill.insertText(range.index, text, 'user');
+        quill.insertText(range.index, text, PLAIN, 'user');
         quill.setSelection(range.index + text.length);
     };
 
@@ -33,6 +51,7 @@ import 'quill/dist/quill.snow.css';
 
             const quill = new Quill(bodyEl, {
                 theme: 'snow',
+                formats: FORMATS,
                 modules: {
                     toolbar: [
                         ['bold', 'italic', 'underline'],

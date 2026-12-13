@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::post('departments/{department}/share', [ShareLinkController::class, 'store'])->name('departments.share.store');
     Route::put('departments/{department}/share', [ShareLinkController::class, 'update'])->name('departments.share.update');
     Route::delete('departments/{department}/share', [ShareLinkController::class, 'destroy'])->name('departments.share.destroy');
+    Route::put('departments/{department}/share/expiry', [ShareLinkController::class, 'updateExpiry'])->name('departments.share.expiry');
 
     // Administrator-only sections.
     Route::middleware('can:admin')->group(function () {

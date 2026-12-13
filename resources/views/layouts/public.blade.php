@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $toolName ?? 'Volunteer status' }}</title>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             try {
                 var t = localStorage.getItem('theme') || 'auto';

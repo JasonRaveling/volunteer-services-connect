@@ -7,8 +7,9 @@
 
     <title>{{ $toolName }}</title>
 
-    {{-- Set the colour theme before paint to avoid a flash of the wrong theme. --}}
-    <script>
+    {{-- Set the colour theme before paint to avoid a flash of the wrong theme.
+         Inline scripts need the CSP nonce (App\Http\Middleware\SecurityHeaders). --}}
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             try {
                 var t = localStorage.getItem('theme') || 'auto';
@@ -92,10 +93,8 @@
                                         </li>
                                         <li><hr class="dropdown-divider"></li>
                                         <li>
-                                            <a class="dropdown-item" href="{{ route('logout') }}"
-                                               onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                                {{ __('Logout') }}
-                                            </a>
+                                            {{-- A real submit button: the CSP blocks inline onclick handlers. --}}
+                                            <button type="submit" form="logout-form" class="dropdown-item">{{ __('Logout') }}</button>
                                         </li>
                                     </ul>
                                 </li>
@@ -133,7 +132,7 @@
 
         <footer class="bg-body-tertiary border-top py-3 mt-auto">
             <div class="container small text-body-secondary">
-                {{ config('app.name', 'IVS Email Generator') }}
+                {{ $toolName }}
             </div>
         </footer>
     </div>
@@ -148,7 +147,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="mb-0">
-                        {{ config('app.name', 'IVS Email Generator') }} manages volunteers and
+                        {{ $toolName }} manages volunteers and
                         generates approval and status emails for departments and congregations.
                     </p>
                 </div>

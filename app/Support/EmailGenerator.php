@@ -9,6 +9,9 @@ use Illuminate\Support\Collection;
 
 class EmailGenerator
 {
+    /** Tokens replaced by generated block HTML (lists), not by escaped text. */
+    public const BLOCK_TOKENS = ['volunteer_list'];
+
     /**
      * Replace {{ tokens }} in a template. Text tokens are HTML-escaped; the special
      * `volunteer_list` token is inserted as raw (generated) HTML. Unknown tokens are
@@ -25,7 +28,7 @@ class EmailGenerator
                 return $matches[0];
             }
 
-            return $key === 'volunteer_list' ? $tokens[$key] : e($tokens[$key]);
+            return in_array($key, self::BLOCK_TOKENS, true) ? $tokens[$key] : e($tokens[$key]);
         }, $template);
     }
 
@@ -45,9 +48,12 @@ class EmailGenerator
      * Build the volunteer list for an email — grouped by status, with inline styles
      * (email clients need inline CSS), public notes, and the status-updated date.
      *
+     * Pass $withDepartments false to leave out each volunteer's department names
+     * (the public share page must not reveal other assignments).
+     *
      * @param  Collection<int, Volunteer>  $volunteers
      */
-    public function volunteerListHtml(Collection $volunteers): string
+    public function volunteerListHtml(Collection $volunteers, bool $withDepartments = true): string
     {
         $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
         $timeFormat = Setting::get('time_format', config('ivs.default_settings.time_format'));
@@ -67,7 +73,7 @@ class EmailGenerator
                 .$status['icon'].' '.e($status['nicename']).'</p><ul style="margin:0;">';
 
             foreach ($group as $volunteer) {
-                $departments = $volunteer->departments->pluck('name')->implode(', ');
+                $departments = $withDepartments ? $volunteer->departments->pluck('name')->implode(', ') : '';
 
                 $html .= '<li style="color:'.$color.';">'.e($volunteer->full_name);
 

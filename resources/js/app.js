@@ -8,3 +8,5 @@ import './congregation-quick-add';
 import './department-overseers';
 import './edit-lock';
 import './template-editor';
+import './two-factor';
+import './security-keys';

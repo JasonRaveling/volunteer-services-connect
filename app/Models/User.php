@@ -8,13 +8,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
+use Laragear\WebAuthn\Contracts\WebAuthnAuthenticatable;
+use Laragear\WebAuthn\WebAuthnAuthentication;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-class User extends Authenticatable
+class User extends Authenticatable implements WebAuthnAuthenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, LogsActivity, Notifiable;
+    use HasFactory, LogsActivity, Notifiable, WebAuthnAuthentication;
 
     /**
      * The attributes that are mass assignable.
@@ -36,6 +39,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
     ];
 
     /**
@@ -49,6 +53,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_used_step' => 'integer',
+            'two_factor_prompt_dismissed_at' => 'datetime',
         ];
     }
 
@@ -66,6 +74,73 @@ class User extends Authenticatable
     public function editLocks(): HasMany
     {
         return $this->hasMany(EditLock::class);
+    }
+
+    /**
+     * Single-use recovery codes for two-factor sign-in (hashed).
+     */
+    public function recoveryCodes(): HasMany
+    {
+        return $this->hasMany(TwoFactorRecoveryCode::class);
+    }
+
+    /**
+     * Two-factor sign-in is on with a confirmed authenticator app or at least one
+     * usable security key (T-011 A5).
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->hasAuthenticatorApp() || $this->hasSecurityKeys();
+    }
+
+    public function hasAuthenticatorApp(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
+    }
+
+    public function hasSecurityKeys(): bool
+    {
+        return $this->webAuthnCredentials()->whereNull('disabled_at')->exists();
+    }
+
+    /** When two-factor sign-in was first turned on (app confirmed or first key added). */
+    public function twoFactorEnabledSince(): ?Carbon
+    {
+        $firstKey = $this->webAuthnCredentials()->whereNull('disabled_at')->min('created_at');
+        $dates = array_filter([
+            $this->hasAuthenticatorApp() ? $this->two_factor_confirmed_at : null,
+            $firstKey ? Carbon::parse($firstKey) : null,
+        ]);
+
+        return $dates ? min($dates) : null;
+    }
+
+    /** Whether the configured policy (ivs.two_factor.required) makes 2FA mandatory for this user. */
+    public function mustUseTwoFactor(): bool
+    {
+        return match (config('ivs.two_factor.required')) {
+            'all' => true,
+            'admins' => (bool) $this->is_admin,
+            default => false,
+        };
+    }
+
+    /** Admins without 2FA see a set-up prompt, unless they chose "Not now" recently. */
+    public function shouldSeeTwoFactorPrompt(): bool
+    {
+        if (! $this->is_admin || $this->hasTwoFactorEnabled()) {
+            return false;
+        }
+
+        $dismissed = $this->two_factor_prompt_dismissed_at;
+
+        return $dismissed === null
+            || $dismissed->lt(now()->subDays((int) config('ivs.two_factor.prompt_snooze_days', 30)));
+    }
+
+    public function unusedRecoveryCodeCount(): int
+    {
+        return $this->recoveryCodes()->whereNull('used_at')->count();
     }
 
     public function getActivitylogOptions(): LogOptions

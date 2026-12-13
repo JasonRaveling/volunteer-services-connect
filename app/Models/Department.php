@@ -21,6 +21,7 @@ class Department extends Model
         'share_token',
         'share_passphrase_hash',
         'share_token_created_at',
+        'share_expires_on',
         'version',
     ];
 
@@ -34,7 +35,33 @@ class Department extends Model
     {
         return [
             'share_token_created_at' => 'datetime',
+            'share_expires_on' => 'date',
         ];
+    }
+
+    /**
+     * Today's date (Y-m-d) in the Settings timezone: share-link expiry dates are
+     * calendar days as the desk sees them, not UTC days.
+     */
+    public static function shareToday(): string
+    {
+        return now(static::shareTimezone())->toDateString();
+    }
+
+    /** The Settings timezone that share-link expiry dates are counted in. */
+    public static function shareTimezone(): string
+    {
+        return Setting::get('timezone', config('ivs.default_settings.timezone'));
+    }
+
+    /**
+     * Whether the share link is past its expiry date. A link still works on its
+     * expiry day and stops at midnight (Settings timezone) after it.
+     */
+    public function shareLinkExpired(): bool
+    {
+        return $this->share_expires_on !== null
+            && $this->share_expires_on->toDateString() < static::shareToday();
     }
 
     /**

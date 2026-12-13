@@ -7,13 +7,16 @@
         <a href="{{ route('users.create') }}" class="btn btn-primary">Add user</a>
     </div>
 
-    <div class="table-responsive">
+    @include('partials.two-factor-prompt')
+
+    <div class="table-responsive position-relative">
         <table class="table table-striped align-middle">
             <thead>
                 <tr>
                     <th>Name</th>
                     <th>Email</th>
                     <th>Role</th>
+                    <th>Two-factor</th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
@@ -32,6 +35,16 @@
                                 <span class="badge text-bg-primary">Admin</span>
                             @else
                                 <span class="text-body-secondary">—</span>
+                            @endif
+                        </td>
+                        <td>
+                            @if ($user->hasTwoFactorEnabled())
+                                <span class="badge text-bg-success">On</span>
+                            @else
+                                <span class="text-body-secondary">Off</span>
+                                @if ($user->is_admin)
+                                    <span class="visually-hidden"> (recommended for admins)</span>
+                                @endif
                             @endif
                         </td>
                         <td class="text-end text-nowrap">

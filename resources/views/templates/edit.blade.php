@@ -40,7 +40,8 @@
 
                     <div>
                         <label class="form-label">Body</label>
-                        <div data-editor-body>{!! old($type.'_body', $template->body_html) !!}</div>
+                        {{-- old() holds the raw submitted input after a failed save, so sanitise it here too. --}}
+                        <div data-editor-body>{!! \App\Support\TemplateSanitizer::clean(old($type.'_body', $template->body_html)) !!}</div>
                         <input type="hidden" name="{{ $type }}_body" data-editor-body-input>
                     </div>
                 </div>
