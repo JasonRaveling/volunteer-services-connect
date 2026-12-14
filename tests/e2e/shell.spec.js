@@ -193,3 +193,31 @@ test('one 2px focus outline, no focus shadows, inline icons', async ({ page }) =
 
     expect(await page.locator('svg.icon').first().evaluate((el) => getComputedStyle(el).display)).toBe('inline-block');
 });
+
+// T-066: logo C2 in the header.
+test('header logo: named by the tool name, focus ring, fits at 320px, mark only when very narrow', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const brand = page.getByRole('link', { name: 'VS Connect', exact: true });
+    expect(new URL(await brand.getAttribute('href'), page.url()).pathname).toBe('/');
+    expect(await brand.locator('svg').evaluateAll((svgs) => svgs.every((s) => s.closest('[aria-hidden="true"]')))).toBe(true);
+    const box = await brand.boundingBox();
+    expect(Math.round(box.width)).toBe(185);
+    expect(box.height).toBe(36);
+
+    await page.keyboard.press('Tab'); // skip link
+    await page.keyboard.press('Tab');
+    await expect(brand).toBeFocused();
+    expect(await brand.evaluate((a) => getComputedStyle(a).outlineWidth)).toBe('2px');
+
+    for (const width of [320, 280]) {
+        await page.setViewportSize({ width, height: 640 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px`).toBe(true);
+        const toggle = await page.getByRole('button', { name: 'Toggle navigation' }).boundingBox();
+        const b = await brand.boundingBox();
+        expect(b.x + b.width, `${width}px`).toBeLessThan(toggle.x);
+        await expect(brand).toHaveAccessibleName('VS Connect');
+    }
+    // At 280px (e.g. 400% zoom on a narrow window) the text is visually hidden and the dots go.
+    expect(Math.round((await brand.boundingBox()).width)).toBe(36);
+});
+

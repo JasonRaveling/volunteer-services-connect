@@ -11,6 +11,7 @@
 @import "@fontsource/nunito/500.css";
 @import "@fontsource/nunito/600.css";
 @import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css"; /* the header logo wordmark (T-066) */
 
 /* Class names built in PHP (Blade components, view classes) are scanned too. */
 @source "../../app/View";

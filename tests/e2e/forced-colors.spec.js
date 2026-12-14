@@ -66,6 +66,20 @@ for (const theme of ['light', 'dark']) {
             expect(currentPage.color).not.toBe(next.color);
         });
 
+        test('header logo: mark and dots follow the link colour (T-066)', async ({ page }) => {
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await page.goto('/');
+            const brand = page.locator('header nav a').first();
+            const colours = await brand.evaluate((a) => ({
+                text: getComputedStyle(a.querySelector('span')).color,
+                fills: [...a.querySelectorAll('svg > g, svg > circle')].map((el) => getComputedStyle(el).fill),
+                canvas: getComputedStyle(document.body).backgroundColor,
+            }));
+            expect(colours.fills.length).toBe(6); // person, badge, four dots
+            for (const fill of colours.fills) expect(fill).toBe(colours.text);
+            expect(colours.text).not.toBe(colours.canvas);
+        });
+
         test('theme icon button keeps a visible boundary (T-051)', async ({ page }) => {
             await page.setViewportSize({ width: 1280, height: 900 });
             await page.goto('/');

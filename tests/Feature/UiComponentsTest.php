@@ -295,7 +295,7 @@ class UiComponentsTest extends TestCase
         $this->assertStringContainsString("The emails aren't sent from here", $about);
 
         // This app's licence, then the Font Awesome credit (CC BY 4.0) as the last line.
-        $licence = strpos($about, '© 2025 Jason Raveling. Released under the ');
+        $licence = strpos($about, '© 2025 Jason Raveling. ');
         $this->assertNotFalse($licence);
         $this->assertMatchesRegularExpression('/Icons by <a href="https:\/\/fontawesome\.com" class="[^"]*underline[^"]*">Font Awesome Free<\/a>, licensed under <a href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/" class="[^"]*underline[^"]*">CC BY 4\.0<\/a>\.<\/p>/', $about);
         $this->assertStringNotContainsString('<p', substr($about, strpos($about, 'Icons by')), 'The Font Awesome credit is the last line.');
@@ -321,12 +321,13 @@ class UiComponentsTest extends TestCase
         $about = $this->aboutDialog();
 
         $this->assertMatchesRegularExpression(
-            '/<p>© 2025 Jason Raveling\. Released under the <a href="https:\/\/github\.com\/JasonRaveling\/volunteer-services-connect\/blob\/main\/LICENSE" class="[^"]*underline[^"]*">MIT License<\/a>\. <a href="https:\/\/github\.com\/JasonRaveling\/volunteer-services-connect" class="[^"]*underline[^"]*">Source code on GitHub<\/a>\.<\/p>/',
+            // T-068 wording; no space before the comma or the full stop.
+            '/<p>© 2025 Jason Raveling\. <a href="https:\/\/github\.com\/JasonRaveling\/volunteer-services-connect" class="[^"]*underline[^"]*">Source code<\/a> on GitHub, released under the <a href="https:\/\/github\.com\/JasonRaveling\/volunteer-services-connect\/blob\/main\/LICENSE" class="[^"]*underline[^"]*">MIT License<\/a>\.<\/p>/',
             $about,
         );
         // Order: description, licence line, Font Awesome credit last.
         $this->assertLessThan(strpos($about, 'MIT License'), strpos($about, "The emails aren't sent from here"));
-        $this->assertLessThan(strpos($about, 'Icons by'), strpos($about, 'Source code on GitHub'));
+        $this->assertLessThan(strpos($about, 'Icons by'), strpos($about, 'Source code</a>'));
     }
 
     public function test_about_dialog_uses_a_forks_repository_and_hides_the_links_when_it_is_empty(): void
@@ -339,9 +340,67 @@ class UiComponentsTest extends TestCase
         config(['ivs.repository_url' => '']);
         $about = $this->aboutDialog();
         $this->assertStringContainsString('<p>© 2025 Jason Raveling. Released under the MIT License.</p>', $about);
-        $this->assertStringNotContainsString('Source code on GitHub', $about);
+        $this->assertStringNotContainsString('Source code', $about);
+        $this->assertStringNotContainsString('on GitHub', $about);
         $this->assertStringNotContainsString('/blob/main/LICENSE', $about);
         $this->assertStringContainsString('Font Awesome Free</a>', $about); // the credit always stays
+    }
+
+    public function test_logo_is_text_with_decorative_svgs_and_no_inline_styles(): void
+    {
+        // T-066: logo C2. The tool name is real text (the link's name); mark and dots are aria-hidden.
+        $html = $this->squish($this->render('<x-logo name="VS Connect" href="/" />'));
+
+        $this->assertMatchesRegularExpression('#^<a href="/" class="inline-grid [^"]*">#', $html);
+        $this->assertMatchesRegularExpression('#<span class="[^"]*font-extrabold[^"]*">VS Connect</span>#', $html);
+        $this->assertSame(5, substr_count($html, '<svg '));
+        $this->assertSame(1, substr_count($html, '<svg class="row-span-2 block size-[1.8em] shrink-0" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'));
+        $this->assertSame(4, substr_count($html, 'viewBox="0 0 2 2"'));
+        $this->assertStringContainsString('aria-hidden="true"> <svg class="block size-[0.2em]', $html); // dots' wrapper
+        // Accessible name = text only: no title/aria-label/role=img in the logo.
+        foreach (['<title', 'aria-label', 'role="img"', ' style='] as $needle) {
+            $this->assertStringNotContainsString($needle, $html);
+        }
+        // Cut-outs are masks with ids that the shapes use.
+        preg_match_all('#<mask id="(logo(?:-\d+)?-(?:badge|check))"#', $html, $m);
+        $this->assertCount(2, $m[1]);
+        foreach ($m[1] as $id) {
+            $this->assertStringContainsString('mask="url(#'.$id.')"', $html);
+        }
+        // Forced colours: every shape follows the text colour (link or plain span).
+        $this->assertSame(6, substr_count($html, 'forced-colors:fill-current'));
+        $this->assertStringNotContainsString('LinkText', $html);
+
+        // Without href it's a plain span (the set-up-only header).
+        $this->assertMatchesRegularExpression('#^<span class="inline-grid#', $this->squish($this->render('<x-logo name="VS Connect" />')));
+    }
+
+    public function test_logo_mask_ids_are_stable_across_requests_and_unique_within_one(): void
+    {
+        // T-066 review: no random ids, so the page HTML is the same on every request.
+        $user = User::factory()->create();
+        $first = $this->actingAs($user)->get(route('dashboard'))->getContent();
+        $second = $this->actingAs($user)->get(route('dashboard'))->getContent();
+        foreach ([$first, $second] as $html) {
+            $this->assertStringContainsString('<mask id="logo-badge"', $html);
+            $this->assertStringContainsString('<mask id="logo-check"', $html);
+        }
+
+        // Two logos in one render get different ids.
+        request()->attributes->remove('logoCount');
+        $two = $this->render('<x-logo name="A" /><x-logo name="B" />');
+        $this->assertStringContainsString('<mask id="logo-badge"', $two);
+        $this->assertStringContainsString('<mask id="logo-2-badge"', $two);
+        $this->assertStringContainsString('mask="url(#logo-2-check)"', $two);
+    }
+
+    public function test_header_brand_link_is_the_logo_named_by_the_tool_name(): void
+    {
+        $html = $this->squish($this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent());
+        $header = substr($html, strpos($html, '<header'), strpos($html, '</header>') - strpos($html, '<header'));
+
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(url('/'), '#').'" class="inline-grid[^"]*">\s*<svg[^>]*aria-hidden="true"#', $header);
+        $this->assertStringContainsString('>'.config('ivs.tool_name').'</span>', $header);
     }
 
     public function test_theme_menu_is_an_icon_button_left_of_about(): void

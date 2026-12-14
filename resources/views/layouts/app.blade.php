@@ -7,6 +7,10 @@
 
     {{-- A distinct title per page (A-07). A view may set the page part with @section('title', '…'). --}}
     <title>{{ \App\Support\PageTitle::for(request()->route()?->getName(), $toolName ?? '', html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES)) }}</title>
+    {{-- Favicons (T-067): logo C's mark; rebuild with `node scripts/build-favicons.mjs`. --}}
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     {{-- Set the colour theme before paint to avoid a flash of the wrong theme.
          Inline scripts need the CSP nonce (App\Http\Middleware\SecurityHeaders). --}}
@@ -63,10 +67,11 @@
         <header class="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
             <nav aria-label="Main" class="mx-auto max-w-7xl px-4 sm:px-6 lg:flex lg:h-16 lg:gap-x-8 lg:px-8">
                 <div class="flex h-16 items-center justify-between gap-4 lg:h-auto">
+                    {{-- Logo C2 (T-066); the link's name is the tool name, as text. --}}
                     @if ($setupOnly)
-                        <span class="text-base font-semibold text-gray-900 dark:text-white">{{ $toolName }}</span>
+                        <x-logo :name="$toolName" />
                     @else
-                        <a class="text-base font-semibold text-gray-900 no-underline dark:text-white" href="{{ url('/') }}">{{ $toolName }}</a>
+                        <x-logo :name="$toolName" :href="url('/')" />
                     @endif
 
                     <button type="button" class="group inline-flex items-center justify-center rounded-md border-0 bg-transparent p-2 text-gray-600 cursor-pointer hover:bg-gray-100 hover:text-gray-900 lg:hidden dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
@@ -175,7 +180,7 @@
             {{-- T-056: the links follow config('ivs.repository_url'); empty hides them. --}}
             @php($repo = config('ivs.repository_url'))
             @if ($repo)
-                <p>© 2025 Jason Raveling. Released under the <x-link :href="$repo.'/blob/main/LICENSE'">MIT License</x-link>. <x-link :href="$repo">Source code on GitHub</x-link>.</p>
+                <p>© 2025 Jason Raveling. <x-link :href="$repo">Source code</x-link> on GitHub, released under the <x-link :href="$repo.'/blob/main/LICENSE'">MIT License</x-link>.</p>
             @else
                 <p>© 2025 Jason Raveling. Released under the MIT License.</p>
             @endif

@@ -6,6 +6,10 @@
     <meta name="robots" content="noindex, nofollow">
     {{-- A distinct title per page (A-07). A view may set the page part with @section('title', '…'). --}}
     <title>{{ \App\Support\PageTitle::for(request()->route()?->getName(), $toolName ?? '', html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES)) }}</title>
+    {{-- Favicons (T-067): logo C's mark; rebuild with `node scripts/build-favicons.mjs`. --}}
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     {{-- Light only (T-048): share pages are a light island, so there's no theme script. --}}
     @vite(['resources/css/app.css'])
