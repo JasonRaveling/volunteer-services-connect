@@ -1,5 +1,9 @@
-import * as bootstrap from 'bootstrap';
-window.bootstrap = bootstrap;
+// Framework-free UI behaviours (T-040): state lives in aria-*, data-* and `hidden`.
+import './dialog';
+import './disclosure';
+import './tabs';
+import './dismiss';
+import './autofocus';
 
 import './theme';
 import './confirm-submit';

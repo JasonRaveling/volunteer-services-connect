@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Congregation;
 use App\Models\Department;
-use App\Models\Setting;
 use App\Models\User;
 use App\Models\Volunteer;
 use App\Support\PageTitle;
@@ -24,7 +23,6 @@ class PageStructureTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Setting::set('tool_name', 'VS Connect');
         $this->admin = User::factory()->create(['is_admin' => true]);
     }
 
@@ -42,8 +40,8 @@ class PageStructureTest extends TestCase
             $this->assertStringContainsString('<nav', $html);
             // The skip link is the first focusable element in <body>.
             $body = substr($html, strpos($html, '<body'));
-            $this->assertMatchesRegularExpression('/^<body>\s*(\{\{--.*?--\}\}\s*)?<a class="visually-hidden-focusable[^"]*" href="#main">Skip to main content<\/a>/s', $body);
-            $this->assertStringContainsString('tabindex="-1"', substr($html, strpos($html, '<main id="main"'), 80));
+            $this->assertMatchesRegularExpression('/^<body[^>]*>\s*(\{\{--.*?--\}\}\s*)?<a class="[^"]*(?<![\w:-])sr-only\b[^"]*\bfocus:not-sr-only\b[^"]*" href="#main">Skip to main content<\/a>/s', $body);
+            $this->assertMatchesRegularExpression('/<main id="main"[^>]*\stabindex="-1"/', $html);
         }
 
         return $html;
@@ -104,7 +102,7 @@ class PageStructureTest extends TestCase
     public function test_share_pages_have_landmarks_titles_and_group_headings(): void
     {
         $department = Department::factory()->create(['name' => "O'Hare Parking", 'share_token' => str_repeat('a', 48), 'share_token_created_at' => now()]);
-        $department->volunteers()->attach(Volunteer::factory()->create(['status' => 'approved']));
+        $department->volunteers()->attach(Volunteer::factory()->for(Congregation::factory())->create(['status' => 'approved']));
 
         $html = $this->assertStructure(
             $this->get(route('share.show', $department->share_token)),
@@ -112,7 +110,8 @@ class PageStructureTest extends TestCase
             appLayout: false
         );
         // Status groups are real headings on the share page (A-17).
-        $this->assertMatchesRegularExpression('/<h2 style="[^"]*">[^<]*Approved<\/h2>/', $html);
+        // The status symbol is decorative there, so it isn't read before the name (T-045).
+        $this->assertMatchesRegularExpression('/<h2 style="[^"]*"><span aria-hidden="true">[^<]+<\/span> Approved<\/h2>/', $html);
 
         $department->update(['share_passphrase_hash' => Hash::make('open sesame')]);
         $this->assertStructure($this->get(route('share.show', $department->share_token)), 'Enter passphrase – VS Connect', appLayout: false);

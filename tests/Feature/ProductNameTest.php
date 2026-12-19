@@ -2,70 +2,93 @@
 
 namespace Tests\Feature;
 
+use App\Models\Department;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\SignInSecurityChanged;
 use App\Providers\AppServiceProvider;
+use App\Support\TwoFactor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** D-002 / A-29: "VS Connect" everywhere, from one source (the Settings tool name). */
+/**
+ * D-002 / A-29 / T-062: the app is always "VS Connect", from one hard-coded source
+ * (config ivs.tool_name). It used to be a setting; a leftover tool_name row is ignored
+ * and removed by a migration.
+ */
 class ProductNameTest extends TestCase
 {
     use RefreshDatabase;
-
-    private function runRenameMigration(string $direction = 'up'): void
-    {
-        $migration = require database_path('migrations/2026_12_12_230000_rename_default_tool_name_to_vs_connect.php');
-        $migration->{$direction}();
-    }
 
     private function rebootAppServiceProvider(): void
     {
         (new AppServiceProvider($this->app))->boot();
     }
 
-    public function test_migration_renames_the_old_default_and_rolls_back(): void
-    {
-        Setting::set('tool_name', 'IVS Email Generator');
-
-        $this->runRenameMigration();
-        $this->assertSame('VS Connect', Setting::get('tool_name'));
-
-        $this->runRenameMigration('down');
-        $this->assertSame('IVS Email Generator', Setting::get('tool_name'));
-    }
-
-    public function test_migration_keeps_a_custom_tool_name(): void
+    /** A row from before T-062, as an old install would have it. */
+    private function leftoverToolNameRow(): void
     {
         Setting::set('tool_name', 'Hall Desk');
-
-        $this->runRenameMigration();
-
-        $this->assertSame('Hall Desk', Setting::get('tool_name'));
     }
 
-    public function test_layout_shows_the_tool_name_in_title_navbar_footer_and_about(): void
+    public function test_the_name_is_a_plain_config_constant_not_a_setting(): void
     {
-        Setting::set('tool_name', 'VS Connect');
+        $this->assertSame('VS Connect', config('ivs.tool_name'));
+        $this->assertArrayNotHasKey('tool_name', config('ivs.default_settings'));
+        $this->assertFalse(method_exists(Setting::class, 'toolName'));
+    }
+
+    public function test_migration_removes_a_stored_tool_name(): void
+    {
+        $this->leftoverToolNameRow();
+        Setting::set('timezone', 'Europe/Berlin');
+
+        $migration = require database_path('migrations/2026_12_13_120000_remove_tool_name_setting.php');
+        $migration->up();
+
+        $this->assertNull(Setting::find('tool_name'));
+        $this->assertSame('Europe/Berlin', Setting::get('timezone'));
+
+        $migration->down(); // a no-op, and must not fail
+        $this->assertNull(Setting::find('tool_name'));
+    }
+
+    public function test_title_navbar_footer_and_about_show_vs_connect_despite_an_old_row(): void
+    {
+        $this->leftoverToolNameRow();
 
         $html = $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->getContent();
 
         $this->assertStringContainsString('<title>Emails – VS Connect</title>', $html);
-        // Navbar brand, footer and About modal.
+        // Navbar brand, footer and About dialog (heading and text).
         $this->assertGreaterThanOrEqual(4, substr_count($html, 'VS Connect'));
+        $this->assertMatchesRegularExpression('/<dialog[^>]*id="modal-about".*VS Connect helps/s', $html);
+        $this->assertStringNotContainsString('Hall Desk', $html);
         $this->assertStringNotContainsString('IVS Email Generator', $html);
         $this->assertStringNotContainsString('Laravel', $html);
     }
 
-    public function test_app_and_mail_from_name_follow_the_tool_name(): void
+    public function test_the_public_share_page_shows_vs_connect_despite_an_old_row(): void
+    {
+        $this->leftoverToolNameRow();
+        $department = Department::factory()->create(['share_token' => str_repeat('a', 48), 'share_token_created_at' => now()]);
+
+        $html = $this->get(route('share.show', $department->share_token))->assertOk()->getContent();
+
+        $this->assertStringContainsString('VS Connect</title>', $html);
+        $this->assertStringContainsString('VS Connect</p>', $html);
+        $this->assertStringNotContainsString('Hall Desk', $html);
+    }
+
+    public function test_app_and_mail_from_name_are_vs_connect_despite_an_old_row(): void
     {
         config(['app.name' => 'Laravel', 'mail.from.name' => 'Laravel']);
-        Setting::set('tool_name', 'Hall Desk');
+        $this->leftoverToolNameRow();
 
         $this->rebootAppServiceProvider();
 
-        $this->assertSame('Hall Desk', config('app.name'));
-        $this->assertSame('Hall Desk', config('mail.from.name'));
+        $this->assertSame('VS Connect', config('app.name'));
+        $this->assertSame('VS Connect', config('mail.from.name'));
     }
 
     public function test_an_explicit_mail_from_name_is_kept(): void
@@ -75,10 +98,19 @@ class ProductNameTest extends TestCase
         $this->rebootAppServiceProvider();
 
         $this->assertSame('Volunteer Desk', config('mail.from.name'));
+        $this->assertSame('VS Connect', config('app.name'));
     }
 
-    public function test_falls_back_to_the_config_default_without_a_settings_row(): void
+    public function test_security_emails_and_the_authenticator_issuer_say_vs_connect(): void
     {
-        $this->assertSame('VS Connect', Setting::toolName());
+        $this->leftoverToolNameRow();
+        $mail = (new SignInSecurityChanged('enabled'))->toMail(User::factory()->create());
+        $text = view($mail->view['text'], $mail->viewData)->render();
+
+        $this->assertStringContainsString('for your VS Connect account on', $text);
+        $this->assertStringContainsString('— VS Connect', $text);
+        $this->assertStringNotContainsString('Hall Desk', $text);
+
+        $this->assertSame('VS Connect', app(TwoFactor::class)->issuer());
     }
 }

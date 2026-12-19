@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <h1 class="h3 mb-3">Turn off two-factor sign-in</h1>
+<div class="mx-auto max-w-xl px-4 sm:px-6">
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Turn off two-factor sign-in</h1>
 
-    <div class="card">
-        <div class="card-body">
+    <x-card class="mt-6">
+        <div class="space-y-4">
             <p>
                 Your account will be protected only by your password. Your authenticator app,
                 security keys and recovery codes will be removed from {{ app(\App\Support\TwoFactor::class)->issuer() }}.
@@ -14,7 +14,7 @@
                 <p>As an administrator, we recommend keeping it on.</p>
             @endif
 
-            <form method="POST" action="{{ route('profile.two-factor.destroy') }}">
+            <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="space-y-4">
                 @csrf
                 @method('DELETE')
                 @php $appOn = $user->hasAuthenticatorApp(); @endphp
@@ -26,21 +26,21 @@
                     'inputmode' => 'text',
                     'autofocus' => true,
                 ])
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-danger">Turn off</button>
-                    <a href="{{ route('profile.edit') }}" class="btn btn-link">Cancel</a>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <x-button type="submit" variant="danger">Turn off</x-button>
+                    <x-link :href="route('profile.edit')" class="text-sm">Cancel</x-link>
                 </div>
             </form>
 
             @if ($user->hasSecurityKeys())
-                <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="mt-3">
+                <form method="POST" action="{{ route('profile.two-factor.destroy') }}" class="border-t border-gray-200 pt-4 dark:border-gray-800">
                     @csrf
                     @method('DELETE')
                     @include('partials.security-key-button', [
                         'mode' => 'assert',
                         'optionsUrl' => route('profile.two-factor.keys.assertion-options'),
                         'label' => 'Use a security key instead',
-                        'class' => 'btn-outline-secondary',
+                        'variant' => 'secondary',
                         'statusId' => 'key-status',
                         'messages' => [
                             'cancelled' => 'The request was cancelled or took too long. Try again, or enter a code instead.',
@@ -50,6 +50,6 @@
                 </form>
             @endif
         </div>
-    </div>
+    </x-card>
 </div>
 @endsection

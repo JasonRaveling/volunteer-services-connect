@@ -2,15 +2,17 @@
 
 namespace App\View\Components;
 
+use App\Console\Commands\SyncIcons;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 use InvalidArgumentException;
 
 /**
- * <x-icon name="delete" />: an inline SVG icon (T-031). The name is semantic and is mapped
- * to a Heroicons file in config/icons.php; the SVG is read from resources/icons/heroicons/
- * (copied by `php artisan icons:sync`). No icon font and no CDN, so it works under the
- * CSP and with any CSS framework. Colour is currentColor (both themes, forced colours).
+ * <x-icon name="delete" />: an inline SVG icon (T-031, T-053). The name is semantic and is
+ * mapped to a Font Awesome Free file in config/icons.php; the SVG is read from
+ * resources/icons/fontawesome/ (copied by `php artisan icons:sync`). No icon font, no FA
+ * CSS/JS and no CDN, so it works under the CSP. Every icon has the same square viewBox,
+ * so size-* classes give a consistent, centred box (like FA's fixed width). Colour is currentColor (both themes, forced colours).
  * Decorative by default (aria-hidden); pass label="…" only for a standalone icon that
  * carries meaning on its own.
  */
@@ -42,9 +44,9 @@ class Icon extends Component
 
         $file = config("icons.map.{$name}");
 
-        // Mapped files are "<16|20|24>/solid/<slug>", so a name can never point outside the icon folder.
-        $path = is_string($file) && preg_match('#^(16|20|24)/solid/[a-z0-9-]+$#', $file)
-            ? resource_path("icons/heroicons/{$file}.svg")
+        // Mapped files are "<solid|regular>/<slug>", so a name can never point outside the icon folder.
+        $path = is_string($file) && preg_match(SyncIcons::FILE_PATTERN, $file)
+            ? resource_path("icons/fontawesome/{$file}.svg")
             : null;
 
         $svg = $path !== null && is_file($path) ? (string) file_get_contents($path) : '';
@@ -54,11 +56,15 @@ class Icon extends Component
                 throw new InvalidArgumentException("Unknown icon [{$name}]. Map it in config/icons.php and run icons:sync.");
             }
 
-            return self::$cache[$name] = ['viewBox' => '0 0 20 20', 'inner' => '']; // never break a page over an icon
+            return self::$cache[$name] = ['viewBox' => '0 0 640 640', 'inner' => '']; // never break a page over an icon
         }
 
-        $viewBox = preg_match('/viewBox="([0-9. ]+)"/', $m[1], $v) ? $v[1] : '0 0 24 24';
+        $viewBox = preg_match('/viewBox="([0-9. ]+)"/', $m[1], $v) ? $v[1] : '0 0 640 640';
+        // The licence comment stays in the vendored file (CC BY 4.0) but isn't sent to every
+        // page; THIRD-PARTY-NOTICES.md credits Font Awesome. The path's own fill="currentColor"
+        // matches the <svg>'s, so colour still follows the text (themes, forced colours).
+        $inner = trim((string) preg_replace('/<!--.*?-->/s', '', $m[2]));
 
-        return self::$cache[$name] = ['viewBox' => $viewBox, 'inner' => trim($m[2])];
+        return self::$cache[$name] = ['viewBox' => $viewBox, 'inner' => $inner];
     }
 }

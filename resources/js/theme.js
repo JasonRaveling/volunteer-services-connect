@@ -1,4 +1,5 @@
-// Light / Dark / Auto theme switcher built on Bootstrap's colour modes.
+// Light / Dark / Auto theme switcher. Sets data-theme on <html> (Tailwind's dark:
+// variant, see resources/css/app.css).
 (() => {
     'use strict';
 
@@ -9,14 +10,35 @@
 
     const apply = (theme) => {
         const resolved = theme === 'auto' ? (systemDark() ? 'dark' : 'light') : theme;
-        document.documentElement.setAttribute('data-bs-theme', resolved);
+        document.documentElement.setAttribute('data-theme', resolved);
     };
 
+    // A user's switch is instant: transitions are off for one frame (see app.css).
+    const applyWithoutTransitions = (theme) => {
+        const root = document.documentElement;
+        root.setAttribute('data-theme-switching', '');
+        apply(theme);
+        void getComputedStyle(root).color; // flush styles before transitions come back
+        requestAnimationFrame(() => root.removeAttribute('data-theme-switching'));
+    };
+
+    const NAMES = { light: 'Light', dark: 'Dark', auto: 'Auto' };
+
+    // Theme buttons (the navbar's Theme menu): <button data-theme-value="light|dark|auto">.
+    const BUTTONS = '[data-theme-value]';
+    const valueOf = (el) => el.getAttribute('data-theme-value');
+
     const markActive = (theme) => {
-        document.querySelectorAll('[data-bs-theme-value]').forEach((el) => {
-            const active = el.getAttribute('data-bs-theme-value') === theme;
-            el.classList.toggle('active', active);
+        document.querySelectorAll(BUTTONS).forEach((el) => {
+            const active = valueOf(el) === theme;
             el.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        // The icon-only menu button's name is the choice: "Theme: Auto" (T-033 Part 3 #13,
+        // T-051); its icon follows <html data-theme-choice> (app.blade.php).
+        const choice = NAMES[theme] ? theme : 'auto';
+        document.documentElement.setAttribute('data-theme-choice', choice);
+        document.querySelectorAll('[data-theme-current]').forEach((el) => {
+            el.textContent = `Theme: ${NAMES[choice]}`;
         });
     };
 
@@ -30,11 +52,11 @@
 
     const init = () => {
         markActive(preferred());
-        document.querySelectorAll('[data-bs-theme-value]').forEach((btn) => {
+        document.querySelectorAll(BUTTONS).forEach((btn) => {
             btn.addEventListener('click', () => {
-                const theme = btn.getAttribute('data-bs-theme-value');
+                const theme = valueOf(btn);
                 store(theme);
-                apply(theme);
+                applyWithoutTransitions(theme);
                 markActive(theme);
             });
         });

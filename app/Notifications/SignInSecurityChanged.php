@@ -40,7 +40,7 @@ class SignInSecurityChanged extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         [$subject, $what] = self::EVENTS[$this->event];
-        $tool = Setting::toolName();
+        $tool = (string) config('ivs.tool_name');
         $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
         $when = now()->timezone($timezone)->format('j M Y, g:i a T');
         $account = $this->event === 'recovery_code_used' ? "your {$tool} account" : "for your {$tool} account";

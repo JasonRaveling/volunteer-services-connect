@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Distinct <title> per page (A-07): "Page – Section – {tool name}".
+ * Distinct <title> per page (A-07): "Page – Section – VS Connect" (config ivs.tool_name).
  *
  * Titles are keyed by route name so every page gets one without each view having
  * to set it. A view can still override the page part with @section('title', '…'),

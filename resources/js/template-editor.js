@@ -55,10 +55,15 @@ const FORMATS = ['bold', 'italic', 'underline', 'strike', 'link', 'list', 'inden
     const labelEditor = (quill, section) => {
         const label = section.querySelector('[data-editor-body-label]');
         const hint = section.querySelector('[data-editor-body-hint]');
+        const error = section.querySelector('[data-editor-body-error]');
         quill.root.setAttribute('role', 'textbox');
         quill.root.setAttribute('aria-multiline', 'true');
+        // An id, so the error summary's link ("#boe-body") lands in the editor.
+        if (section.dataset.template) quill.root.id = `${section.dataset.template}-body`;
         if (label?.id) quill.root.setAttribute('aria-labelledby', label.id);
-        if (hint?.id) quill.root.setAttribute('aria-describedby', hint.id);
+        const describedBy = [error?.id, hint?.id].filter(Boolean).join(' ');
+        if (describedBy) quill.root.setAttribute('aria-describedby', describedBy);
+        if (error) quill.root.setAttribute('aria-invalid', 'true');
         label?.addEventListener('click', () => quill.focus());
     };
 

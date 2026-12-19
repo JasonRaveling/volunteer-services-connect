@@ -25,11 +25,11 @@ class DemoDataSeeder extends Seeder
 {
     public const ALLOWED_ENVIRONMENTS = ['local', 'testing'];
 
-    public const ADMIN_PASSWORD = 'demo-admin-password';
+    public const ADMIN_PASSWORD = 'password';
 
     public const STAFF_EMAIL = 'staff@example.com';
 
-    public const STAFF_PASSWORD = 'demo-staff-password';
+    public const STAFF_PASSWORD = 'password';
 
     public const SHARE_PASSPHRASE = 'open sesame';
 

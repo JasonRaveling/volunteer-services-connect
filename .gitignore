@@ -31,3 +31,8 @@ Thumbs.db
 /database/*.sqlite-shm
 /database/*.sqlite-wal
 /database/*.sqlite-journal
+
+# Playwright (npm run test:e2e)
+/test-results
+/playwright-report
+/blob-report

@@ -11,10 +11,20 @@
 
         const nameField = (row) => row?.querySelector('input[name$="[name]"]');
 
+        // Keep "Overseer N" legends and "Remove overseer N" names in step with the rows.
+        const renumber = () => {
+            container.querySelectorAll('.overseer-row').forEach((row, i) => {
+                row.querySelectorAll('[data-overseer-number]').forEach((el) => {
+                    el.textContent = String(i + 1);
+                });
+            });
+        };
+
         addBtn?.addEventListener('click', () => {
             const index = parseInt(container.dataset.nextIndex || '0', 10);
             container.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', index));
             container.dataset.nextIndex = String(index + 1);
+            renumber();
             // A-26: put the user straight into the new row.
             nameField(container.lastElementChild)?.focus();
         });
@@ -29,6 +39,7 @@
                 // "Add overseer" when the first row was removed.
                 const previous = row.previousElementSibling;
                 row.remove();
+                renumber();
                 (nameField(previous) || addBtn)?.focus();
             } else {
                 // Keep at least one row visible; just clear it.

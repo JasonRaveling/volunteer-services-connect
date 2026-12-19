@@ -6,71 +6,61 @@
     if (empty($overseerRows)) {
         $overseerRows = [['name' => '', 'email' => '']]; // always show at least one row
     }
+    // Error-summary links go to the field itself ("overseers.0.email" → #overseers-0-email);
+    // "Add at least one overseer" goes to the first name field.
+    $firstOverseerKey = array_key_first($overseerRows);
+    $summaryFields = ['overseers' => 'overseers-'.$firstOverseerKey.'-name'];
+    foreach ($errors->keys() as $key) {
+        if (preg_match('/^overseers\.\d+\.(name|email)$/', $key)) {
+            $summaryFields[$key] = str_replace('.', '-', $key);
+        }
+    }
+    $overseersError = $errors->first('overseers');
 @endphp
 
-@if ($department)
-    @include('partials.edit-lock', ['lockable' => $department, 'lockRoutePrefix' => 'departments', 'readOnly' => $readOnly, 'lock' => $lock])
-@endif
+<div class="space-y-4">
+    @if ($department)
+        @include('partials.edit-lock', ['lockable' => $department, 'lockRoutePrefix' => 'departments', 'readOnly' => $readOnly, 'lock' => $lock])
+    @endif
 
-@if ($errors->any())
-    <div class="alert alert-danger">
-        <ul class="mb-0">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
-@endif
+    <x-error-summary :fields="$summaryFields" />
+</div>
 
-<fieldset class="border-0 p-0 m-0" @disabled($readOnly)>
-    <div class="mb-3">
-        <label for="name" class="form-label">Name</label>
-        <input type="text" id="name" name="name" class="form-control" value="{{ old('name', $department?->name) }}" required>
-    </div>
+<fieldset class="m-0 mt-6 min-w-0 border-0 p-0" @disabled($readOnly)>
+    <legend class="sr-only">Department details</legend>
+    <div class="space-y-6">
+        <x-input name="name" label="Name" :value="$department?->name" required />
 
-    <div class="mb-3">
-        <label class="form-label">Overseer(s) <span class="text-danger">*</span></label>
-        <div id="overseers" data-next-index="{{ count($overseerRows) }}">
-            @foreach ($overseerRows as $i => $row)
-                <div class="row g-2 mb-2 overseer-row">
-                    <div class="col-md-5">
-                        <input type="text" name="overseers[{{ $i }}][name]" class="form-control" placeholder="Name" value="{{ $row['name'] ?? '' }}">
-                    </div>
-                    <div class="col-md-5">
-                        <input type="email" name="overseers[{{ $i }}][email]" class="form-control" placeholder="Email (optional)" value="{{ $row['email'] ?? '' }}">
-                    </div>
-                    <div class="col-md-2">
-                        <button type="button" class="btn btn-outline-danger w-100" data-remove-overseer>Remove</button>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-add-overseer><x-icon name="add-inline" class="me-1" />Add overseer</button>
-        <div class="form-text">At least one overseer is required.</div>
+        <fieldset class="m-0 min-w-0 border-0 p-0"
+            aria-describedby="{{ $overseersError ? 'overseers-error ' : '' }}overseers-help">
+            <legend class="float-none mb-1 w-auto p-0 text-sm/6 font-medium text-gray-900 dark:text-gray-100">
+                Overseers <span class="font-normal text-gray-600 dark:text-gray-400">(at least one)</span>
+            </legend>
+            @if ($overseersError)
+                <p id="overseers-error" class="mt-0 mb-2 text-sm text-red-700 dark:text-red-400">{{ $overseersError }}</p>
+            @endif
+            <div id="overseers" class="space-y-3" data-next-index="{{ is_int(array_key_last($overseerRows)) ? array_key_last($overseerRows) + 1 : count($overseerRows) }}">
+                @foreach ($overseerRows as $i => $row)
+                    @include('departments._overseer-row', ['index' => $i, 'number' => $loop->iteration, 'row' => $row])
+                @endforeach
+            </div>
+            <div class="mt-3">
+                <x-button size="sm" data-add-overseer><x-icon name="add-inline" class="size-4" />Add overseer</x-button>
+            </div>
+            <p id="overseers-help" class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400">At least one overseer is required.</p>
+        </fieldset>
     </div>
 </fieldset>
 
-@unless ($readOnly)
-    <div class="mt-4 d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Save</button>
-        <a href="{{ route('departments.index') }}" class="btn btn-link">Cancel</a>
-    </div>
-@else
-    <div class="mt-4">
-        <a href="{{ route('departments.index') }}" class="btn btn-secondary">Back to list</a>
-    </div>
-@endunless
+<div class="mt-8 flex flex-wrap items-center gap-3">
+    @unless ($readOnly)
+        <x-button variant="primary" type="submit">Save</x-button>
+        <x-button variant="link" :href="route('departments.index')">Cancel</x-button>
+    @else
+        <x-button :href="route('departments.index')">Back to list</x-button>
+    @endunless
+</div>
 
 <template id="overseer-row-template">
-    <div class="row g-2 mb-2 overseer-row">
-        <div class="col-md-5">
-            <input type="text" name="overseers[__INDEX__][name]" class="form-control" placeholder="Name">
-        </div>
-        <div class="col-md-5">
-            <input type="email" name="overseers[__INDEX__][email]" class="form-control" placeholder="Email (optional)">
-        </div>
-        <div class="col-md-2">
-            <button type="button" class="btn btn-outline-danger w-100" data-remove-overseer>Remove</button>
-        </div>
-    </div>
+    @include('departments._overseer-row', ['index' => '__INDEX__', 'number' => '', 'row' => []])
 </template>

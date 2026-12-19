@@ -79,8 +79,9 @@ class AccountSecurityTest extends TestCase
 
         $this->actingAs($user)->get(route('profile.edit'))
             ->assertOk()
-            ->assertSee('id="current_password-hint"', false)
-            ->assertSee('aria-describedby="current_password-hint current_password-error"', false)
+            ->assertSee('id="current_password-help"', false)
+            // Error first, then the hint (T-033 Part 3 #3).
+            ->assertSee('aria-describedby="current_password-error current_password-help"', false)
             ->assertSee('id="current_password-error"', false)
             ->assertSee('Enter your current password to change your email or password.');
     }

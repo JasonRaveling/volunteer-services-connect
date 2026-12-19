@@ -97,8 +97,8 @@ class InputRobustnessTest extends TestCase
 
     public function test_settings_and_templates_reject_array_fields(): void
     {
-        $this->actingAs($this->admin)->put(route('settings.update'), ['tool_name' => ['x'], 'timezone' => ['y']])
-            ->assertRedirect()->assertSessionHasErrors(['tool_name', 'timezone']);
+        $this->actingAs($this->admin)->put(route('settings.update'), ['timezone' => ['y'], 'time_format' => ['x']])
+            ->assertRedirect()->assertSessionHasErrors(['timezone', 'time_format']);
 
         $this->actingAs($this->admin)->put(route('templates.update'), ['boe_subject' => ['x'], 'boe_body' => ['y']])
             ->assertRedirect()->assertSessionHasErrors(['boe_subject', 'boe_body']);

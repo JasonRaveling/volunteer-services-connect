@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -81,5 +82,25 @@ class ProfileTest extends TestCase
         ])->assertRedirect(route('profile.edit'));
 
         $this->assertSame('Same Email', $user->refresh()->name);
+    }
+
+    public function test_two_factor_method_buttons_are_primary_whether_two_factor_is_off_or_on(): void
+    {
+        // T-064: "Set up authenticator app" and "Add a security key" are both indigo (primary).
+        $off = User::factory()->create();
+        $keyOnly = User::factory()->create(); // two-factor on through a key, no app yet
+        $keyOnly->passkeys()->create(['name' => 'Desk key', 'credential_id' => Str::random(32), 'credential' => ['note' => 'placeholder']]);
+        $this->assertTrue($keyOnly->fresh()->hasTwoFactorEnabled());
+
+        foreach (['off' => $off, 'on, key only' => $keyOnly->fresh()] as $state => $user) {
+            $html = preg_replace('/\s+/', ' ', $this->actingAs($user)->get(route('profile.edit'))->assertOk()->getContent());
+            foreach ([route('profile.two-factor.setup') => 'Set up authenticator app', route('profile.two-factor.keys.create') => 'Add a security key'] as $href => $text) {
+                $this->assertMatchesRegularExpression(
+                    '#<a href="'.preg_quote($href, '#').'" class="[^"]*bg-indigo-600 text-white[^"]*">\s*'.$text.'\s*</a>#',
+                    $html,
+                    "{$text} ({$state})",
+                );
+            }
+        }
     }
 }

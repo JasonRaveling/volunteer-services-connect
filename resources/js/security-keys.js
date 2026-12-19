@@ -1,3 +1,4 @@
+import { focusVisibly } from './autofocus';
 // Security keys and passkeys (T-019): runs the WebAuthn ceremony for a
 // [data-webauthn="register|assert"] button, puts the result (JSON) in the form's
 // hidden "credential" field and submits the form, so the server does all checks
@@ -60,15 +61,26 @@
         if (region) region.textContent = text;
     };
 
+    // Still on the page, enabled and visible: somewhere focus can go back to.
+    const canFocus = (el) => el instanceof HTMLElement && el !== document.body && el.isConnected
+        && !el.disabled && !el.closest('[hidden], [inert]') && el.getClientRects().length > 0;
+
     const setBusy = (button, busy) => {
         button.disabled = busy;
-        button.querySelector('[data-webauthn-spinner]')?.classList.toggle('d-none', !busy);
+        // The `hidden` attribute, not a framework class, so any CSS works.
+        const spinner = button.querySelector('[data-webauthn-spinner]');
+        if (spinner) spinner.hidden = !busy;
     };
 
     const run = async (button) => {
         const form = button.closest('form');
         const field = form?.querySelector('[data-webauthn-credential]');
         if (!form || !field) return;
+
+        // Where the user was (the name field after Enter, the button after a click), so a
+        // cancel or error returns focus there (T-061 review). Disabling the button below
+        // would otherwise drop focus to <body>.
+        const returnTo = document.activeElement;
 
         setBusy(button, true);
         setStatus(button, button.dataset.msgWaiting);
@@ -96,14 +108,32 @@
                     : button.dataset.msgError;
             setStatus(button, message);
             setBusy(button, false);
-            button.focus();
+            (canFocus(returnTo) ? returnTo : button).focus();
         }
+    };
+
+    // Enter in a text field (e.g. "Name for this key") submits a form even without a submit
+    // button (implicit submission), which would post an empty credential (T-061). Where the
+    // key button is the form's only action, Enter starts the key step instead. Forms with
+    // their own submit button keep it; form.submit() after the ceremony fires no submit
+    // event, so the real post isn't caught here.
+    const interceptImplicitSubmit = (form, button) => {
+        const field = form?.querySelector('[data-webauthn-credential]');
+        if (!form || !field || form.querySelector('button[type="submit"], input[type="submit"]')) return;
+
+        form.addEventListener('submit', (event) => {
+            if (field.value !== '' || event.submitter) return;
+            event.preventDefault();
+            if (!button.disabled) run(button); // a ceremony already running: nothing more
+        });
     };
 
     const init = () => {
         // Choices that lead to a key ceremony (the set-up chooser): only where keys can work.
         if (window.isSecureContext && window.PublicKeyCredential && navigator.credentials) {
             document.querySelectorAll('[data-webauthn-option]').forEach((el) => { el.hidden = false; });
+            // …and the line explaining why they're missing goes (T-042).
+            document.querySelectorAll('[data-webauthn-unavailable]').forEach((el) => { el.hidden = true; });
         }
 
         document.querySelectorAll('[data-webauthn]').forEach((button) => {
@@ -120,12 +150,13 @@
                 return;
             }
             button.addEventListener('click', () => run(button));
+            interceptImplicitSubmit(form, button);
 
             // autofocus is ignored on an element that was hidden when the page loaded, so
             // focus it here. aria-describedby reads any server error from the status region.
             const container = button.closest('[data-js-only]');
             if (container) container.hidden = false;
-            if (button.hasAttribute('autofocus')) button.focus();
+            if (button.hasAttribute('autofocus')) focusVisibly(button);
         });
     };
 

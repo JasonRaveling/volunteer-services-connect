@@ -62,15 +62,26 @@ class DepartmentRequest extends FormRequest
     }
 
     /**
-     * Drop entirely-blank overseer rows the repeater may submit, then re-index.
+     * Drop entirely-blank overseer rows the repeater may submit. The remaining rows keep
+     * their submitted keys, so error keys ("overseers.2.name") match the row ids in the
+     * redisplayed form (T-045); overseerRows() re-indexes for saving.
      */
     protected function prepareForValidation(): void
     {
         $overseers = collect($this->input('overseers', []))
             ->filter(fn ($row) => filled($row['name'] ?? null) || filled($row['email'] ?? null))
-            ->values()
             ->all();
 
         $this->merge(['overseers' => $overseers]);
+    }
+
+    /**
+     * The validated overseer rows as a list, ready for createMany().
+     *
+     * @return list<array{name: string, email?: string|null}>
+     */
+    public function overseerRows(): array
+    {
+        return array_values($this->validated('overseers'));
     }
 }

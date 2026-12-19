@@ -1,0 +1,249 @@
+/*
+ * Tailwind CSS 4 (D-009/D-010): the stock theme and core utilities, Preflight as the
+ * reset, and only the small amount of custom CSS below. This is the app's only
+ * stylesheet (Bootstrap and Sass were removed in migration phase 5, T-046).
+ */
+@import "tailwindcss";
+
+/* Nunito, self-hosted (CSP font-src 'self'): 400 for body text, 500/600/700 for the
+   T-048 weights (font-medium/semibold/bold). */
+@import "@fontsource/nunito/400.css";
+@import "@fontsource/nunito/500.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css"; /* the header logo wordmark (T-066) */
+
+/* Class names built in PHP (Blade components, view classes) are scanned too. */
+@source "../../app/View";
+
+/*
+ * Dark mode follows the theme switch, not the media query: resources/js/theme.js (and
+ * the pre-paint script in each layout) set data-theme="light|dark" on <html>, resolving
+ * "auto" from the OS setting. Light islands (email previews, the share-page list) carry
+ * data-theme="light" and opt out: nothing inside them gets dark: styles.
+ */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *):not(:where([data-theme=light], [data-theme=light] *)));
+
+@theme {
+    /* The one theme change from stock: self-hosted Nunito. */
+    --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/* Base layer (T-048 addendum §1). */
+@layer base {
+    /* Native widgets (scrollbars, form controls) follow the theme, light islands too. */
+    [data-theme=light] {
+        color-scheme: light;
+    }
+
+    [data-theme=dark] {
+        color-scheme: dark;
+    }
+
+    /* resources/js/dialog.js locks scrolling with overflow:hidden on <html>; a reserved
+       gutter stops the page jumping sideways by the scrollbar width (classic scrollbars). */
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    /* theme.js sets this for one frame while switching, so the swap is instant rather than
+       a colour fade on every element with transition-colors. */
+    [data-theme-switching],
+    [data-theme-switching] *,
+    [data-theme-switching] *::before,
+    [data-theme-switching] *::after {
+        transition: none !important;
+    }
+
+    /* The one focus indicator: a 2px indigo outline (6.19+ light, 4.69+ dark). No ring
+       utilities or box-shadow focus styles anywhere, so nothing doubles it up.
+       [data-focus-visible]: focus the page set for the user (autofocus), which Chromium
+       doesn't treat as :focus-visible (resources/js/autofocus.js, T-044 review). */
+    :focus-visible,
+    [data-focus-visible]:focus {
+        @apply outline-2 outline-offset-2 outline-indigo-600 dark:outline-indigo-400;
+    }
+
+    /* The ring appears at once: transition-colors would otherwise fade outline-color in
+       from currentColor (T-043 review). Same list as Tailwind's transition-colors minus
+       outline-color; !important because utilities sit in a later layer. */
+    :focus-visible,
+    [data-focus-visible]:focus {
+        transition-property: color, background-color, border-color, text-decoration-color, fill, stroke !important;
+    }
+
+    /* Buttons get the pointer cursor (Tailwind 4 resets it to default). */
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+
+    /* Font Awesome icons inlined by <x-icon> (T-031, T-053; same square box for every icon): 1em next to text, following zoom, on the text
+       baseline. Preflight makes SVGs display:block; icons are inline. In the base layer, so
+       size-*, hidden and block utilities on an icon win. */
+    .icon {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        vertical-align: -0.125em;
+        flex-shrink: 0;
+    }
+}
+
+/*
+ * Rendered email HTML (the dashboard previews and the share-page list, .email-text): the
+ * usual document spacing that Preflight removes, so the preview reads like the email.
+ * Inline styles in the generated HTML still win. :where() keeps it easy to override.
+ */
+@layer components {
+    .email-text {
+        :where(p, ul, ol, blockquote) {
+            margin-block: 0 1em;
+        }
+
+        :where(ul, ol) {
+            padding-inline-start: 2em;
+        }
+
+        :where(ul) {
+            list-style: disc;
+        }
+
+        :where(ol) {
+            list-style: decimal;
+        }
+
+        :where(h1, h2, h3) {
+            margin-block: 0.6em 0.3em;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        :where(h1) {
+            font-size: 1.5em;
+        }
+
+        :where(h2) {
+            font-size: 1.25em;
+        }
+
+        :where(h3) {
+            font-size: 1.1em;
+        }
+
+        :where(blockquote) {
+            padding-inline-start: 1em;
+            border-inline-start: 3px solid var(--color-gray-300);
+        }
+
+        :where(a) {
+            color: var(--color-indigo-700);
+            text-decoration: underline;
+        }
+
+        :where(small) {
+            font-size: 0.875em;
+        }
+
+        > :last-child {
+            margin-block-end: 0;
+        }
+    }
+}
+
+/*
+ * Quill template editor (T-048 §4.21, T-045). Quill's DOM can't take utilities, so this is
+ * the one small component block. It is unlayered and prefixed with :root[data-theme]
+ * because quill.snow.css (imported by template-editor.js) is unlayered too and hard-codes
+ * #444 icons, #06c hover/active, #ccc borders and a fixed 13px Helvetica (T-021).
+ * Active toggles also get an underline (aria-pressed, kept in sync by template-editor.js),
+ * so the state isn't colour alone (T-036). Focus: the global outline on toolbar buttons;
+ * the editing area outlines its container, so there is one ring at a time.
+ */
+:root[data-theme] {
+    .ql-toolbar.ql-snow,
+    .ql-container.ql-snow {
+        @apply border-gray-500;
+    }
+
+    .ql-toolbar.ql-snow {
+        @apply rounded-t-md bg-gray-50 text-gray-700 dark:bg-gray-800 dark:text-gray-300;
+    }
+
+    .ql-container.ql-snow {
+        @apply rounded-b-md font-sans text-base;
+    }
+
+    .ql-container.ql-snow:focus-within {
+        @apply outline-2 outline-offset-2 outline-indigo-600 dark:outline-indigo-400;
+    }
+
+    .ql-editor {
+        @apply rounded-b-md bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+    }
+
+    .ql-editor.ql-blank::before {
+        @apply not-italic text-gray-500 dark:text-gray-400;
+    }
+
+    .ql-snow .ql-stroke,
+    .ql-snow .ql-stroke-miter {
+        stroke: currentColor;
+    }
+
+    .ql-snow .ql-fill,
+    .ql-snow .ql-stroke.ql-fill {
+        fill: currentColor;
+    }
+
+    .ql-snow .ql-picker {
+        color: inherit;
+    }
+
+    .ql-snow.ql-toolbar button,
+    .ql-snow.ql-toolbar .ql-picker-label {
+        @apply rounded text-gray-700 dark:text-gray-300;
+    }
+
+    /* Quill colours these states #06c (2.64:1 on gray-800) with selectors like
+       `.ql-snow.ql-toolbar button.ql-active .ql-stroke` (0,4,1); repeating its selectors
+       under :root[data-theme] outranks them, and the glyphs follow the indigo text colour. */
+    .ql-snow.ql-toolbar,
+    .ql-snow .ql-toolbar {
+        button:hover,
+        button:focus,
+        button.ql-active,
+        .ql-picker-label:hover,
+        .ql-picker-label.ql-active,
+        .ql-picker-item:hover,
+        .ql-picker-item.ql-selected {
+            @apply text-indigo-600 dark:text-indigo-400;
+
+            .ql-stroke,
+            .ql-stroke-miter {
+                stroke: currentColor;
+            }
+
+            .ql-fill,
+            .ql-stroke.ql-fill {
+                fill: currentColor;
+            }
+        }
+    }
+
+    .ql-snow.ql-toolbar {
+
+        button[aria-pressed="true"] {
+            box-shadow: inset 0 -2px 0 currentColor;
+        }
+    }
+
+    .ql-snow .ql-picker-options {
+        @apply bg-white text-gray-700 dark:bg-gray-800 dark:text-gray-300;
+    }
+
+    /* Preflight turns SVGs into blocks; Quill lays out its toolbar icons inline. */
+    .ql-toolbar svg {
+        display: inline-block;
+    }
+}

@@ -32,13 +32,13 @@ class SecurityHeadersTest extends TestCase
     }
 
     /** The inline theme script must carry the same nonce as the header. */
-    private function assertInlineScriptsUseNonce(TestResponse $response): void
+    private function assertInlineScriptsUseNonce(TestResponse $response, bool $expectScripts = true): void
     {
         preg_match("/'nonce-([A-Za-z0-9]+)'/", $response->headers->get('Content-Security-Policy'), $m);
         $html = $response->getContent();
 
         preg_match_all('/<script\b[^>]*>/', $html, $tags);
-        $this->assertNotEmpty($tags[0]);
+        $expectScripts ? $this->assertNotEmpty($tags[0]) : $this->assertEmpty($tags[0]);
         foreach ($tags[0] as $tag) {
             $this->assertStringContainsString('nonce="'.$m[1].'"', $tag, 'Every <script> tag needs the CSP nonce.');
         }
@@ -70,7 +70,8 @@ class SecurityHeadersTest extends TestCase
         $response = $this->get(route('share.show', $department->share_token))->assertOk();
 
         $this->assertSecurityHeaders($response, 'no-referrer');
-        $this->assertInlineScriptsUseNonce($response);
+        // The public layout is light-only (T-039/T-048): no theme script, so no scripts at all.
+        $this->assertInlineScriptsUseNonce($response, expectScripts: false);
     }
 
     public function test_redirects_and_404s_also_get_headers(): void

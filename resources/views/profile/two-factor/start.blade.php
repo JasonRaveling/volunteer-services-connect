@@ -1,26 +1,36 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
+<div class="mx-auto max-w-xl px-4 sm:px-6">
     @include('partials.two-factor-required-notice')
-    <h1 class="h3 mb-3">Set up two-factor sign-in</h1>
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Set up two-factor sign-in</h1>
 
-    <p>Choose how you'll confirm it's you when you sign in. You can add the other way later from your profile.</p>
+    <p class="mt-2 mb-0 text-gray-600 dark:text-gray-400">Choose how you'll confirm it's you when you sign in. You can add the other way later from your profile.</p>
 
-    <ul class="list-unstyled" role="list" aria-label="Ways to set up two-factor sign-in">
-        <li class="mb-3">
-            <a href="{{ route('profile.two-factor.setup') }}" class="fw-semibold">Use an authenticator app</a>
-            <p class="mb-0 text-body-secondary">Get a 6-digit code from an app on your phone or your password manager.</p>
+    <ul class="mt-6 mb-0 list-none space-y-4 p-0" role="list" aria-label="Ways to set up two-factor sign-in">
+        <li class="flex items-start gap-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800">
+            <x-icon name="authenticator-app" class="size-6 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            <div class="min-w-0">
+                <x-link :href="route('profile.two-factor.setup')" class="font-semibold">Use an authenticator app</x-link>
+                <p class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400">Get a 6-digit code from an app on your phone or your password manager.</p>
+            </div>
         </li>
         {{-- Shown by resources/js/security-keys.js only where security keys can work (https or localhost, supported browser). --}}
-        <li class="mb-3" data-webauthn-option hidden>
-            <a href="{{ route('profile.two-factor.keys.create') }}" class="fw-semibold">Use a security key or passkey</a>
-            <p class="mb-0 text-body-secondary">Use a USB, NFC or Bluetooth security key (such as a YubiKey), or a passkey on your phone, computer or password manager.</p>
+        <li class="flex items-start gap-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-800" data-webauthn-option hidden>
+            <x-icon name="security-key" class="size-6 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            <div class="min-w-0">
+                <x-link :href="route('profile.two-factor.keys.create')" class="font-semibold">Use a security key or passkey</x-link>
+                <p class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400">Use a USB, NFC or Bluetooth security key (such as a YubiKey), or a passkey on your phone, computer or password manager.</p>
+            </div>
         </li>
     </ul>
+    {{-- Hidden by security-keys.js where keys can work, so it only explains a missing option. --}}
+    <p class="mt-4 mb-0 text-sm text-gray-600 dark:text-gray-400" data-webauthn-unavailable>
+        Security keys and passkeys aren't offered here because this browser or connection can't use them (they need a secure https connection and a recent browser).
+    </p>
 
-    @unless (auth()->user()->mustUseTwoFactor())
-        <p><a href="{{ route('profile.edit') }}">Back to profile</a></p>
+    @unless (auth()->user()->mustSetUpTwoFactor())
+        <p class="mt-6 mb-0"><x-link :href="route('profile.edit')">Back to profile</x-link></p>
     @endunless
 </div>
 @endsection

@@ -158,7 +158,7 @@ class ShareLinkTest extends TestCase
             ->followingRedirects()
             ->put(route('departments.share.update', $department), ['passphrase' => 'short'])
             ->assertSee('id="passphrase-error"', false)
-            ->assertSee('aria-describedby="passphrase-hint passphrase-error"', false)
+            ->assertSee('aria-describedby="passphrase-error passphrase-hint"', false)
             ->assertSee('The passphrase must be at least 8 characters.');
     }
 
@@ -283,7 +283,7 @@ class ShareLinkTest extends TestCase
             ->followingRedirects()
             ->put(route('departments.share.expiry', $department), ['share_expires_on' => $yesterday])
             ->assertSee('The expiry date must be today or later.')
-            ->assertSee('aria-describedby="share_expires_on-hint share_expires_on-error share-expiry-status"', false)
+            ->assertSee('aria-describedby="share_expires_on-error share_expires_on-hint share-expiry-status"', false)
             ->assertSee('aria-invalid="true"', false);
     }
 

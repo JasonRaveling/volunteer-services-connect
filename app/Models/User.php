@@ -125,6 +125,15 @@ class User extends Authenticatable implements PasskeyUser
         };
     }
 
+    /**
+     * Forced set-up: the policy requires 2FA and none is set up yet, so only the set-up
+     * pages are reachable (EnsureTwoFactorEnabled). Views hide links that would bounce.
+     */
+    public function mustSetUpTwoFactor(): bool
+    {
+        return $this->mustUseTwoFactor() && ! $this->hasTwoFactorEnabled();
+    }
+
     /** Admins without 2FA see a set-up prompt, unless they chose "Not now" recently. */
     public function shouldSeeTwoFactorPrompt(): bool
     {

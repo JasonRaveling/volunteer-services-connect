@@ -4,6 +4,8 @@
 //  - [data-copy-text] -> copies its data-copy-text value as plain text (To / Subject).
 // Feedback (A-21): the button shows "Copied" (or "Copy failed") as visible text, not
 // colour alone, and one shared polite live region announces e.g. "Subject copied".
+// Framework-free: the button gets data-state="copied|failed" for 2s, so CSS can style
+// it (e.g. data-[state=copied]:bg-green-700); no framework class names here.
 (() => {
     'use strict';
 
@@ -11,11 +13,18 @@
     const FAILED = "Couldn't copy. Select the text and press Ctrl+C (⌘C on Mac).";
     let region;
 
+    // Screen-reader-only, without relying on a framework's sr-only/visually-hidden class.
+    // CSSOM writes are allowed by our CSP.
+    const visuallyHide = (el) => Object.assign(el.style, {
+        position: 'absolute', width: '1px', height: '1px', padding: '0', margin: '-1px',
+        overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: '0',
+    });
+
     // Created once at start-up (before any message), so screen readers pick up changes.
     const liveRegion = () => {
         if (!region) {
             region = document.createElement('div');
-            region.className = 'visually-hidden';
+            visuallyHide(region);
             region.setAttribute('role', 'status');
             region.setAttribute('aria-live', 'polite');
             region.dataset.copyLive = '';
@@ -40,24 +49,22 @@
     // Visible text next to the icon. aria-hidden: the live region already announces it,
     // and the button keeps its own name ("Copy subject").
     const showStatus = (button, ok) => {
-        let label = button.querySelector('.copy-feedback');
+        let label = button.querySelector('[data-copy-feedback]');
         if (!label) {
             label = document.createElement('span');
-            label.className = 'copy-feedback ms-1';
+            label.dataset.copyFeedback = '';
             label.setAttribute('aria-hidden', 'true');
             button.append(label);
         }
-        label.textContent = ok ? 'Copied' : 'Copy failed';
-
-        const variant = ok ? 'btn-success' : 'btn-danger';
-        button.classList.remove('btn-success', 'btn-danger');
-        button.classList.replace('btn-outline-secondary', variant) || button.classList.add(variant);
+        // Leading space: separates the text from the icon in an inline button, and is
+        // dropped automatically in a flex button that uses gap instead.
+        label.textContent = ok ? ' Copied' : ' Copy failed';
+        button.dataset.state = ok ? 'copied' : 'failed';
 
         clearTimeout(button.copyTimer);
         button.copyTimer = setTimeout(() => {
             label.remove();
-            button.classList.remove('btn-success', 'btn-danger');
-            button.classList.add('btn-outline-secondary');
+            delete button.dataset.state;
         }, FEEDBACK_MS);
     };
 
