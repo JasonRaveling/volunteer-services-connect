@@ -41,6 +41,9 @@ foreach (['light', 'dark'] as $theme) {
     User::factory()->create(['name' => "Setup {$theme}", 'email' => "setup-{$theme}@example.com", 'password' => Hash::make('demo-setup-password')]);
 }
 
+// A user without two-factor sign-in who adds a real (virtual-authenticator) key (T-077).
+User::factory()->create(['name' => 'Kim Keyholder', 'email' => 'key-user@example.com', 'password' => Hash::make('demo-key-password')]);
+
 // A share link whose expiry date has passed.
 $expired = Department::factory()->create([
     'name' => 'Expired Share Dept',
@@ -72,4 +75,5 @@ return [
         'keyId' => $key->id,
     ],
     'setupUsers' => $setupUsers,
+    'keyUser' => ['email' => 'key-user@example.com', 'password' => 'demo-key-password'],
 ];

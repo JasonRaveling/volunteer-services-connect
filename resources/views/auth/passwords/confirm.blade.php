@@ -2,9 +2,11 @@
 
 @section('content')
 <div class="mx-auto max-w-xl px-4 sm:px-6">
-    @include('partials.two-factor-required-notice')
-
     <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Confirm your password</h1>
+    {{-- After the h1, as on the other set-up pages (T-075); no wrapper (and no gap) when not forced. --}}
+    @if (auth()->user()?->mustSetUpTwoFactor())
+        <div class="mt-4">@include('partials.two-factor-required-notice')</div>
+    @endif
     <p class="mt-2 mb-0 text-gray-600 dark:text-gray-400">For your security, enter your password to continue. We won't ask again for 15 minutes.</p>
 
     <x-card class="mt-6">

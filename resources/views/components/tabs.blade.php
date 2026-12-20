@@ -7,10 +7,11 @@
      </x-tabs>
      <x-tabs.panel id="panel-boe" tab="tab-boe" selected>…</x-tabs.panel>
      <x-tabs.panel id="panel-ovs" tab="tab-ovs">…</x-tabs.panel>
-     The list scrolls sideways on narrow screens rather than wrapping. --}}
+     The list wraps on narrow screens. It used to scroll sideways, but a scroll container
+     clips the tabs' focus outline (T-072). --}}
 @props(['label'])
 
 <div role="tablist" aria-label="{{ $label }}" data-tabs
-    {{ $attributes->class('-mb-px flex gap-x-8 overflow-x-auto border-b border-gray-200 dark:border-gray-800') }}>
+    {{ $attributes->class('-mb-px flex flex-wrap gap-x-8 border-b border-gray-200 dark:border-gray-800') }}>
     {{ $slot }}
 </div>

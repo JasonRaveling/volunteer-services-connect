@@ -2,8 +2,11 @@
 
 @section('content')
 <div class="mx-auto max-w-xl px-4 sm:px-6">
-    @include('partials.two-factor-required-notice')
     <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Set up two-factor sign-in</h1>
+    {{-- After the h1, as on the other set-up pages (T-075); no wrapper (and no gap) when not forced. --}}
+    @if (auth()->user()->mustSetUpTwoFactor())
+        <div class="mt-4">@include('partials.two-factor-required-notice')</div>
+    @endif
 
     <p class="mt-2 mb-0 text-gray-600 dark:text-gray-400">Choose how you'll confirm it's you when you sign in. You can add the other way later from your profile.</p>
 
@@ -28,6 +31,17 @@
     <p class="mt-4 mb-0 text-sm text-gray-600 dark:text-gray-400" data-webauthn-unavailable>
         Security keys and passkeys aren't offered here because this browser or connection can't use them (they need a secure https connection and a recent browser).
     </p>
+    {{-- Shown by security-keys.js instead of the key option when this page's address isn't one
+         the server accepts keys from (e.g. 127.0.0.1 while APP_URL is localhost) (T-077). --}}
+    @php
+        $keyOrigins = array_values((array) config('passkeys.allowed_origins', []));
+        $keyChooserUrl = $keyOrigins ? $keyOrigins[0].parse_url(route('profile.two-factor.start'), PHP_URL_PATH) : null;
+    @endphp
+    @if ($keyChooserUrl)
+        <p class="mt-4 mb-0 text-sm text-gray-600 dark:text-gray-400" data-webauthn-wrong-origin-note data-allowed-origins="{{ json_encode($keyOrigins, JSON_UNESCAPED_SLASHES) }}" hidden>
+            Security keys and passkeys aren't offered at this address. To use one, go to <x-link :href="$keyChooserUrl" class="[overflow-wrap:anywhere]">{{ $keyChooserUrl }}</x-link> (you may need to sign in again).
+        </p>
+    @endif
 
     @unless (auth()->user()->mustSetUpTwoFactor())
         <p class="mt-6 mb-0"><x-link :href="route('profile.edit')">Back to profile</x-link></p>

@@ -96,6 +96,99 @@ class TwoFactorPolicyTest extends TestCase
         $this->actingAs($admin)->get(route('dashboard'))->assertOk();
     }
 
+    /**
+     * Loads config/ivs.php's policy as the app would with TWO_FACTOR_REQUIRED set to
+     * $value (null = not set at all). phpunit.xml pins it to 'off' for the other tests.
+     */
+    private function policyFromEnv(?string $value): string
+    {
+        $saved = [getenv('TWO_FACTOR_REQUIRED'), $_ENV['TWO_FACTOR_REQUIRED'] ?? null, $_SERVER['TWO_FACTOR_REQUIRED'] ?? null];
+        $set = function (string|false|null $env, ?string $e, ?string $s): void {
+            putenv($env === false || $env === null ? 'TWO_FACTOR_REQUIRED' : "TWO_FACTOR_REQUIRED={$env}");
+            if ($e === null) {
+                unset($_ENV['TWO_FACTOR_REQUIRED']);
+            } else {
+                $_ENV['TWO_FACTOR_REQUIRED'] = $e;
+            }
+            if ($s === null) {
+                unset($_SERVER['TWO_FACTOR_REQUIRED']);
+            } else {
+                $_SERVER['TWO_FACTOR_REQUIRED'] = $s;
+            }
+        };
+
+        try {
+            $set($value, $value, $value);
+            $policy = (require config_path('ivs.php'))['two_factor']['required'];
+        } finally {
+            $set(...$saved);
+        }
+
+        config(['ivs.two_factor.required' => $policy]);
+
+        return $policy;
+    }
+
+    public function test_by_default_admins_must_set_up_two_factor_and_staff_need_not(): void
+    {
+        $this->assertSame('admins', $this->policyFromEnv(null));
+        $admin = User::factory()->create(['is_admin' => true]);
+        $staff = User::factory()->create();
+
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertRedirect(route('profile.two-factor.start'));
+        $this->get(route('profile.two-factor.start'))->assertOk()
+            ->assertSee('Two-factor sign-in is required for your account.')
+            ->assertDontSee('recommended');
+
+        $this->actingAs($staff)->get(route('dashboard'))->assertOk();
+        $this->get(route('profile.two-factor.start'))->assertOk()
+            ->assertDontSee('Two-factor sign-in is required for your account.');
+
+        [$adminWithTwoFactor] = $this->userWithTwoFactor(['is_admin' => true]);
+        $this->actingAs($adminWithTwoFactor)->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_two_factor_required_off_still_makes_it_optional(): void
+    {
+        $this->assertSame('off', $this->policyFromEnv('off'));
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()
+            ->assertSee('tfa-prompt-heading', false); // the "Not now" prompt, not enforcement
+    }
+
+    public function test_the_chooser_shows_the_required_notice_after_its_heading(): void
+    {
+        // T-075: screen readers hear the h1, then why (as on the setup page).
+        config(['ivs.two_factor.required' => 'admins']);
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)->get(route('profile.two-factor.start'))->assertOk()
+            ->assertSeeInOrder(['>Set up two-factor sign-in</h1>', 'id="tfa-required-notice"', 'Choose how you'], false);
+
+        // Not forced: no notice and no leftover wrapper.
+        config(['ivs.two_factor.required' => 'off']);
+        $html = $this->get(route('profile.two-factor.start'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('tfa-required-notice', $html);
+        $this->assertMatchesRegularExpression('/Set up two-factor sign-in<\/h1>\s*(\{\{--.*?--\}\}\s*)?<p /s', $html);
+    }
+
+    public function test_the_password_confirm_page_shows_the_required_notice_after_its_heading(): void
+    {
+        // T-075: same order as the chooser and the setup page.
+        config(['ivs.two_factor.required' => 'admins']);
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)->get(route('password.confirm'))->assertOk()
+            ->assertSeeInOrder(['>Confirm your password</h1>', 'id="tfa-required-notice"', 'For your security'], false);
+
+        config(['ivs.two_factor.required' => 'off']);
+        $html = $this->get(route('password.confirm'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('tfa-required-notice', $html);
+        $this->assertMatchesRegularExpression('/Confirm your password<\/h1>\s*<p /', $html);
+    }
+
     public function test_the_required_notice_survives_an_expired_password_confirmation(): void
     {
         config(['ivs.two_factor.required' => 'all']);

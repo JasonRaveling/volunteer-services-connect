@@ -68,7 +68,7 @@
             {{-- Scrolls inside itself when there are many; every checkbox is focusable, so
                  keyboard users scroll it by tabbing through. --}}
             <div @class([
-                'max-h-48 space-y-1 overflow-y-auto rounded-md border border-solid bg-white p-3 dark:bg-gray-900',
+                'max-h-48 scroll-py-2 space-y-1 overflow-y-auto rounded-md border border-solid bg-white p-3 dark:bg-gray-900',
                 'border-gray-300 dark:border-gray-700' => ! $departmentsError,
                 'border-2 border-red-600 dark:border-red-400' => $departmentsError,
             ])>

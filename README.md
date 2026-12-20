@@ -60,7 +60,7 @@ php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed     # schema + settings + first admin (password shown once)
 npm install && npm run build
-php artisan serve              # http://127.0.0.1:8000
+php artisan serve              # open http://localhost:8000 (not 127.0.0.1: see below)
 ```
 
 The seeder creates the first admin (`ADMIN_EMAIL`, default `admin@example.com`) and prints a
@@ -88,8 +88,10 @@ and prints the sign-in details and two share-link URLs at the end:
 - Staff (not an admin): `staff@example.com` / `password`
 - Passphrase for the protected share link: `open sesame`
 
-Set `APP_URL=http://127.0.0.1:8000` in `.env` first if you want the printed share URLs to
-match `php artisan serve`.
+Open the app at `http://localhost:8000`, the `APP_URL` in `.env.example`, rather than the
+`http://127.0.0.1:8000` that `php artisan serve` prints. The printed share URLs then match,
+and security keys work: browsers refuse them on an IP address, and the app only accepts them
+from its `APP_URL`.
 
 ## First steps after signing in
 

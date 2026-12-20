@@ -38,6 +38,13 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Absolute URLs (reset links, share links, notice emails, redirects) are built on
+        // APP_URL, never on the request's Host header, which a client can forge (T-079).
+        // Local dev and tests keep the request's host (php artisan serve, e2e ports).
+        if (! $this->app->environment('local', 'testing') && filled(config('app.url'))) {
+            URL::forceRootUrl(rtrim((string) config('app.url'), '/'));
+        }
+
         // Only administrators may manage users (and, later, the settings page).
         Gate::define('admin', fn (User $user) => $user->is_admin);
 
@@ -50,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
         // Two-factor sign-in routes live in their own file (T-018).
         Route::middleware('web')->group(base_path('routes/two-factor.php'));
 
-        // Optional 2FA policy (ivs.two_factor.required); does nothing while it's 'off' (T-020).
+        // 2FA policy (ivs.two_factor.required, default 'admins'); does nothing while it's 'off' (T-020).
         // (Through the HTTP kernel, which keeps the router in sync; bootstrap/app.php is left alone.)
         $this->app->make(HttpKernel::class)->appendMiddlewareToGroup('web', EnsureTwoFactorEnabled::class);
 

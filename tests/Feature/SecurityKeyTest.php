@@ -93,6 +93,34 @@ class SecurityKeyTest extends TestCase
             ->assertDontSee('onclick', false);
     }
 
+    public function test_key_buttons_carry_the_allowed_origins_and_the_address_messages(): void
+    {
+        // T-077: the script compares these with the page's origin before starting a ceremony.
+        config(['passkeys.allowed_origins' => ['http://localhost:8000', 'https://desk.example.org']]);
+        $user = User::factory()->create();
+
+        $this->signedIn($user)->get(route('profile.two-factor.keys.create'))->assertOk()
+            ->assertSee('data-allowed-origins="[&quot;http://localhost:8000&quot;,&quot;https://desk.example.org&quot;]"', false)
+            ->assertSee('<template id="key-status-wrong-origin">Security keys don&#039;t work at this address. Go to <a href="#" class="', false)
+            ->assertSee('[overflow-wrap:anywhere]" data-webauthn-origin-link="data-webauthn-origin-link"></a> and try there (you may need to sign in again).</template>', false)
+            ->assertDontSee('data-msg-wrong-origin', false)
+            ->assertSee('data-msg-misconfigured="Security keys can&#039;t be used at this address because the site&#039;s address settings don&#039;t match it.', false);
+    }
+
+    public function test_the_chooser_has_a_hidden_note_for_an_address_that_cannot_use_keys(): void
+    {
+        // T-077 follow-up: security-keys.js shows it (and keeps the key option hidden) when the
+        // page's origin isn't one the server accepts keys from.
+        config(['passkeys.allowed_origins' => ['http://localhost:8000']]);
+        $user = User::factory()->create();
+
+        $html = $this->signedIn($user)->get(route('profile.two-factor.start'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<p class="[^"]*" data-webauthn-wrong-origin-note data-allowed-origins="\[&quot;http:\/\/localhost:8000&quot;\]" hidden>\s*Security keys and passkeys aren\'t offered at this address\. To use one, go to <a href="http:\/\/localhost:8000\/profile\/two-factor" class="[^"]*\[overflow-wrap:anywhere\]">http:\/\/localhost:8000\/profile\/two-factor<\/a> \(you may need to sign in again\)\./', $html);
+
+        config(['passkeys.allowed_origins' => []]);
+        $this->get(route('profile.two-factor.start'))->assertOk()->assertDontSee('data-webauthn-wrong-origin-note', false);
+    }
+
     public function test_the_key_pages_need_a_recent_password(): void
     {
         $user = User::factory()->create();

@@ -15,12 +15,16 @@ class ShareLinkController extends Controller
      * expiry date: rotation answers "the link leaked", not "the event dates changed",
      * and silently dropping an expiry would make a link live forever.
      */
-    public function store(Department $department): RedirectResponse
+    public function store(Request $request, Department $department): RedirectResponse
     {
+        $rotating = filled($department->share_token);
+
         $department->update([
             'share_token' => Str::random(48),
             'share_token_created_at' => now(),
         ]);
+
+        $this->logShareEvent($request, $department, $rotating ? 'rotated the share link' : 'generated a share link');
 
         return back()->with('status', 'Share link generated. The previous link (if any) no longer works.');
     }
@@ -35,10 +39,22 @@ class ShareLinkController extends Controller
         ]);
 
         $passphrase = $validated['passphrase'] ?? null;
+        $hadPassphrase = filled($department->share_passphrase_hash);
 
         $department->update([
             'share_passphrase_hash' => filled($passphrase) ? Hash::make($passphrase) : null,
         ]);
+
+        // Removing a passphrase that was never set changes nothing, so nothing is logged.
+        $description = match (true) {
+            filled($passphrase) && $hadPassphrase => 'changed the share-link passphrase',
+            filled($passphrase) => 'set a share-link passphrase',
+            $hadPassphrase => 'removed the share-link passphrase',
+            default => null,
+        };
+        if ($description !== null) {
+            $this->logShareEvent($request, $department, $description);
+        }
 
         return back()->with('status', filled($passphrase) ? 'Passphrase set.' : 'Passphrase removed.');
     }
@@ -54,8 +70,22 @@ class ShareLinkController extends Controller
         ]);
 
         $expiresOn = $validated['share_expires_on'] ?? null;
+        $previous = $department->share_expires_on?->toDateString();
 
         $department->update(['share_expires_on' => $expiresOn]);
+
+        if ($previous !== $expiresOn) {
+            $description = match (true) {
+                $expiresOn === null => 'removed the share-link expiry date',
+                $previous === null => 'set a share-link expiry date',
+                default => 'changed the share-link expiry date',
+            };
+            // The date isn't secret, so it is shown as a field change in the log.
+            $this->logShareEvent($request, $department, $description, [
+                'attributes' => ['share_expires_on' => $expiresOn],
+                'old' => ['share_expires_on' => $previous],
+            ]);
+        }
 
         return back()->with('status', $expiresOn
             ? 'Expiry date set. The link works until the end of '.$department->share_expires_on->format('F j, Y').'.'
@@ -63,8 +93,10 @@ class ShareLinkController extends Controller
     }
 
     /** Revoke the share link (token, passphrase and expiry). */
-    public function destroy(Department $department): RedirectResponse
+    public function destroy(Request $request, Department $department): RedirectResponse
     {
+        $hadLink = filled($department->share_token);
+
         $department->update([
             'share_token' => null,
             'share_passphrase_hash' => null,
@@ -72,6 +104,28 @@ class ShareLinkController extends Controller
             'share_expires_on' => null,
         ]);
 
+        if ($hadLink) {
+            $this->logShareEvent($request, $department, 'revoked the share link');
+        }
+
         return back()->with('status', 'Share link revoked.');
+    }
+
+    /**
+     * Record a share-link change in the activity log. The Department model only logs
+     * its name, so these entries are written by hand. Never pass the token or the
+     * passphrase: the log is readable by every signed-in user.
+     *
+     * @param  array{attributes?: array<string, mixed>, old?: array<string, mixed>}  $changes
+     */
+    private function logShareEvent(Request $request, Department $department, string $description, array $changes = []): void
+    {
+        $logger = activity()->performedOn($department)->causedBy($request->user())->event('updated');
+
+        if ($changes !== []) {
+            $logger->withChanges($changes);
+        }
+
+        $logger->log($description);
     }
 }

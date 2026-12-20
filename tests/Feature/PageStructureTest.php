@@ -47,6 +47,34 @@ class PageStructureTest extends TestCase
         return $html;
     }
 
+    /** The header's main-nav panel: the link list (if any) comes first, then the tools list. */
+    private function navListCount(string $html): int
+    {
+        $start = strpos($html, '<div id="main-nav"');
+        $this->assertNotFalse($start);
+        $panel = substr($html, $start, strpos($html, 'id="theme-menu"', $start) - $start);
+
+        return substr_count($panel, '<ul role="list"');
+    }
+
+    public function test_the_header_has_no_empty_link_list(): void
+    {
+        // T-075: signed out and during forced 2FA set-up there are no nav links, so no list.
+        $html = $this->get(route('login'))->assertOk()->getContent();
+        $this->assertSame(1, $this->navListCount($html), 'Only the theme/About list when signed out.');
+
+        config(['ivs.two_factor.required' => 'admins']);
+        $html = $this->actingAs($this->admin)->get(route('profile.two-factor.start'))->assertOk()->getContent();
+        $this->assertSame(1, $this->navListCount($html), 'Only the tools list during forced set-up.');
+        $this->assertStringNotContainsString('aria-current="page"', $html);
+
+        config(['ivs.two_factor.required' => 'off']);
+        $html = $this->get(route('volunteers.index'))->assertOk()->getContent();
+        $this->assertSame(2, $this->navListCount($html));
+        $this->assertMatchesRegularExpression('/<ul role="list"[^>]*>\s*<li class="lg:flex">\s*<a href="[^"]+"/', $html);
+        $this->assertMatchesRegularExpression('/aria-current="page"\s*>Volunteers<\/a>/', $html);
+    }
+
     public function test_guest_pages(): void
     {
         $this->assertStructure($this->get(route('login')), 'Log in – VS Connect');

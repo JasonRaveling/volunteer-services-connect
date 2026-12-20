@@ -125,7 +125,11 @@ class UiComponentsTest extends TestCase
             'departments.0' => ['Pick a department.'],
         ]);
 
-        $this->assertStringContainsString('role="alert"', $html);
+        // Focused on load (T-076), so a named group rather than role="alert" (read once).
+        $this->assertStringNotContainsString('role="alert"', $html);
+        $this->assertMatchesRegularExpression('/<div id="error-summary" role="group" aria-labelledby="error-summary-title" aria-describedby="error-summary-list"\s+tabindex="-1" autofocus data-error-summary/', $html);
+        $this->assertStringContainsString('<h2 id="error-summary-title"', $html);
+        $this->assertStringContainsString('<ul id="error-summary-list" role="list"', $html);
         $this->assertStringContainsString("There's a problem", $html);
         $this->assertStringContainsString('href="#first_name"', $html);
         $this->assertStringContainsString('href="#dept-1"', $html);

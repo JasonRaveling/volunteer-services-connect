@@ -87,15 +87,21 @@
                      order (T-040 review). disclosure.js never sets `hidden` on nav panels. --}}
                 <div id="main-nav" data-state="closed"
                     class="hidden max-lg:data-[state=open]:block border-t border-gray-200 pb-3 dark:border-gray-800 lg:flex lg:flex-1 lg:items-stretch lg:justify-between lg:border-t-0 lg:pb-0">
-                    <ul role="list" class="m-0 list-none space-y-1 p-0 pt-2 lg:flex lg:gap-x-8 lg:space-y-0 lg:pt-0">
-                        @foreach ($navItems as [$text, $url, $current])
-                            <li class="lg:flex">
-                                <a href="{{ $url }}" class="{{ $navLink }}" @if ($current) aria-current="page" @endif>{{ $text }}</a>
-                            </li>
-                        @endforeach
-                    </ul>
+                    {{-- Only with links: signed out and forced 2FA set-up have none, and an empty
+                         list is announced as "list, 0 items" (T-075). --}}
+                    @if ($navItems)
+                        <ul role="list" class="m-0 list-none space-y-1 p-0 pt-2 lg:flex lg:gap-x-8 lg:space-y-0 lg:pt-0">
+                            @foreach ($navItems as [$text, $url, $current])
+                                <li class="lg:flex">
+                                    <a href="{{ $url }}" class="{{ $navLink }}" @if ($current) aria-current="page" @endif>{{ $text }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
 
-                    <ul role="list" class="relative m-0 mt-3 flex list-none flex-wrap items-center gap-2 border-t border-gray-200 p-0 pt-3 dark:border-gray-800 lg:mt-0 lg:flex-nowrap lg:gap-x-4 lg:border-t-0 lg:pt-0">
+                    {{-- The divider above the tools only when nav links sit above it; otherwise the panel's own
+                         top border is the only line (T-075 review). --}}
+                    <ul role="list" class="relative m-0 {{ $navItems ? 'mt-3 border-t border-gray-200 dark:border-gray-800' : '' }} flex list-none flex-wrap items-center gap-2 p-0 pt-3 lg:mt-0 lg:ml-auto lg:flex-nowrap lg:gap-x-4 lg:border-t-0 lg:pt-0">
                         {{-- Theme switcher (light / dark / auto), resources/js/theme.js (T-051): an
                              icon-only menu button showing the current choice. The icon follows
                              <html data-theme-choice> (set before paint, so it never flashes); the

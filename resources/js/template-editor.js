@@ -14,6 +14,8 @@ Quill.register(TemplateHeader, true);
 const Link = Quill.import('formats/link');
 Link.PROTOCOL_WHITELIST = ['http', 'https', 'mailto', 'tel'];
 
+const Delta = Quill.import('delta');
+
 const FORMATS = ['bold', 'italic', 'underline', 'strike', 'link', 'list', 'indent', 'align', 'header', 'blockquote'];
 
 (() => {
@@ -27,14 +29,23 @@ const FORMATS = ['bold', 'italic', 'underline', 'strike', 'link', 'list', 'inden
         input.focus();
     };
 
-    // Inline formats a token must not pick up from the text before it. Without this, a
-    // token typed right after a link lands inside the link, and {{ volunteer_list }} then
-    // turns the whole generated list into links (T-024).
-    const PLAIN = { link: false, bold: false, italic: false, underline: false, strike: false };
+    // A token takes the inline formats at the cursor (bold, italic, ...), as typed text
+    // would, but never a link. Without the link: false, a token typed right after a link
+    // lands inside the link, and {{ volunteer_list }} then turns the whole generated list
+    // into links (T-024). The formats are read from Quill rather than inherited from the
+    // neighbouring text, so a format toggled on or off at the cursor is honoured (T-071).
+    // Highlighted text is replaced, taking the format of its first character (T-080);
+    // delete + insert go in one change, so one undo brings the text back.
+    const INLINE = ['bold', 'italic', 'underline', 'strike'];
 
     const insertIntoQuill = (quill, text) => {
-        const range = quill.getSelection(true) ?? { index: quill.getLength() };
-        quill.insertText(range.index, text, PLAIN, 'user');
+        const range = quill.getSelection(true) ?? { index: quill.getLength(), length: 0 };
+        const current = quill.getFormat(range.index, range.length ? 1 : 0);
+        const formats = { link: false };
+        INLINE.forEach((name) => { formats[name] = Boolean(current[name]); });
+        const change = new Delta().retain(range.index);
+        if (range.length) change.delete(range.length);
+        quill.updateContents(change.insert(text, formats), 'user');
         quill.setSelection(range.index + text.length);
     };
 
@@ -67,18 +78,43 @@ const FORMATS = ['bold', 'italic', 'underline', 'strike', 'link', 'list', 'inden
         label?.addEventListener('click', () => quill.focus());
     };
 
-    // Toolbar toggle state for assistive tech and as a non-colour cue (CSS adds an
-    // underline to [aria-pressed="true"]): mirror Quill's ql-active class.
-    const trackPressedButtons = (quill) => {
-        const toolbar = quill.getModule('toolbar')?.container;
-        if (!toolbar) return;
+    // Toolbar toggle state (T-036, T-071). Quill 2 sets aria-pressed with ql-active itself
+    // (CSS styles [aria-pressed="true"] as the non-colour "on" cue), but:
+    // - it also puts aria-pressed on the action buttons (indent, clear formatting), which
+    //   aren't toggles; a MutationObserver keeps it off them, whatever re-adds it;
+    // - it resets every button to "off" whenever the editor loses focus, so tabbing to the
+    //   toolbar would always hear "not pressed". Show the formats at the last caret
+    //   position instead: that's where a toolbar click applies them;
+    // - a shortcut (Ctrl+B) at a bare caret changes the format without an editor-change
+    //   event, so the toolbar isn't refreshed until the next keystroke.
+    const trackToolbarState = (quill) => {
+        const toolbar = quill.getModule('toolbar');
+        const container = toolbar?.container;
+        if (!container) return;
         // Quill names these "indent: -1" / "indent: +1"; give them plain names.
-        toolbar.querySelector('button.ql-indent[value="-1"]')?.setAttribute('aria-label', 'Decrease indent');
-        toolbar.querySelector('button.ql-indent[value="+1"]')?.setAttribute('aria-label', 'Increase indent');
-        const toggles = [...toolbar.querySelectorAll('button')].filter((b) => !b.classList.contains('ql-clean') && !b.classList.contains('ql-indent'));
-        const sync = () => toggles.forEach((b) => b.setAttribute('aria-pressed', b.classList.contains('ql-active') ? 'true' : 'false'));
-        sync();
-        quill.on('editor-change', () => setTimeout(sync, 0)); // after Quill updates the classes
+        container.querySelector('button.ql-indent[value="-1"]')?.setAttribute('aria-label', 'Decrease indent');
+        container.querySelector('button.ql-indent[value="+1"]')?.setAttribute('aria-label', 'Increase indent');
+
+        const actions = [...container.querySelectorAll('button.ql-clean, button.ql-indent')];
+        const stripPressed = () => actions.forEach((b) => b.removeAttribute('aria-pressed'));
+        stripPressed();
+        new MutationObserver(stripPressed).observe(container, { subtree: true, attributeFilter: ['aria-pressed'] });
+
+        let lastRange = null;
+        const clamp = (range) => {
+            const max = Math.max(quill.getLength() - 1, 0);
+            const index = Math.min(range.index, max);
+            return { index, length: Math.min(range.length, max - index) };
+        };
+        // Registered after the toolbar's own listener, so this runs after Quill's update.
+        quill.on('editor-change', (type, range) => {
+            if (type === 'selection-change' && range) lastRange = range;
+            if (!quill.hasFocus() && lastRange) toolbar.update(clamp(lastRange));
+        });
+        quill.root.addEventListener('keydown', (event) => {
+            if (!(event.ctrlKey || event.metaKey)) return;
+            setTimeout(() => { if (quill.hasFocus()) toolbar.update(quill.getSelection()); }, 0);
+        });
     };
 
     const init = () => {
@@ -109,7 +145,7 @@ const FORMATS = ['bold', 'italic', 'underline', 'strike', 'link', 'list', 'inden
             });
             quill.root.style.minHeight = '12rem';
             labelEditor(quill, section);
-            trackPressedButtons(quill);
+            trackToolbarState(quill);
 
             // Track the last-focused field so insert buttons target it.
             let activeTarget = 'body';

@@ -52,7 +52,7 @@
                 @method('PUT')
                 <label for="passphrase" class="{{ $labelClasses }}">Passphrase (optional)</label>
                 <div class="mt-1 flex">
-                    <input type="text" id="passphrase" name="passphrase" class="{{ $fieldClasses }}" autocomplete="off"
+                    <input type="password" id="passphrase" name="passphrase" class="{{ $fieldClasses }}" autocomplete="new-password"
                         placeholder="{{ $department->share_passphrase_hash ? 'Type a new one to change' : 'No passphrase set' }}"
                         aria-describedby="{{ $errors->has('passphrase') ? 'passphrase-error ' : '' }}passphrase-hint"
                         @error('passphrase') aria-invalid="true" @enderror>

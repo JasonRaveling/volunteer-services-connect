@@ -224,6 +224,8 @@ class ShareLinkTest extends TestCase
         $response->assertStatus(410)
             ->assertSee('<h1', false)
             ->assertSee('This link has expired')
+            ->assertSee('If you still need it, ask the Information &amp; Volunteer Services desk for a new link.', false)
+            ->assertSeeText('If you still need it, ask the Information & Volunteer Services desk for a new link.')
             ->assertDontSee('Expired Dept')
             ->assertDontSee('Gone Person')
             ->assertDontSee('Enter passphrase');

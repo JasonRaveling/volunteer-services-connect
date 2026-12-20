@@ -17,7 +17,7 @@
 @if ($readOnly && $lock)
     <x-alert type="warning">
         <strong>{{ $lock->user?->name }}</strong> has been editing this since
-        {{ $lock->created_at->timezone(config('app.timezone'))->format('g:i a') }}.
+        {{ $lock->created_at->timezone(\App\Models\Setting::get('timezone', config('ivs.default_settings.timezone')))->format('g:i a') }}.
         This page unlocks automatically when they're done.
         @if (auth()->user()->is_admin)
             <x-slot:actions>

@@ -206,4 +206,19 @@ class ActivityTest extends TestCase
             ->assertDontSee('<table', false)
             ->assertDontSee('Only Users');
     }
+
+    public function test_entries_made_in_the_same_second_are_listed_newest_first(): void
+    {
+        $user = User::factory()->create(['is_admin' => true]);
+        $department = Department::factory()->create();
+
+        $this->travelTo(now()->startOfSecond());
+        foreach (['first entry', 'second entry', 'third entry'] as $description) {
+            activity()->performedOn($department)->causedBy($user)->event('updated')->log($description);
+        }
+
+        $this->actingAs($user)->get(route('activity.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Third entry', 'Second entry', 'First entry']);
+    }
 }

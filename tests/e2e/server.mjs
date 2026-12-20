@@ -38,6 +38,7 @@ const env = {
     BROADCAST_CONNECTION: 'log',
     LOG_CHANNEL: 'stderr',
     LOG_LEVEL: 'warning',
+    TWO_FACTOR_REQUIRED: 'off', // the specs sign in as the demo admin, who has no 2FA (the app default is admins)
 };
 
 const artisan = (...args) => execFileSync('php', ['artisan', ...args], { cwd: root, env, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
