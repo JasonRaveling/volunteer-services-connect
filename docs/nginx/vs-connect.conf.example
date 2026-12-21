@@ -1,0 +1,213 @@
+# VS Connect: suggested nginx site configuration.
+# Explained step by step in DEPLOYMENT.md, section 5 ("nginx").
+#
+# PLACEHOLDERS: replace each of these everywhere in this file.
+#   vs-connect.example.org     Your host name. It must be exactly the host in APP_URL
+#                              (and WEBAUTHN_ID, if you set it).
+#   /var/www/vs-connect        The app's folder. The web root is its public/ subfolder.
+#   /run/php/php8.4-fpm.sock   Your PHP-FPM socket.
+#   rate=10r/m, burst=20       The per-IP limits for sign-in and share pages (see below).
+#
+# This file assumes that:
+#   - nginx 1.25.1 or newer (Debian 13 ships 1.26) terminates TLS and faces the internet
+#     directly, with no load balancer or CDN in front (see DEPLOYMENT.md "Behind a proxy").
+#   - it is installed as /etc/nginx/sites-available/vs-connect and linked into
+#     sites-enabled/. Those files are read inside nginx's http {} block, which is why
+#     the map, limit_req_zone and log_format lines below can sit at the top.
+#   - no other site on this server already has a "default_server" on ports 80 or 443.
+#     If one does, keep only one catch-all (see DEPLOYMENT.md).
+
+
+# ---------------------------------------------------------------------------------------
+# Shared definitions (http level)
+# ---------------------------------------------------------------------------------------
+
+# Access logs without secrets. Share links (/o/{token}) and password-reset links
+# (/password/reset/{token}?email=...) carry a working secret in the URL, so the log keeps
+# only "[redacted]" in their place. The Referer can hold the same URLs, so it is redacted too.
+map $request_uri $vsc_log_uri {
+    default                 $request_uri;
+    ~^/o/                   /o/[redacted];
+    ~^/password/reset/      /password/reset/[redacted];
+}
+
+map $http_referer $vsc_log_referer {
+    default                 $http_referer;
+    ~/o/                    [redacted];
+    ~/password/reset/       [redacted];
+}
+
+log_format vsc_redacted '$remote_addr - [$time_local] "$request_method $vsc_log_uri $server_protocol" '
+                        '$status $body_bytes_sent "$vsc_log_referer" "$http_user_agent"';
+
+# Per-IP limit for form posts to the sign-in, password-reset, two-factor and share pages.
+# Only POSTs are counted: for other methods the key is empty, and nginx skips empty keys.
+# The app has its own, stricter per-account limits with clear messages; this limit is set
+# looser so people normally see the app's message, and it stops one address from trying
+# passwords against many accounts.
+map $request_method $vsc_post_ip {
+    POST                    $binary_remote_addr;
+    default                 "";
+}
+
+limit_req_zone $vsc_post_ip zone=vsc_auth:10m rate=10r/m;   # PLACEHOLDER: rate
+
+
+# ---------------------------------------------------------------------------------------
+# Catch-all: refuse every request whose host name isn't ours
+# ---------------------------------------------------------------------------------------
+# The app builds links in emails (such as password-reset links) from the host name the
+# browser sends. These two blocks make sure only vs-connect.example.org ever reaches it.
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    server_tokens off;
+
+    return 444;                       # close the connection without a reply
+}
+
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+    server_tokens off;
+
+    ssl_reject_handshake on;          # refuse TLS for unknown names; needs no certificate
+}
+
+
+# ---------------------------------------------------------------------------------------
+# Port 80: certificate renewals, and a redirect to HTTPS for everything else
+# ---------------------------------------------------------------------------------------
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name vs-connect.example.org;                          # PLACEHOLDER
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/vs-connect/public;                         # PLACEHOLDER
+    }
+
+    location / {
+        # A fixed name, not $host: only the real address is ever used.
+        return 301 https://vs-connect.example.org$request_uri;   # PLACEHOLDER
+    }
+}
+
+
+# ---------------------------------------------------------------------------------------
+# Port 443: the app
+# ---------------------------------------------------------------------------------------
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name vs-connect.example.org;                          # PLACEHOLDER
+
+    root /var/www/vs-connect/public;                             # PLACEHOLDER: always public/
+    index index.php;
+    charset utf-8;
+
+    # --- TLS -----------------------------------------------------------------------------
+    ssl_certificate     /etc/letsencrypt/live/vs-connect.example.org/fullchain.pem;  # PLACEHOLDER
+    ssl_certificate_key /etc/letsencrypt/live/vs-connect.example.org/privkey.pem;    # PLACEHOLDER
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_timeout 1d;
+    ssl_session_cache   shared:vsc_tls:10m;
+    ssl_session_tickets off;
+    # No ssl_stapling: Let's Encrypt no longer runs OCSP, so it would only log warnings.
+
+    # --- General -------------------------------------------------------------------------
+    server_tokens off;                # no nginx version in headers and error pages
+    client_max_body_size 2m;          # largest form is Email templates; no web uploads
+    gzip off;                         # don't compress pages (they hold the CSRF token)
+
+    access_log /var/log/nginx/vs-connect.access.log vsc_redacted;
+    error_log  /var/log/nginx/vs-connect.error.log;
+
+    # Security headers: the app sends CSP, X-Frame-Options, X-Content-Type-Options,
+    # Referrer-Policy and HSTS on every page itself. Don't add them here at server level
+    # or in the PHP block, or browsers get them twice. Only the static-file blocks below
+    # add headers, because nginx serves those files without PHP. A location with any
+    # add_header ignores the server-level ones, so each block lists all of its own.
+
+    # --- Never serve hidden files (.env, .git, .htaccess, ...) ----------------------------
+    # Regex locations are checked in order and beat plain prefixes, so the two "never
+    # serve" blocks come first. Keep them first if you add locations.
+    location ~ /\. {
+        return 404;
+    }
+
+    # --- Any .php file other than /index.php: not run and not shown ---------------------------
+    # Also a regex listed before all the others, so no later block (such as the rate-limited
+    # one) can serve a stray .php file as text. The exact match "= /index.php" still wins.
+    location ~ \.php$ {
+        return 404;
+    }
+
+    # --- Everything else goes to Laravel ---------------------------------------------------
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # --- Sign-in, password reset, two-factor challenge and share pages -----------------------
+    # Same as "location /", plus the per-IP limit on POSTs defined at the top.
+    location ~ ^/(login|password/(email|reset)|two-factor-challenge)(/|$)|^/o/ {
+        limit_req zone=vsc_auth burst=20 nodelay;                # PLACEHOLDER: burst
+        limit_req_status 429;
+        # Refused requests are logged at "warn", below the error log's default level, so
+        # the error log never records their URL (a share-link token, for example).
+        # They still appear in the access log with status 429 and the token redacted.
+        # (If you lower this server's error_log level to warn or below, they come back.)
+        limit_req_log_level warn;
+        try_files $uri /index.php?$query_string;
+    }
+
+    # --- Built CSS, JS and fonts (file names change with every build) ------------------------
+    location /build/assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        gzip on;
+        gzip_types text/css application/javascript image/svg+xml;
+        access_log off;
+        try_files $uri =404;
+    }
+
+    location /build/ {
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        try_files $uri =404;
+    }
+
+    # --- Favicons and robots.txt ------------------------------------------------------------
+    location ~ ^/(favicon\.ico|favicon\.svg|apple-touch-icon\.png|robots\.txt)$ {
+        add_header Cache-Control "public, max-age=86400" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # --- Optional: health check (/up) only from this machine ---------------------------------
+    # location = /up {
+    #     allow 127.0.0.1;
+    #     allow ::1;
+    #     deny all;
+    #     try_files $uri /index.php?$query_string;
+    # }
+
+    # --- PHP: only public/index.php ever runs ----------------------------------------------
+    location = /index.php {
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;              # PLACEHOLDER
+        include fastcgi_params;       # Debian's file passes HTTPS, which the app needs
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param HTTP_PROXY "";  # ignore a client "Proxy:" header (httpoxy)
+        fastcgi_hide_header X-Powered-By;
+    }
+}

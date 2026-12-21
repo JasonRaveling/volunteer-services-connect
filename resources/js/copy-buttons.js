@@ -1,6 +1,7 @@
 // Clipboard helpers for the generated-email views.
 //  - .copy-button     -> copies its section's .email-text block as rich text (HTML),
-//    so colours/formatting paste into an email client (falls back to plain text).
+//    so colours/formatting paste into an email client, plus a text/plain copy for
+//    plain-text-only targets (falls back to writeText where ClipboardItem fails).
 //  - [data-copy-text] -> copies its data-copy-text value as plain text (To / Subject).
 // Feedback (A-21): the button shows "Copied" (or "Copy failed") as visible text, not
 // colour alone, and one shared polite live region announces e.g. "Subject copied".
@@ -89,8 +90,11 @@
                 }
 
                 try {
+                    // Both flavours: rich for email clients, plain text for plain-only
+                    // targets (a text field, a terminal), which would otherwise paste nothing.
                     const htmlBlob = new Blob([copyMe.innerHTML], { type: 'text/html' });
-                    await navigator.clipboard.write([new ClipboardItem({ 'text/html': htmlBlob })]);
+                    const textBlob = new Blob([copyMe.innerText], { type: 'text/plain' });
+                    await navigator.clipboard.write([new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })]);
                     succeeded(button);
                 } catch (err) {
                     // Fall back to plain text if a rich (HTML) clipboard write isn't supported.

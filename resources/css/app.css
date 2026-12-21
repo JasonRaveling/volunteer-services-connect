@@ -156,8 +156,8 @@
  * the one small component block. It is unlayered and prefixed with :root[data-theme]
  * because quill.snow.css (imported by template-editor.js) is unlayered too and hard-codes
  * #444 icons, #06c hover/active, #ccc borders and a fixed 13px Helvetica (T-021).
- * Active toggles also get an underline (aria-pressed, kept in sync by template-editor.js),
- * so the state isn't colour alone (T-036). Focus: the global outline on toolbar buttons;
+ * Active toggles also get a tinted fill and an underline (aria-pressed, see
+ * template-editor.js), so the state isn't colour alone (T-036, T-071). Focus: the global outline on toolbar buttons;
  * the editing area outlines its container, so there is one ring at a time.
  */
 :root[data-theme] {
@@ -172,6 +172,13 @@
 
     .ql-container.ql-snow {
         @apply rounded-b-md font-sans text-base;
+    }
+
+    /* Invalid body (aria-invalid on .ql-editor after a failed save): the same 2px red border
+       as x-input's invalid fields (T-080 follow-up). In forced colours the colour becomes
+       the system border colour and the 2px width still marks it, as for the other fields. */
+    .ql-container.ql-snow:has(> .ql-editor[aria-invalid="true"]) {
+        @apply border-2 border-red-600 dark:border-red-400;
     }
 
     .ql-container.ql-snow:focus-within {
@@ -231,10 +238,22 @@
         }
     }
 
-    .ql-snow.ql-toolbar {
-
+    /* On toggles (T-071): a tinted fill plus a 2px bar in the glyph colour, so "on" doesn't
+       rest on the glyph colour alone. The bar is >= 3:1 against both the fill and the
+       toolbar (light: indigo-700 on indigo-100 / gray-50; dark: indigo-300 on indigo-950 /
+       gray-800). Forced colours drop backgrounds and box-shadows, so there the button
+       becomes Highlight with HighlightText glyphs. .ql-toolbar is doubled to outrank the
+       dark hover/active rule above, whose :is() list counts as (0,6,0). */
+    .ql-snow.ql-toolbar.ql-toolbar {
         button[aria-pressed="true"] {
+            @apply bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300;
             box-shadow: inset 0 -2px 0 currentColor;
+
+            @media (forced-colors: active) {
+                forced-color-adjust: none;
+                background-color: Highlight;
+                color: HighlightText;
+            }
         }
     }
 

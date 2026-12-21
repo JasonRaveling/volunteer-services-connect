@@ -149,13 +149,14 @@ return [
     |--------------------------------------------------------------------------
     |
     | required: who must set up two-factor sign-in before using the app:
-    |   'off' (default: optional for everyone), 'admins', or 'all'.
+    |   'admins' (default: administrators only, Q-006), 'all', or 'off'
+    |   (optional for everyone).
     | notify: email users when their sign-in security changes.
     | prompt_snooze_days: how long "Not now" hides the admin set-up prompt.
     |
     */
     'two_factor' => [
-        'required' => env('TWO_FACTOR_REQUIRED', 'off'),
+        'required' => env('TWO_FACTOR_REQUIRED', 'admins'),
         'notify' => (bool) env('TWO_FACTOR_NOTIFY', true),
         'prompt_snooze_days' => 30,
     ],

@@ -25,6 +25,7 @@ class ActivityController extends Controller
         $activities = Activity::with(['causer', 'subject'])
             ->when(! $request->user()->can('admin'), fn (Builder $query) => $this->withoutUserSubjects($query))
             ->latest()
+            ->latest('id') // tiebreaker: entries made in the same second keep their order
             ->paginate(30)
             ->through(fn (Activity $activity) => [
                 'when' => $activity->created_at?->timezone($timezone)?->format($dateFormat),

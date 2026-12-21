@@ -15,17 +15,37 @@ class Setting extends Model
     /** @var list<string> */
     protected $fillable = ['key', 'value', 'type'];
 
-    /**
-     * Read a setting's value (or a default if it is not set).
-     */
-    public static function get(string $key, mixed $default = null): mixed
+    /** Container key for the settings loaded during the current request. */
+    private const CACHE = 'settings.values';
+
+    protected static function booted(): void
     {
-        return static::find($key)?->value ?? $default;
+        // A saved or deleted setting is visible at once (e.g. on the Settings page
+        // after Save), not only on the next request.
+        static::saved(fn () => static::flushCache());
+        static::deleted(fn () => static::flushCache());
     }
 
     /**
-     * Create or update a setting.
+     * Read a setting's value (or a default if it is not set). All settings are read
+     * with one query per request (scoped, so queue workers re-read per job), since
+     * pages such as the dashboard ask for the same settings many times (F-16).
      */
+    public static function get(string $key, mixed $default = null): mixed
+    {
+        if (! app()->bound(self::CACHE)) {
+            app()->scoped(self::CACHE, fn () => static::query()->pluck('value', 'key')->all());
+        }
+
+        return app(self::CACHE)[$key] ?? $default;
+    }
+
+    /** Forget the settings read so far in this request; the next get() reads them again. */
+    public static function flushCache(): void
+    {
+        app()->forgetInstance(self::CACHE);
+    }
+
     /**
      * Every allowed time format (config ivs.time_formats, flattened from its groups), for
      * validation.
@@ -66,6 +86,9 @@ class Setting extends Model
         return is_string($format) && in_array($format, self::responseDueDateFormats(), true) ? $format : $default;
     }
 
+    /**
+     * Create or update a setting.
+     */
     public static function set(string $key, mixed $value): void
     {
         static::updateOrCreate(['key' => $key], ['value' => $value]);

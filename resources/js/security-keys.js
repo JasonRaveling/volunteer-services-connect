@@ -101,11 +101,16 @@ import { focusVisibly } from './autofocus';
             field.value = JSON.stringify(encodeCredential(credential));
             form.submit(); // the server checks it and redirects
         } catch (error) {
+            // SecurityError: the browser won't use the site's relying party ID at this address
+            // (an IP address, or a host that doesn't match APP_URL / WEBAUTHN_ID). Retrying can't
+            // help, so say why (T-077).
             const message = error?.name === 'NotAllowedError' || error?.name === 'AbortError'
                 ? button.dataset.msgCancelled
                 : error?.name === 'InvalidStateError'
                     ? button.dataset.msgDuplicate
-                    : button.dataset.msgError;
+                    : error?.name === 'SecurityError'
+                        ? (button.dataset.msgMisconfigured || button.dataset.msgError)
+                        : button.dataset.msgError;
             setStatus(button, message);
             setBusy(button, false);
             (canFocus(returnTo) ? returnTo : button).focus();
@@ -128,25 +133,68 @@ import { focusVisibly } from './autofocus';
         });
     };
 
+    // The origins the server accepts keys from (data-allowed-origins on the element): the
+    // first of them if this page's origin isn't one, so the key step can only fail there;
+    // null when it's fine or unknown (T-077).
+    const acceptedOriginElsewhere = (el) => {
+        let allowed;
+        try {
+            allowed = JSON.parse(el?.dataset.allowedOrigins || 'null');
+        } catch {
+            return null;
+        }
+        if (!Array.isArray(allowed) || allowed.length === 0 || allowed.includes(window.location.origin)) return null;
+        return allowed[0];
+    };
+
+    // "Go to <a>address</a> and try there": the server-rendered <template> next to the status
+    // region, with its link pointed at the same page on the accepted origin. DOM methods only
+    // (CSP, no innerHTML). Falls back to plain text without the template.
+    const showWrongOrigin = (button, origin) => {
+        const url = origin + window.location.pathname + window.location.search;
+        const region = document.getElementById(button.dataset.status || '');
+        const template = document.getElementById(`${button.dataset.status}-wrong-origin`);
+        if (!region) return;
+        if (!(template instanceof HTMLTemplateElement)) {
+            region.textContent = url;
+            return;
+        }
+        const content = template.content.cloneNode(true);
+        const link = content.querySelector('[data-webauthn-origin-link]');
+        if (link) {
+            link.href = url;
+            link.textContent = url;
+        }
+        region.replaceChildren(content);
+    };
+
     const init = () => {
         // Choices that lead to a key ceremony (the set-up chooser): only where keys can work.
         if (window.isSecureContext && window.PublicKeyCredential && navigator.credentials) {
-            document.querySelectorAll('[data-webauthn-option]').forEach((el) => { el.hidden = false; });
-            // …and the line explaining why they're missing goes (T-042).
+            // …and the line explaining why they're missing goes (T-042). At an address the
+            // server won't accept keys from, a different line says where to go (T-077).
             document.querySelectorAll('[data-webauthn-unavailable]').forEach((el) => { el.hidden = true; });
+            const note = document.querySelector('[data-webauthn-wrong-origin-note]');
+            if (note && acceptedOriginElsewhere(note)) {
+                note.hidden = false;
+            } else {
+                document.querySelectorAll('[data-webauthn-option]').forEach((el) => { el.hidden = false; });
+            }
         }
 
         document.querySelectorAll('[data-webauthn]').forEach((button) => {
             let problem = null;
             if (!window.isSecureContext) problem = button.dataset.msgInsecure;
             else if (!window.PublicKeyCredential || !navigator.credentials) problem = button.dataset.msgUnsupported;
+            const origin = problem ? null : acceptedOriginElsewhere(button);
 
             const form = button.closest('form');
-            if (problem) {
+            if (problem || origin) {
                 button.hidden = true;
                 // Nothing to submit without a key, so hide fields like "Name for this key".
                 form?.querySelectorAll('[data-webauthn-needs-support]').forEach((el) => { el.hidden = true; });
-                setStatus(button, problem);
+                if (origin) showWrongOrigin(button, origin);
+                else setStatus(button, problem);
                 return;
             }
             button.addEventListener('click', () => run(button));

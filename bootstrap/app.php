@@ -30,4 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Never put a typed share passphrase into the session when validation fails
+        // (Laravel already leaves out the password fields).
+        $exceptions->dontFlash(['passphrase']);
     })->create();

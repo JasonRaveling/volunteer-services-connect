@@ -66,7 +66,8 @@ class ActivityPresenter
             $changes[] = [
                 'field' => self::fieldLabel($field),
                 'from' => self::displayValue($field, $old[$field] ?? null),
-                'to' => self::displayValue($field, $new[$field] ?? null),
+                // A removed share-link expiry reads "→ none" rather than ending in a bare arrow.
+                'to' => self::displayValue($field, $new[$field] ?? null) ?? ($field === 'share_expires_on' ? 'none' : null),
             ];
         }
 

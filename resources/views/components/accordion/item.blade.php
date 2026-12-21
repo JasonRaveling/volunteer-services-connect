@@ -6,10 +6,10 @@
 
 @php $tag = 'h'.max(2, min(6, (int) $level)); @endphp
 
-<div {{ $attributes }}>
+<div {{ $attributes->class('group/item') }}>
     <{{ $tag }} class="m-0">
         <button type="button" id="{{ $id }}-button" aria-expanded="{{ $open ? 'true' : 'false' }}" aria-controls="{{ $id }}" data-disclosure="accordion" @if ($autofocus) autofocus @endif
-            class="group flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent px-4 py-4 text-left text-base font-semibold text-gray-900 hover:bg-gray-50 sm:px-6 dark:text-gray-100 dark:hover:bg-gray-800">
+            class="group flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent px-4 py-4 group-first/item:rounded-t-lg group-last/item:not-aria-expanded:rounded-b-lg text-left text-base font-semibold text-gray-900 hover:bg-gray-50 sm:px-6 dark:text-gray-100 dark:hover:bg-gray-800">
             <span class="flex flex-wrap items-center gap-2">{{ $title }}</span>
             <x-icon name="expand" class="size-5 shrink-0 text-gray-600 transition-transform duration-200 group-aria-expanded:rotate-180 motion-reduce:transition-none dark:text-gray-400" />
         </button>

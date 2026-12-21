@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * When the policy (ivs.two_factor.required = admins|all) applies to the signed-in
- * user and they have no two-factor sign-in yet, send them to set it up. Off by
+ * user and they have no two-factor sign-in yet, send them to set it up. Admins by
  * default (Q-006). Only the pages needed to set it up (or leave) stay reachable.
  */
 class EnsureTwoFactorEnabled

@@ -7,9 +7,11 @@
              …
          </x-accordion.item>
      </x-accordion> --}}
+{{-- No overflow-hidden here: it clipped the buttons' focus outline (T-072). The first and
+     last buttons round their own corners instead, so the hover fill still fits the frame. --}}
 @props(['single' => true])
 
 <div @if ($single) data-accordion @endif
-    {{ $attributes->class('divide-y divide-gray-200 overflow-hidden rounded-lg bg-white ring-1 ring-gray-200 dark:divide-gray-800 dark:bg-gray-900 dark:ring-gray-800') }}>
+    {{ $attributes->class('divide-y divide-gray-200 rounded-lg bg-white ring-1 ring-gray-200 dark:divide-gray-800 dark:bg-gray-900 dark:ring-gray-800') }}>
     {{ $slot }}
 </div>
