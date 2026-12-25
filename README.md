@@ -145,10 +145,138 @@ response-due date and its format (used in the emails). Defaults live in
 the same file, not a setting); that name is also used as the app name in emails and as the
 mail "From" name (unless `MAIL_FROM_NAME` is set to something else).
 
-Email delivery (for password resets) is configured with the `MAIL_*`
-variables in `.env`. The local default (`MAIL_MAILER=log`) writes emails, including
-password-reset links, to `storage/logs/laravel.log`. Production uses SMTP — see
-[DEPLOYMENT.md](DEPLOYMENT.md).
+Everything else is set in `.env`, described below. `.env.example` holds values for local
+development. On a server, change the settings marked **Production** (DEPLOYMENT.md section 3
+walks through them), then run `php artisan config:cache`. While the configuration is cached,
+the app doesn't read `.env`, so run `config:cache` again after every change.
+
+How to read the tables:
+
+- **Default if unset** is what the app uses when the variable is missing from `.env` or
+  commented out. That can differ from the value in `.env.example`.
+- `true` and `false` can be written as `true`/`false` or `(true)`/`(false)`. `null` or an
+  empty value means "not set".
+- **Production:** in the description gives the value a live server needs, where it differs
+  from local development.
+
+Laravel's other standard options still work (Redis, Memcached, Amazon S3/SES/SQS, Postmark,
+Resend, Slack, MySQL/PostgreSQL connection details and so on), but VS Connect doesn't use or
+need them, so they aren't listed here. See
+[Laravel's configuration docs](https://laravel.com/docs/configuration) and the files in
+[`config/`](config).
+
+### App
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `APP_ENV` | `local`, `production`; `testing` is for the test suite only | `production` | **Production:** `production`. With `production` every link uses `https://`, HTTPS responses send a `Strict-Transport-Security` header, and `php artisan migrate`/`db:seed` ask for confirmation (add `--force`). Any value except `local` or `testing` (for example `staging`) builds every link from `APP_URL` instead of the address the browser asked for. The demo-data seeder only runs in `local` and `testing`. |
+| `APP_DEBUG` | `true`, `false` | `false` | `true` shows detailed error pages with code, file paths and `.env` values. **Production:** `false`. |
+| `APP_URL` | Full address with scheme, for example `https://vs-connect.example.org` | `http://localhost` | The app's public address. Outside `local`/`testing` every link (password resets, share links, notice emails, redirects) is built from it, never from the request's `Host` header. Its host is also the security-key domain (see `WEBAUTHN_ID`), and its origin is always allowed for security keys. **Production:** the public `https://` address. Locally, use `http://localhost:8000` and open exactly that address (`127.0.0.1` won't work for security keys). |
+| `APP_KEY` | `base64:` followed by 32 random bytes; create it with `php artisan key:generate` | none: pages fail with "No application encryption key" | Encrypts cookies (including the session cookie), authenticator-app secrets, and session data when `SESSION_ENCRYPT=true`. Required. Keep it secret, back it up, and never replace it without `APP_PREVIOUS_KEYS`: without the old key, everyone's authenticator app stops working. |
+| `APP_PREVIOUS_KEYS` | Old keys, comma separated | empty | When you rotate `APP_KEY`, put the old key here so data encrypted with it (authenticator secrets, cookies) can still be read. |
+| `APP_NAME` | Any text | `Laravel` | Not shown anywhere: the app is always called "VS Connect". It still names the session cookie and the cache prefix, and it is `MAIL_FROM_NAME`'s default. Changing it signs everyone out. Leave it as `"VS Connect"`. |
+| `APP_REPOSITORY_URL` | A web address, or empty | `https://github.com/JasonRaveling/volunteer-services-connect` | Source-code and licence links in the About dialog. A fork can point it at its own repository; set it empty (`APP_REPOSITORY_URL=`) to hide both links. |
+| `APP_LOCALE` | A language code | `en` | Language for Laravel's built-in messages. VS Connect is written in English only, so leave it `en`. |
+| `APP_FALLBACK_LOCALE` | A language code | `en` | Language used when a message is missing in `APP_LOCALE`. Leave it `en`. |
+| `APP_MAINTENANCE_DRIVER` | `file`, `cache` | `file` | Where `php artisan down` records maintenance mode. `file` is right for a single server. |
+| `APP_MAINTENANCE_STORE` | A cache store name, for example `database` | `database` | Only used when `APP_MAINTENANCE_DRIVER=cache`. |
+
+### Security and sign-in
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `TWO_FACTOR_REQUIRED` | `admins`, `all`, `off` (lower case) | `admins` | Who must set up two-factor sign-in before they can use the app: administrators only, everyone, or nobody (still optional for everyone). Any other value, including `Admins` or `true`, works like `off`. See DEPLOYMENT.md section 9. |
+| `TWO_FACTOR_NOTIFY` | `true`, `false` | `true` | Emails users when their sign-in security changes (two-factor turned on or off, reset by an administrator, recovery code used, security key added or removed). Needs a working mailer. If sending fails, the change still goes through and the error is logged. |
+| `WEBAUTHN_ID` | A host name only, no `https://` or port, for example `vs-connect.example.org` | The host of `APP_URL` | The domain security keys and passkeys are tied to (the WebAuthn "relying party ID"). It must be the `APP_URL` host or a parent domain of it. Changing it, or moving to another domain, means every user has to add their keys again. Set it only if the default is wrong. |
+| `WEBAUTHN_ORIGINS` | Full origins (`https://host` or `https://host:port`), comma separated | empty | Extra addresses allowed to use security keys, on top of the `APP_URL` origin. Rarely needed. |
+| `PASSKEYS_USER_HANDLE_SECRET` | A long random string | The value of `APP_KEY` | Secret used to make the anonymous user ID given to each new security key. Each key keeps the ID it was given, so changing this (or `APP_KEY`) doesn't break existing keys. Leave it unset. |
+| `AUTH_PASSWORD_TIMEOUT` | Seconds | `900` (15 minutes) | After someone re-enters their password to change their two-factor sign-in or security keys (or, as an administrator, to reset someone else's two-factor sign-in), they aren't asked for it again for this long. Signing in counts as entering it. |
+| `BCRYPT_ROUNDS` | A whole number from `4` to `31` | `12` | How much work hashing a password takes. Higher is slower to sign in and slower to crack. Keep `12` or more. Existing passwords keep working when it changes. |
+
+There is no trusted-proxy setting: the app trusts no proxy, so it ignores `X-Forwarded-*`
+headers. With the nginx setup in [DEPLOYMENT.md](DEPLOYMENT.md), nginx passes requests straight
+to PHP-FPM and PHP sees the real scheme and client address.
+
+### Sessions and cookies
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `SESSION_SECURE_COOKIE` | `true`, `false` | not set: cookies get the HTTPS-only flag only when they're set over an HTTPS connection | `true` makes browsers send the session, "remember me" and CSRF cookies only over HTTPS. **Production:** `true`. |
+| `SESSION_DRIVER` | `database`, `file`, `cookie` | `database` | Where sign-ins are stored. Keep `database`: when someone changes their password, their other sign-ins are deleted outright. With other drivers those sign-ins are still refused on their next request, but not deleted. |
+| `SESSION_LIFETIME` | Minutes | `120` | How long a sign-in lasts without any activity. |
+| `SESSION_EXPIRE_ON_CLOSE` | `true`, `false` | `false` | `true` ends the sign-in when the browser closes. |
+| `SESSION_ENCRYPT` | `true`, `false` | `false` | `true` also encrypts the stored session data. The session cookie is always encrypted either way. |
+| `SESSION_PATH` | A URL path | `/` | Path the session cookie applies to. Leave it `/`. |
+| `SESSION_DOMAIN` | A domain, or `null` | `null` (only the exact host that set it) | Leave it `null`. A value such as `.example.org` shares the sign-in cookie with every subdomain. |
+| `SESSION_SAME_SITE` | `lax`, `strict`, `none` | `lax` | When browsers send the session cookie with requests from other sites. Leave it `lax`. `none` also needs `SESSION_SECURE_COOKIE=true`. |
+| `SESSION_HTTP_ONLY` | `true`, `false` | `true` | `true` keeps the session cookie out of reach of page scripts. Keep it `true`. |
+| `SESSION_COOKIE` | A cookie name | Made from `APP_NAME` (with `"VS Connect"`: `vs-connect-session`) | Name of the session cookie. Changing it signs everyone out. |
+
+### Database
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `DB_CONNECTION` | `sqlite` | `sqlite` | VS Connect is built and tested on SQLite. Laravel's other drivers may work but aren't supported. |
+| `DB_DATABASE` | Path to the SQLite file: absolute, or relative to the project folder | `database/database.sqlite` | The database file. It must exist (`touch database/database.sqlite`) and be writable by the web server, outside `public/`. |
+| `DB_FOREIGN_KEYS` | `true`, `false` | `true` | Makes SQLite enforce links between records. Keep it `true`. |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` | Your database server's details | Depends on the driver | Only for MySQL, MariaDB, PostgreSQL or SQL Server. Ignored with `sqlite`, which is why they're commented out in `.env.example`. |
+
+### Mail
+
+Email delivery (password resets and sign-in security notices) uses the `MAIL_*` variables.
+The local default, `MAIL_MAILER=log`, writes every email, including password-reset links, to
+`storage/logs/laravel.log` instead of sending it. Production uses SMTP: see
+[DEPLOYMENT.md](DEPLOYMENT.md) section 4. Emails are sent straight away (no queue).
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `MAIL_MAILER` | `smtp`, `log`, `sendmail`, `array` | `log` | How email is sent. `log` writes it to the log file, `array` throws it away (tests), `sendmail` uses the server's sendmail. **Production:** `smtp`, so reset links are emailed and never land in log files. |
+| `MAIL_HOST` | A host name | `127.0.0.1` | Your SMTP server. |
+| `MAIL_PORT` | A port number, usually `587` or `465` | `2525` | Your SMTP server's port. |
+| `MAIL_SCHEME` | `smtp`, `smtps`, or `null` | `null` | Leave it `null` and the port decides: `465` uses TLS from the start, any other port starts plain and switches to TLS (STARTTLS) when the server offers it. `smtps` forces TLS from the start; `smtp` forces the plain start. |
+| `MAIL_USERNAME` | Text, or `null` | none | SMTP user name. |
+| `MAIL_PASSWORD` | Text, or `null` | none | SMTP password. Keep it only in `.env`. |
+| `MAIL_FROM_ADDRESS` | An email address | `hello@example.com` | Sender address of every email. **Production:** an address your SMTP provider lets you send from. |
+| `MAIL_FROM_NAME` | Any text | The value of `APP_NAME` | Sender name. While it equals `APP_NAME` (as in `.env.example`, `"${APP_NAME}"`), the app uses "VS Connect". Set other text to use that instead. |
+
+### Logging
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `LOG_LEVEL` | `debug`, `info`, `notice`, `warning`, `error`, `critical`, `alert`, `emergency` | `debug` | Least serious message that gets logged. **Production:** `warning`: `debug` logs far more, including personal data. |
+| `LOG_CHANNEL` | `stack`, `single`, `daily`, `stderr`, `syslog`, `errorlog`, `null` | `stack` | Where log messages go. `stack` sends them to every channel in `LOG_STACK`. |
+| `LOG_STACK` | Channel names, comma separated, for example `single` or `daily` | `single` | Channels used by `stack`. `single` writes to `storage/logs/laravel.log`; `daily` starts a new file each day. |
+| `LOG_DAILY_DAYS` | A number of days | `14` | How many daily log files `daily` keeps. |
+| `LOG_DEPRECATIONS_CHANNEL` | A channel name, or `null` | `null` | Where PHP and Laravel deprecation warnings go. `null` discards them. |
+
+### Cache, queue and unused services
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `CACHE_STORE` | `database`, `file` | `database` | Holds the counters that slow down repeated sign-in and two-factor attempts. Don't use `array` outside tests: it forgets them after every request. |
+| `CACHE_PREFIX` | Text | Made from `APP_NAME` (with `"VS Connect"`: `vs-connect-cache-`) | Prefix for cache keys. Only matters if several apps share one cache. |
+| `QUEUE_CONNECTION` | `database`, `sync` | `database` | VS Connect doesn't queue any work today, so this has no effect. (`composer dev` still starts a queue worker.) |
+| `BROADCAST_CONNECTION` | `log`, `null` | `null` | Not used by VS Connect. |
+| `FILESYSTEM_DISK` | `local` | `local` | Not used by VS Connect: it stores no uploaded files (the importer reads a file path you give it). |
+
+### First administrator
+
+Read only by `php artisan db:seed` (and `migrate --seed`), which creates the first admin
+account. When the configuration is cached, `.env` isn't read, so run `php artisan config:clear`
+before seeding.
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `ADMIN_EMAIL` | An email address | `admin@example.com` | Email (sign-in name) of the first admin. If a user with this email already exists, the seeder leaves it alone. |
+| `ADMIN_NAME` | Any text | `Administrator` | Display name of the first admin. |
+| `ADMIN_PASSWORD` | Any text | A random 16-character password, printed once | Password for unattended set-ups. If you set it, remove it from `.env` once the admin exists. |
+
+### Local development only
+
+| Variable | Accepted values | Default if unset | What it does |
+| --- | --- | --- | --- |
+| `APP_FAKER_LOCALE` | A Faker locale, for example `en_US` | `en_US` | Language and region of the made-up names in demo data and tests. |
+| `PHP_CLI_SERVER_WORKERS` | A whole number | `1` | How many PHP processes `php artisan serve` starts. Has no effect on a real web server. |
 
 ## Testing
 
@@ -157,8 +285,8 @@ php artisan test            # feature suite (in-memory SQLite)
 ./vendor/bin/pint           # code style
 ```
 
-The tests need an app key. Without a `.env` file, pass one inline:
-`APP_KEY=base64:$(head -c32 /dev/urandom | base64) php artisan test`.
+The tests don't read your `.env`: they load `.env.testing` (committed, with a test-only app
+key), so they run the same in a fresh checkout.
 
 ## Troubleshooting
 
@@ -166,8 +294,7 @@ The tests need an app key. Without a `.env` file, pass one inline:
   example `sudo apt install php8.4-sqlite3`) and try again.
 - **"Vite manifest not found"**: the front-end assets haven't been built. Run
   `npm install && npm run build` (or keep `npm run dev` running).
-- **"No application encryption key has been specified"**: run `php artisan key:generate`
-  (or pass `APP_KEY` as shown under Testing).
+- **"No application encryption key has been specified"**: run `php artisan key:generate`.
 - **Password-reset email never arrives locally**: that's expected with `MAIL_MAILER=log`. The
   link is in `storage/logs/laravel.log`.
 

@@ -51,13 +51,14 @@ sudo chmod -R ug+rw storage bootstrap/cache database
 ## 3. Environment
 
 `.env.example` is set up for local development. On a server, change these values in `.env`
-(each line says why):
+(each line says why). Every setting, with its accepted values and default, is described in
+[README.md → Configuration](README.md#configuration).
 
 ```ini
 APP_ENV=production             # turns on production behaviour (and forces https:// URLs, see below)
 APP_DEBUG=false                # never show stack traces: they reveal code, paths and .env values
 APP_URL=https://vs-connect.example.org  # used for links in emails (password resets); must be https
-APP_KEY=                       # set by `php artisan key:generate`; encrypts sessions and cookies
+APP_KEY=                       # set by `php artisan key:generate`; encrypts cookies and 2FA secrets
 
 LOG_LEVEL=warning              # `debug` logs far more than you need, including personal data
 
