@@ -1,5 +1,5 @@
 // "Contacted on" saves on the Emails page (T-085 §3, T-086) for congregations and
-// departments: no-reload save, one request per double-click, field errors take focus,
+// departments: no-reload save, "Saved" on the button for 2s (T-094), one request per double-click, field errors take focus,
 // network failures are reported, the no-JavaScript fallback, the history pages, and the
 // To/Subject add-ons (joined from 640px, stacked below).
 import { test, expect, signIn } from './fixtures.js';
@@ -26,6 +26,17 @@ async function parts(page) {
     };
 }
 
+// The shared polite live region (announce.js).
+const announcer = (page) => page.locator('[data-announcer]');
+
+// T-094: "Saved" (check icon + text) on the button, which keeps its name.
+async function expectSaved(button) {
+    await expect(button).toHaveAttribute('data-state', 'saved');
+    await expect(button).toHaveAccessibleName(/^Save contact date for .+/);
+    await expect(button.getByText('Saved', { exact: true })).toBeVisible();
+    await expect(button.locator('svg.icon-saved')).toBeVisible();
+}
+
 for (const item of ITEMS) {
     test.describe(`${item.kind}`, () => {
         test.beforeEach(async ({ page }) => {
@@ -34,27 +45,74 @@ for (const item of ITEMS) {
             await expect(page.locator(item.tab)).toHaveAttribute('aria-selected', 'true');
         });
 
-        test('saves without reloading, announces once, updates the summary', async ({ page }) => {
+        test('saves without reloading, shows Saved on the button, announces once, updates the summary', async ({ page }) => {
             const { input, button, status, last } = await parts(page);
             await page.evaluate(() => { window.__noReload = true; });
             const today = await input.getAttribute('max');
             await expect(input).toHaveValue(today);
             await expect(status).toBeEmpty();
+            await expect(button).not.toHaveAttribute('data-state', /.*/);
+            await expect(button).toHaveAccessibleName(/^Save contact date for .+/);
+            await expect(button.getByText('Saved', { exact: true })).toBeHidden();
+            await expect(button.locator('svg.icon-saved')).toBeHidden();
+            // The live region exists, empty, before the first save.
+            await expect(announcer(page)).toBeAttached();
+            await expect(announcer(page)).toBeEmpty();
+            const name = await openForm(page).getAttribute('data-contact-name');
+            const width = (await button.boundingBox()).width;
+            // Count the announcer's non-empty texts: once per save.
+            await page.evaluate(() => {
+                window.__said = [];
+                new MutationObserver(() => {
+                    const text = document.querySelector('[data-announcer]').textContent;
+                    if (text) window.__said.push(text);
+                }).observe(document.querySelector('[data-announcer]'), { childList: true, characterData: true, subtree: true });
+            });
 
             const requests = [];
             page.on('request', (r) => { if (r.url().includes('/contacts')) requests.push(r); });
             await button.focus();
             await page.keyboard.press('Enter');
 
-            await expect(status).toHaveText('Contact date saved.');
+            await expectSaved(button);
+            await expect(announcer(page)).toHaveText(`Contact date saved for ${name}.`);
             await expect(last).toContainText(/^Last contacted .+ by .+\.$/);
             await expect(last.locator('time')).toHaveAttribute('datetime', today);
             await expect(button).toBeFocused();
             await expect(button).not.toHaveAttribute('aria-disabled', /.*/);
             expect(await page.evaluate(() => window.__noReload)).toBe(true);
             expect(requests).toHaveLength(1);
-            // The status line was in the DOM (empty) before the save; the check icon is decorative.
+            // No success line, and no empty space under the row (T-093).
+            await expect(status).toBeEmpty();
+            expect((await status.boundingBox())?.height ?? 0).toBe(0);
+            await expect(openForm(page).getByText('Contact date saved', { exact: false })).toHaveCount(0);
+            // The width doesn't jump; the check icon is decorative.
+            expect(Math.abs((await button.boundingBox()).width - width)).toBeLessThan(1);
+            await expect(button.locator('svg.icon-saved')).toHaveAttribute('aria-hidden', 'true');
+
+            // Back to "Save" after about 2s, focus still on the button.
+            await expect(button).not.toHaveAttribute('data-state', /.*/, { timeout: 4000 });
+            await expect(button.getByText('Save', { exact: true })).toBeVisible();
+            await expect(button.locator('svg.icon-saved')).toBeHidden();
+            await expect(button).toBeFocused();
+            expect(await page.evaluate(() => window.__said)).toEqual([`Contact date saved for ${name}.`]);
+        });
+
+        test('an older date shows Saved and keeps its note as text', async ({ page }) => {
+            const { input, button, status, last } = await parts(page);
+            const today = await input.getAttribute('max');
+            await button.click();
+            await expectSaved(button);
+            await expect(last.locator('time')).toHaveAttribute('datetime', today);
+
+            await input.fill('2020-01-01');
+            // Changing the date clears "Saved".
+            await expect(button).not.toHaveAttribute('data-state', /.*/);
+            await button.click();
+            await expectSaved(button);
+            await expect(status).toHaveText(/^\s*Saved January 1, 2020\. The last contact is still .+ by .+\.$/);
             await expect(status.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+            await expect(last.locator('time')).toHaveAttribute('datetime', today);
         });
 
         test('a double-click sends one request', async ({ page }) => {
@@ -66,7 +124,8 @@ for (const item of ITEMS) {
                 await route.continue();
             });
             await button.dblclick();
-            await expect(status).toHaveText('Contact date saved.');
+            await expectSaved(button);
+            await expect(status).toBeEmpty();
             expect(count).toBe(1);
         });
 
@@ -86,7 +145,8 @@ for (const item of ITEMS) {
             // A good save clears it.
             await input.fill(await input.getAttribute('max'));
             await openForm(page).locator('button[type="submit"]').click();
-            await expect(status).toHaveText('Contact date saved.');
+            await expectSaved(openForm(page).locator('button[type="submit"]'));
+            await expect(status).toBeEmpty();
             await expect(input).not.toHaveAttribute('aria-invalid', /.*/);
             await expect(page.locator(`#${errorId}`)).toBeHidden();
             expect(await input.getAttribute('aria-describedby')).not.toContain(errorId);
@@ -99,6 +159,8 @@ for (const item of ITEMS) {
             await expect(status).toHaveText("Couldn't save the contact date. Check your connection and try again.");
             await expect(status).toHaveAttribute('data-state', 'error');
             await expect(button).toBeFocused();
+            // No "Saved" flash on an error.
+            await expect(button).not.toHaveAttribute('data-state', /.*/);
         });
 
         test('a deleted item and an expired session get their own messages', async ({ page }) => {
@@ -122,7 +184,8 @@ for (const item of ITEMS) {
         test('the history link goes to the page with the history table', async ({ page }) => {
             const { button, status, form } = await parts(page);
             await button.click();
-            await expect(status).toHaveText('Contact date saved.');
+            await expectSaved(button);
+            await expect(status).toBeEmpty();
             await form.getByRole('link', { name: /^View contact history for / }).click();
 
             await expect(page).toHaveURL(new RegExp(`/${item.kind}s/\\d+#contact-history$`));
@@ -191,7 +254,8 @@ test.describe('Tab order in an open congregation panel', () => {
         for (let i = 0; i < 14 && seen.length < 7; i += 1) {
             const name = await page.evaluate(() => {
                 const el = document.activeElement;
-                return el.id && el.tagName === 'INPUT' ? el.id : (el.getAttribute('aria-label') || el.textContent).trim().replace(/\s+/g, ' ');
+                // innerText: skips the Save button's hidden "Saved" text (T-094).
+                return el.id && el.tagName === 'INPUT' ? el.id : (el.getAttribute('aria-label') || el.innerText).trim().replace(/\s+/g, ' ');
             });
             if (seen.at(-1) !== name) seen.push(name);
             await page.keyboard.press('Tab');
@@ -228,7 +292,13 @@ test.describe('without JavaScript', () => {
         await input.fill(await input.getAttribute('max'));
         await form.locator('button[type="submit"]').click();
         await expect(page).toHaveURL(/\?open=c3$/);
-        await expect(page.locator('#boe-3-contact-status')).toHaveText('Contact date saved.');
+        // The button is rendered "Saved" (until the next load); no success line (T-094).
+        const button = form.locator('button[type="submit"]');
+        await expect(button).toHaveAttribute('data-state', 'saved');
+        await expect(button).toHaveAccessibleName('Save contact date for Lakeview Congregation');
+        await expect(button.getByText('Saved', { exact: true })).toBeVisible();
+        await expect(page.locator('#boe-3-contact-status')).toBeEmpty();
+        await expect(page.getByText('Contact date saved')).toHaveCount(0);
         await expect(page.locator('#boe-3-button')).toBeFocused();
     });
 });

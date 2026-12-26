@@ -1,11 +1,19 @@
 // "Contacted on" forms on the Emails page (T-085 §3, T-086), for congregations and
 // departments alike (partials/contact-form). Saves with fetch so the page doesn't reload;
-// without JavaScript the form posts normally. Results go to the form's own status line
-// (role=status, in the DOM from page load), validation errors to the date field, which
-// takes focus. Text is set with textContent only, never as HTML.
+// without JavaScript the form posts normally. A save shows "Saved" on the button for 2s, like
+// the Copy buttons (data-state="saved"; the markup swaps the text and icon), and is announced
+// in the shared live region (T-094). Errors, and the note that an older date didn't change
+// the latest, go to the form's own status line (role=status, in the DOM from page load);
+// validation errors go to the date field, which takes focus. Text is set with textContent
+// only, never as HTML.
 // Framework-free: state lives in data-state / aria-*; no framework class names.
+import { announce, ensureAnnouncer } from './announce';
+
 (() => {
     'use strict';
+
+    // Same as the Copy buttons (copy-buttons.js).
+    const FEEDBACK_MS = 2000;
 
     const MESSAGES = {
         network: "Couldn't save the contact date. Check your connection and try again.",
@@ -74,10 +82,26 @@
 
     const noun = (form) => form.dataset.contactNoun || 'item';
 
+    // "Saved" on the button for FEEDBACK_MS; a new save restarts it. The button keeps its
+    // accessible name ("Save contact date for …"): the markup only visually swaps the text.
+    const showSaved = (button) => {
+        button.dataset.state = 'saved';
+        clearTimeout(button.savedTimer);
+        button.savedTimer = setTimeout(() => {
+            if (button.dataset.state === 'saved') delete button.dataset.state;
+        }, FEEDBACK_MS);
+    };
+
+    const clearSaved = (button) => {
+        clearTimeout(button.savedTimer);
+        if (button.dataset.state === 'saved') delete button.dataset.state;
+    };
+
     const save = async (form) => {
         const { button } = parts(form);
         if (button.dataset.state === 'saving') return;
 
+        clearSaved(button);
         button.dataset.state = 'saving';
         button.setAttribute('aria-disabled', 'true');
         clearStatus(form);
@@ -113,7 +137,14 @@
 
         if (response.ok && data?.last) {
             updateSummary(form, data.last);
-            setStatus(form, 'saved', data.message || 'Contact date saved.');
+            showSaved(button);
+            if (data.became_latest === false && data.message) {
+                // An older date: the summary didn't change, so say why (the status line
+                // announces it; no second announcement).
+                setStatus(form, 'saved', data.message);
+            } else {
+                announce(`Contact date saved for ${form.dataset.contactName || noun(form)}.`);
+            }
         } else if (response.status === 422) {
             showError(form, data?.errors?.contacted_on?.[0] || data?.message || MESSAGES.network);
         } else if (response.status === 429) {
@@ -143,6 +174,19 @@
         if (form && event.target.matches('[data-contact-input]')) {
             clearStatus(form);
             clearError(form);
+            // "Saved" no longer describes the date in the field.
+            clearSaved(parts(form).button);
         }
     });
+
+    // The live region must exist before the first message, or screen readers miss it.
+    const init = () => {
+        if (document.querySelector('[data-contact-form]')) ensureAnnouncer();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
 })();

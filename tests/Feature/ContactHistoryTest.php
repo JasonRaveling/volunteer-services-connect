@@ -245,10 +245,19 @@ class ContactHistoryTest extends TestCase
 
         $this->actingAs($this->user)->post($this->storeUrl($model), ['contacted_on' => '2026-12-18'])
             ->assertRedirect(route('dashboard', ['open' => $key]))
-            ->assertSessionHas('contact_status', ['key' => $key, 'message' => 'Contact date saved.']);
+            ->assertSessionHas('contact_status', ['key' => $key, 'message' => 'Contact date saved.', 'became_latest' => true]);
 
+        // A plain save: the button shows "Saved" (icon + text), with no success line (T-094).
+        $prefix = $kind === 'congregation' ? 'boe-0' : 'ov-0';
+        $html = $this->get(route('dashboard', ['open' => $key]))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<button type="submit" data-contact-submit\s+data-state="saved"[^>]*><svg class="icon icon-saved[^>]*aria-hidden="true".*?<\/svg>\s*<span[^>]*>Save<\/span><span aria-hidden="true"[^>]*>Saved<\/span><span class="sr-only"> contact date for '.preg_quote(e($model->name), '/').'<\/span><\/button>/s', $html);
+        $this->assertStringNotContainsString('Contact date saved', $html);
+        $this->assertMatchesRegularExpression('/<p id="'.$prefix.'-contact-status" role="status"\s+class="[^"]*" data-contact-status><\/p>/', $html);
+
+        // An older date: the button shows "Saved" and the note stays as text.
         $html = $this->followingRedirects()->post($this->storeUrl($model), ['contacted_on' => '2026-12-17'])->assertOk()->getContent();
         $this->assertStringContainsString('Saved December 17, 2026. The last contact is still December 18, 2026 by Jason Desk.', $html);
+        $this->assertMatchesRegularExpression('/data-contact-submit\s+data-state="saved"/', $html);
         // That item is open, its button focused (T-036), and the summary shows the latest.
         $this->assertMatchesRegularExpression('/aria-expanded="true" aria-controls="(boe|ov)-0" data-disclosure="accordion"\s+autofocus/', $html);
         $this->assertStringContainsString('Last contacted <time datetime="2026-12-18">December 18, 2026</time> by Jason Desk.', $html);
@@ -390,7 +399,8 @@ class ContactHistoryTest extends TestCase
         $this->assertStringContainsString('<form method="POST" action="'.e($this->storeUrl($model)).'"', $html);
         $this->assertStringContainsString('<label for="'.$prefix.'-contacted-on"', $html);
         $this->assertStringContainsString('>Contacted on</label>', $html);
-        $this->assertStringContainsString('Save<span class="sr-only"> contact date for '.e($model->name).'</span>', $html);
+        // Not "Saved" until a save; the name is "Save contact date for …" in both states.
+        $this->assertMatchesRegularExpression('/<button type="submit" data-contact-submit\s+class="[^"]*"><svg class="icon icon-saved [^"]*hidden.*?<\/svg>\s*<span class="group-data-\[state=saved\]:sr-only">Save<\/span><span aria-hidden="true" class="hidden group-data-\[state=saved\]:inline">Saved<\/span><span class="sr-only"> contact date for '.preg_quote(e($model->name), '/').'<\/span><\/button>/s', $html);
         $this->assertStringContainsString('<p id="'.$prefix.'-contact-status" role="status"', $html);
         $this->assertStringContainsString('Last contacted <time datetime="2026-12-19">December 19, 2026</time> by Jason Desk.', $html);
         $this->assertStringContainsString('href="'.e($model->contactShowRoute()).'#contact-history"', $html);
