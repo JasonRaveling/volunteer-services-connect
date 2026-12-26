@@ -14,13 +14,14 @@
             <x-slot:head>
                 <x-table.th>Name</x-table.th>
                 <x-table.th>Overseer(s)</x-table.th>
+                <x-table.th>Last contacted</x-table.th>
                 <x-table.th>Volunteers</x-table.th>
                 <x-table.th class="text-right"><span class="sr-only">Actions</span></x-table.th>
             </x-slot:head>
 
             @foreach ($departments as $department)
                 <x-table.row>
-                    <x-table.th scope="row">{{ $department->name }}</x-table.th>
+                    <x-table.th scope="row"><x-link :href="route('departments.show', $department)">{{ $department->name }}</x-link></x-table.th>
                     <x-table.td :nowrap="false" class="min-w-48">
                         @forelse ($department->overseers as $overseer)
                             {{ $overseer->name }}@if ($overseer->email) ({{ $overseer->email }})@endif{{ ! $loop->last ? ',' : '' }}
@@ -28,6 +29,7 @@
                             <x-badge variant="danger">None</x-badge>
                         @endforelse
                     </x-table.td>
+                    @include('partials.contact-last-cell', ['contactable' => $department])
                     <x-table.td>{{ $department->volunteers_count }}</x-table.td>
                     <x-table.td actions>
                         <div class="inline-flex gap-1">

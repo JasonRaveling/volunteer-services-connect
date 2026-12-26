@@ -104,7 +104,11 @@ class SecurityKeyTest extends TestCase
             ->assertSee('<template id="key-status-wrong-origin">Security keys don&#039;t work at this address. Go to <a href="#" class="', false)
             ->assertSee('[overflow-wrap:anywhere]" data-webauthn-origin-link="data-webauthn-origin-link"></a> and try there (you may need to sign in again).</template>', false)
             ->assertDontSee('data-msg-wrong-origin', false)
-            ->assertSee('data-msg-misconfigured="Security keys can&#039;t be used at this address because the site&#039;s address settings don&#039;t match it.', false);
+            ->assertSee('data-msg-misconfigured="Security keys can&#039;t be used at this address because the site&#039;s address settings don&#039;t match it.', false)
+            // T-091: same host, other scheme or port; the script fills in the placeholders.
+            ->assertSee('data-msg-wrong-scheme="Security keys can&#039;t be used here because the site&#039;s address setting doesn&#039;t match this page: it&#039;s set to :configured, but this page is :current (:current_scheme instead of :configured_scheme). Ask an administrator to set APP_URL to :current."', false)
+            ->assertSee('data-msg-wrong-port="Security keys can&#039;t be used here because the site&#039;s address setting doesn&#039;t match this page: it&#039;s set to :configured, but this page is :current (port :current_port instead of :configured_port). Ask an administrator to set APP_URL to :current."', false)
+            ->assertSee('<div id="key-status" role="status" class="mt-2 text-sm [overflow-wrap:anywhere]">', false);
     }
 
     public function test_the_chooser_has_a_hidden_note_for_an_address_that_cannot_use_keys(): void
@@ -115,7 +119,7 @@ class SecurityKeyTest extends TestCase
         $user = User::factory()->create();
 
         $html = $this->signedIn($user)->get(route('profile.two-factor.start'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<p class="[^"]*" data-webauthn-wrong-origin-note data-allowed-origins="\[&quot;http:\/\/localhost:8000&quot;\]" hidden>\s*Security keys and passkeys aren\'t offered at this address\. To use one, go to <a href="http:\/\/localhost:8000\/profile\/two-factor" class="[^"]*\[overflow-wrap:anywhere\]">http:\/\/localhost:8000\/profile\/two-factor<\/a> \(you may need to sign in again\)\./', $html);
+        $this->assertMatchesRegularExpression('/<p class="[^"]*" data-webauthn-wrong-origin-note data-allowed-origins="\[&quot;http:\/\/localhost:8000&quot;\]"\s+data-msg-wrong-scheme="[^"]*\(:current_scheme instead of :configured_scheme\)[^"]*"\s+data-msg-wrong-port="[^"]*\(port :current_port instead of :configured_port\)[^"]*"\s+hidden>\s*Security keys and passkeys aren\'t offered at this address\. To use one, go to <a href="http:\/\/localhost:8000\/profile\/two-factor" class="[^"]*\[overflow-wrap:anywhere\]">http:\/\/localhost:8000\/profile\/two-factor<\/a> \(you may need to sign in again\)\./', $html);
 
         config(['passkeys.allowed_origins' => []]);
         $this->get(route('profile.two-factor.start'))->assertOk()->assertDontSee('data-webauthn-wrong-origin-note', false);

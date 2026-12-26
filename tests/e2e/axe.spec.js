@@ -13,6 +13,9 @@ const resolve = (path) => (typeof path === 'function' ? path(fixtures()) : path)
 
 const adminPages = [
         ['dashboard', '/'],
+        ['dashboard with a congregation open', '/?open=c1'],
+        ['dashboard with a department open', '/?open=d1'],
+        ['dashboard assigned to me', '/?assigned=me'],
         ['volunteers', '/volunteers'],
         ['volunteers page 2', '/volunteers?page=2'],
         ['add volunteer', '/volunteers/create'],
@@ -20,9 +23,13 @@ const adminPages = [
         ['departments', '/departments'],
         ['add department', '/departments/create'],
         ['edit department with share section', (f) => `/departments/${f.share.lockedDepartmentId}/edit`],
+        ['department page with history', '/departments/1'],
+        ['department page without history', '/departments/6'],
         ['congregations', '/congregations'],
         ['add congregation', '/congregations/create'],
         ['edit congregation', '/congregations/1/edit'],
+        ['congregation page with history', '/congregations/1'],
+        ['congregation page without history', '/congregations/8'],
         ['users', '/users'],
         ['add user', '/users/create'],
         ['edit user with two-factor', (f) => `/users/${f.twoFactor.id}/edit`],
@@ -46,6 +53,8 @@ const twoFactorUserPages = [
     ['rename security key', (f) => `/profile/two-factor/keys/${f.twoFactor.keyId}/edit`, true],
     ['turn off two-factor', '/profile/two-factor/disable', true],
     ['new recovery codes', '/profile/two-factor/recovery-codes/new', true],
+    // This user has no congregations assigned: the filter's empty state (T-089).
+    ['dashboard assigned to me, none assigned', '/?assigned=me', false],
 ];
 
 for (const theme of ['light', 'dark']) {
@@ -166,7 +175,7 @@ for (const theme of ['light', 'dark']) {
                     const path = resolve(pathOrFn);
                     if (confirm) await gotoConfirmingPassword(page, path, fixtures().twoFactor.password);
                     else await page.goto(path);
-                    expect.soft(new URL(page.url()).pathname, name).toBe(path);
+                    expect.soft(new URL(page.url()).pathname, name).toBe(path.split('?')[0]);
                     await expectNoAxeViolations(page, `${name} (${theme})`, { soft: true });
                 }
             });

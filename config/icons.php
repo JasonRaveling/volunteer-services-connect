@@ -45,6 +45,10 @@ return [
         'authenticator-app' => 'solid/qrcode',
         'security-key' => 'solid/key',
         'selected' => 'solid/check', // theme menu: the chosen item (T-041)
+        // Emails page (T-086): the assigned user, and "Contacted on" save results.
+        'assignee' => 'solid/user',
+        'saved' => 'solid/circle-check',
+        'save-failed' => 'solid/circle-exclamation',
     ],
 
 ];

@@ -7,9 +7,12 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\SignInSecurityChanged;
 use App\Support\TwoFactor;
+use App\Support\TwoFactorPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** T-020: admin set-up prompt, optional enforcement, security notice emails. */
@@ -100,7 +103,7 @@ class TwoFactorPolicyTest extends TestCase
      * Loads config/ivs.php's policy as the app would with TWO_FACTOR_REQUIRED set to
      * $value (null = not set at all). phpunit.xml pins it to 'off' for the other tests.
      */
-    private function policyFromEnv(?string $value): string
+    private function policyFromEnv(?string $value): mixed
     {
         $saved = [getenv('TWO_FACTOR_REQUIRED'), $_ENV['TWO_FACTOR_REQUIRED'] ?? null, $_SERVER['TWO_FACTOR_REQUIRED'] ?? null];
         $set = function (string|false|null $env, ?string $e, ?string $s): void {
@@ -156,6 +159,94 @@ class TwoFactorPolicyTest extends TestCase
 
         $this->actingAs($admin)->get(route('dashboard'))->assertOk()
             ->assertSee('tfa-prompt-heading', false); // the "Not now" prompt, not enforcement
+    }
+
+    // --- Unknown values fail closed (T-087, Q-028) ---
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function knownValues(): array
+    {
+        return [
+            'Off' => ['Off', TwoFactorPolicy::OFF],
+            'OFF with spaces' => ['  OFF ', TwoFactorPolicy::OFF],
+            'Admins' => ['Admins', TwoFactorPolicy::ADMINS],
+            'ADMINS with a tab' => ["\tADMINS", TwoFactorPolicy::ADMINS],
+            'All' => ['All', TwoFactorPolicy::ALL],
+            'all with spaces' => [' all ', TwoFactorPolicy::ALL],
+        ];
+    }
+
+    #[DataProvider('knownValues')]
+    public function test_known_values_work_in_any_case_and_with_spaces(string $value, string $expected): void
+    {
+        Log::spy();
+        $this->policyFromEnv($value);
+
+        $this->assertSame($expected, TwoFactorPolicy::current());
+        Log::shouldNotHaveReceived('warning');
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function unknownValues(): array
+    {
+        return [
+            'typo' => ['admin'],
+            'true' => ['true'],
+            'false' => ['false'],
+            'empty' => [''],
+            'only spaces' => ['   '],
+            'null' => ['null'],
+            'yes' => ['yes'],
+        ];
+    }
+
+    #[DataProvider('unknownValues')]
+    public function test_an_unknown_value_requires_two_factor_for_everyone(string $value): void
+    {
+        Log::spy();
+        $this->policyFromEnv($value);
+        $staff = User::factory()->create();
+
+        $this->assertSame(TwoFactorPolicy::ALL, TwoFactorPolicy::current());
+        $this->assertTrue($staff->mustUseTwoFactor());
+        $this->actingAs($staff)->get(route('dashboard'))->assertRedirect(route('profile.two-factor.start'));
+        $this->get(route('profile.two-factor.start'))->assertOk()
+            ->assertSee('Two-factor sign-in is required for your account.');
+
+        Log::shouldHaveReceived('warning')->once()
+            ->withArgs(fn (string $message) => str_contains($message, 'TWO_FACTOR_REQUIRED')
+                && str_contains($message, 'required for everyone'));
+    }
+
+    public function test_the_warning_names_the_value_and_is_logged_once_not_per_request(): void
+    {
+        Log::spy();
+        config(['ivs.two_factor.required' => 'Admin']);
+        $staff = User::factory()->create();
+
+        $this->actingAs($staff);
+        foreach (range(1, 3) as $request) {
+            $this->get(route('dashboard'))->assertRedirect(route('profile.two-factor.start'));
+        }
+
+        Log::shouldHaveReceived('warning')->once()
+            ->withArgs(fn (string $message) => str_contains($message, '"Admin"'));
+
+        // A different bad value is a new problem, so it gets its own warning.
+        config(['ivs.two_factor.required' => 'everyone']);
+        TwoFactorPolicy::current();
+        Log::shouldHaveReceived('warning')->twice();
+    }
+
+    public function test_unset_still_means_admins(): void
+    {
+        Log::spy();
+
+        $this->assertSame(TwoFactorPolicy::ADMINS, $this->policyFromEnv(null));
+        $this->assertSame(TwoFactorPolicy::ADMINS, TwoFactorPolicy::current());
+        $this->assertFalse(User::factory()->create()->mustUseTwoFactor());
+        $this->assertTrue(User::factory()->create(['is_admin' => true])->mustUseTwoFactor());
+        Log::shouldNotHaveReceived('warning');
     }
 
     public function test_the_chooser_shows_the_required_notice_after_its_heading(): void

@@ -8,14 +8,18 @@ and a single-file **SQLite** database. No containers or external database server
 - PHP 8.4.1+ with the usual Laravel extensions (`pdo_sqlite`, `mbstring`, `xml`, `dom`, `curl`,
   `zip`, `gd`, `bcmath`, `intl`)
 - Composer
-- Node.js 20.19+ or 22.12+ (to build front-end assets; required by Vite 8 and laravel-vite-plugin 3)
+- Node.js 20.19+ or 22.12+, only on the computer that builds the front-end assets (required by
+  Vite 8 and laravel-vite-plugin 3). That can be the server, or your own computer if you'd rather
+  not install Node on the server (see "Building the assets on another computer" below).
 - nginx and PHP-FPM
 - SQLite 3
 
 ## 2. First deploy
 
 ```sh
-# As the deploy user, in your web root (e.g. /var/www/vs-connect):
+# As the deploy user, in the app's folder (e.g. /var/www/vs-connect), outside the web root.
+# Never clone into public_html, and never copy public/ somewhere else: nginx's root points at
+# the app's own public/ subfolder (see "Web root" in section 5).
 git clone <repo-url> .
 git checkout main
 
@@ -29,7 +33,7 @@ php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --force --seed     # schema + settings + first admin (SAVE the printed password)
 
-# Front-end assets
+# Front-end assets (or build them on another computer: see below)
 npm ci && npm run build
 
 # Cache config/routes/views for production
@@ -38,47 +42,68 @@ php artisan route:cache
 php artisan view:cache
 ```
 
+### Building the assets on another computer
+
+The server doesn't need Node. You can build the CSS and JavaScript on your own computer and
+copy only the result, `public/build/`, to the server:
+
+1. On the server: `git pull` (or `git clone` the first time) and
+   `composer install --no-dev --optimize-autoloader`, as above.
+2. On your computer, check out **the same commit** as the server (compare `git rev-parse HEAD`
+   on both), then build:
+
+   ```sh
+   npm ci && npm run build
+   ```
+
+3. Copy the build folder, and nothing else, to the server:
+
+   ```sh
+   rsync -av --delete --chmod=D755,F644 public/build/ user@server:/var/www/vs-connect/public/build/
+   ```
+
+   The trailing slashes matter: they copy the folder's contents into the server's
+   `public/build/`. `--delete` removes old hashed files, and `--chmod` leaves them readable by
+   nginx and PHP-FPM whoever owns them. The first time, add `-n` (`--dry-run`) to see what would
+   be copied and deleted. Run it as your deploy user, not root.
+4. On the server: re-cache (`php artisan config:cache && php artisan route:cache && php artisan
+   view:cache`) and reload PHP-FPM, as in section 7.
+
+Two things never to copy:
+
+- **`public/hot`.** `npm run dev` creates it on your computer, and while it exists the app loads
+  its CSS and JavaScript from your computer's Vite dev server instead of `public/build/`, so
+  every page breaks. The command above never sends it. If the server has one, delete it.
+- **The whole app folder.** Never rsync your working copy over the server's: it would replace or
+  delete the server's `.env`, its `database/database.sqlite` and `storage/` (logs and caches).
+  Code arrives through `git pull`; only `public/build/` is copied.
+
 ### Permissions
 
-PHP-FPM (e.g. `www-data`) must be able to write `storage/`, `bootstrap/cache/`, and the SQLite
-database directory:
+PHP-FPM (e.g. `www-data`, or the pool's own user, see section 5) must be able to write
+`storage/`, `bootstrap/cache/`, and the SQLite database directory:
 
 ```sh
 sudo chown -R www-data:www-data storage bootstrap/cache database
 sudo chmod -R ug+rw storage bootstrap/cache database
 ```
 
+On a server shared with other sites, also remove other users' access
+(`sudo chmod -R o-rwx storage bootstrap/cache database`, `sudo chgrp www-data .env && sudo chmod 640 .env`) and see
+"A dedicated system user" in section 5: while every site's PHP runs as `www-data`, file
+permissions can't keep them apart.
+
 ## 3. Environment
 
-`.env.example` is set up for local development. On a server, change these values in `.env`
-(each line says why). Every setting, with its accepted values and default, is described in
-[README.md → Configuration](README.md#configuration).
+`.env.example` is set up for local development. On a server, go through the tables in
+[README.md → Configuration](README.md#configuration) and change every setting marked
+**Production** (at least `APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_LEVEL`,
+`SESSION_SECURE_COOKIE` and the mail settings in section 4). `APP_KEY` is set by
+`php artisan key:generate` in section 2. To choose the first admin's email and password instead
+of getting a random password printed, see "First administrator" in the same tables.
 
-```ini
-APP_ENV=production             # turns on production behaviour (and forces https:// URLs, see below)
-APP_DEBUG=false                # never show stack traces: they reveal code, paths and .env values
-APP_URL=https://vs-connect.example.org  # used for links in emails (password resets); must be https
-APP_KEY=                       # set by `php artisan key:generate`; encrypts cookies and 2FA secrets
-
-LOG_LEVEL=warning              # `debug` logs far more than you need, including personal data
-
-SESSION_SECURE_COOKIE=true     # only send the login cookie over HTTPS, never plain HTTP
-
-MAIL_MAILER=smtp               # `log` (the local default) writes password-reset links into
-                               # storage/logs instead of emailing them; see "Mail" below
-
-DB_CONNECTION=sqlite           # uses database/database.sqlite
-
-# First-admin seeding (optional — otherwise a random password is printed once)
-ADMIN_EMAIL=admin@example.org
-ADMIN_NAME="Administrator"
-ADMIN_PASSWORD=                # set for unattended provisioning
-```
-
-With `APP_ENV=production` the app also generates every URL with `https://`, even if a proxy in
-front of it talks plain HTTP to PHP.
-
-After any change to `.env`, re-cache the configuration: `php artisan config:cache`.
+After any change to `.env`, re-cache the configuration: `php artisan config:cache`. While it is
+cached, the app doesn't read `.env` at all.
 
 ## 4. Mail (SMTP)
 
@@ -125,7 +150,7 @@ Replace each of these everywhere in the file. Each one is marked `# PLACEHOLDER`
 |---|---|
 | `vs-connect.example.org` | Your host name. It must be **exactly** the host in `APP_URL` (and `WEBAUTHN_ID`, if set). |
 | `/var/www/vs-connect` | The app's folder. The web root is always its `public/` subfolder. |
-| `/run/php/php8.4-fpm.sock` | Your PHP-FPM socket (`ls /run/php/`). |
+| `/run/php/php8.4-fpm.sock` | Your PHP-FPM socket (`ls /run/php/`). With the app's own pool (see "A separate PHP-FPM pool"), its socket, for example `/run/php/php8.4-fpm-vs-connect.sock`. |
 | `/etc/letsencrypt/live/…` | Your certificate paths (certbot's defaults are already filled in). |
 | `rate=10r/m`, `burst=20` | The per-IP limits for sign-in and share pages (see "Rate limits"). |
 
@@ -161,6 +186,120 @@ The example adds `default_server` blocks for ports 80 and 443. If another site o
 server already has a `default_server` on those ports, nginx refuses to start. Keep only one
 catch-all for the whole server: remove nginx's stock `sites-enabled/default`, or the
 catch-all blocks from this file.
+
+### Web root
+
+Point nginx's `root` at the app's own `public/` folder (`/var/www/vs-connect/public`). Never copy
+the contents of `public/` into another folder such as a hosting panel's `public_html`:
+`public/index.php` loads `../vendor/autoload.php` and `../bootstrap/app.php`, so a copy fails
+with `Failed opening required '…/vendor/autoload.php'`, and it would go stale on the next update.
+
+If a control panel insists on its own web root path, replace that folder with a symbolic link to
+the app's `public/` (move any existing folder aside first):
+
+```sh
+sudo mv /var/www/example-panel/public_html /var/www/example-panel/public_html.old
+sudo ln -s /var/www/vs-connect/public /var/www/example-panel/public_html
+```
+
+This works with the example's `$realpath_root`: nginx resolves the link and hands PHP-FPM the
+real path, so `../vendor` is found, and `open_basedir` (below) sees the app's folder.
+
+### A separate PHP-FPM pool
+
+Recommended when the server hosts other sites, and good practice anyway. Each pool has its own
+socket, processes and limits, and can run as its own user, so a busy site can't use up the
+app's PHP processes. `open_basedir` keeps the app from opening files outside its folder, but PHP
+doesn't treat it as a security boundary: to keep other sites out of the app's files (and the app
+out of theirs), also run the pool as a dedicated user (below).
+
+The symptom it fixes: pages fail with an error like `open_basedir restriction in effect.
+File(/var/www/vs-connect/vendor/autoload.php) is not within the allowed path(s):
+(/var/www/other-site/:/tmp/)`. The app is running in another site's pool and inherits that
+site's limits.
+
+Create `/etc/php/8.4/fpm/pool.d/vs-connect.conf`:
+
+```ini
+[vs-connect]
+; The user PHP runs as. www-data is fine; a dedicated user (below) isolates the app better.
+user = www-data
+group = www-data
+
+; The app's own socket. nginx (www-data) must be able to connect to it.
+listen = /run/php/php8.4-fpm-vs-connect.sock
+listen.owner = www-data
+listen.group = www-data
+listen.mode = 0660
+
+; Start PHP processes only when requests arrive, and stop them when idle.
+pm = ondemand
+pm.max_children = 10
+pm.process_idle_timeout = 30s
+pm.max_requests = 500
+
+; PHP may only open files inside the app's folder and /tmp.
+php_admin_value[open_basedir] = /var/www/vs-connect/:/tmp/
+```
+
+- **`/tmp`** is the only folder outside the app that PHP may open: it is PHP's temporary
+  folder. PHP and libraries write scratch files there, for
+  example the spreadsheet reader used by the import, and PHP itself for any uploaded request
+  body. Without it those fail with the same `open_basedir` error. (The import in section 6 runs
+  on the command line, which doesn't use this pool, so its limits don't apply there.)
+- Keep the trailing `/` on each folder, or `/var/www/vs-connect` would also allow
+  `/var/www/vs-connect-old`.
+- Leave `access.log` unset (off), as in Debian's `www.conf` (see "Logs without secrets").
+- Change `/var/www/vs-connect/` if the app lives elsewhere. Use the real folder, not a symlink.
+- After deploying, load a few pages and check the PHP-FPM and app logs for `open_basedir`.
+
+Point nginx's PHP block at the new socket (the `fastcgi_pass` line in the example):
+
+```nginx
+fastcgi_pass unix:/run/php/php8.4-fpm-vs-connect.sock;
+```
+
+Then check both configurations and reload:
+
+```sh
+sudo php-fpm8.4 -t                      # "configuration file /etc/php/8.4/fpm/php-fpm.conf test is successful"
+sudo systemctl reload php8.4-fpm
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**A dedicated system user (optional).** For more isolation, run the pool as its own user, so
+the app's PHP can't touch files owned by `www-data` or other sites:
+
+```sh
+sudo adduser --system --group --no-create-home vs-connect
+```
+
+Set `user = vs-connect` and `group = vs-connect` in the pool (keep `listen.owner` and
+`listen.group` as `www-data`, so nginx can still connect). Then give that user what PHP writes,
+instead of `www-data` (section 2, "Permissions"):
+
+```sh
+sudo usermod -aG vs-connect <deploy-user>     # so composer and git can still write; sign out and in again
+sudo chown -R vs-connect:vs-connect storage bootstrap/cache database
+sudo chmod -R u+rwX,g+rwX,o-rwx storage bootstrap/cache database
+sudo find storage bootstrap/cache database -type d -exec chmod g+s {} +
+sudo chown <deploy-user>:vs-connect .env && sudo chmod 640 .env
+```
+
+`o-rwx` matters as much as the `.env` line: `php artisan config:cache` copies every `.env` value
+(including `APP_KEY` and the mail password) into `bootstrap/cache/config.php`, and the SQLite file
+holds all the app's data. Without it, both are readable by every user on the server. nginx needs
+none of these folders; it only serves `public/`. The group step lets your deploy user keep
+running `composer install`, which writes `bootstrap/cache/packages.php` and reads `database/`;
+`g+s` keeps new files in the `vs-connect` group.
+
+The rest of the app (code, `vendor/`, `public/`) stays owned by your deploy user, so PHP can read
+the code but not change it. Run `artisan` commands that write (migrate, cache) as the pool's user,
+for example `sudo -u vs-connect php artisan migrate --force`. Files your deploy user creates in
+these folders are readable but not writable by the pool, so if a log or cache file ends up owned
+by your deploy user (for example `storage/logs/laravel.log`), run the `chown` line again. Give the
+other sites their own pool users too: any process running as `www-data` can reach the app's
+socket.
 
 ### What each part does
 
@@ -332,10 +471,14 @@ php artisan ivs:import /path/to/volunteers.xlsx
 git pull
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
-npm ci && npm run build
+npm ci && npm run build        # or build on another computer and rsync public/build/ now (section 2)
 php artisan config:cache && php artisan route:cache && php artisan view:cache
-sudo systemctl reload php8.4-fpm
+sudo systemctl reload php8.4-fpm   # reloads every pool, the app's own included
 ```
+
+If you build the assets on another computer, keep this order: `git pull` and
+`composer install` on the server, then the `rsync` of `public/build/` from a build of the same
+commit, then re-cache and reload. See "Building the assets on another computer" in section 2.
 
 ## 8. Hardening checklist
 
@@ -362,6 +505,9 @@ TWO_FACTOR_REQUIRED=admins     # who must set it up: admins (default), all, or o
 TWO_FACTOR_NOTIFY=true         # email users when their two-factor sign-in changes
 ```
 
+- **A mistyped `TWO_FACTOR_REQUIRED`** (anything but `admins`, `all` or `off`, in any case)
+  requires two-factor sign-in for everyone and logs a warning naming the value. If every user
+  is suddenly sent to set it up, check the value and `storage/logs`.
 - **Notice emails** (turned on, turned off, reset by an administrator, recovery code used,
   security key added or removed)
   need a working mailer (section 4). If sending fails, the change still goes through and

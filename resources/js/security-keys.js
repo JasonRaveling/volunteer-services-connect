@@ -133,10 +133,12 @@ import { focusVisibly } from './autofocus';
         });
     };
 
-    // The origins the server accepts keys from (data-allowed-origins on the element): the
-    // first of them if this page's origin isn't one, so the key step can only fail there;
-    // null when it's fine or unknown (T-077).
-    const acceptedOriginElsewhere = (el) => {
+    // The origins the server accepts keys from (data-allowed-origins on the element), compared
+    // with this page's origin: null when it's accepted (or the list is unknown). Otherwise
+    // { kind, allowed }: 'scheme' or 'port' when an accepted origin has this page's host but
+    // another scheme (http/https) or port, so "go to <the same-looking address>" would only
+    // confuse (T-091); 'host' (e.g. 127.0.0.1 vs localhost) with the first accepted origin (T-077).
+    const originProblem = (el) => {
         let allowed;
         try {
             allowed = JSON.parse(el?.dataset.allowedOrigins || 'null');
@@ -144,8 +146,43 @@ import { focusVisibly } from './autofocus';
             return null;
         }
         if (!Array.isArray(allowed) || allowed.length === 0 || allowed.includes(window.location.origin)) return null;
-        return allowed[0];
+
+        const here = window.location;
+        for (const origin of allowed) {
+            let url;
+            try {
+                url = new URL(origin);
+            } catch {
+                continue;
+            }
+            if (url.hostname !== here.hostname) continue;
+            return { kind: url.protocol !== here.protocol ? 'scheme' : 'port', allowed: url };
+        }
+        return { kind: 'host', allowed: allowed[0] };
     };
+
+    const portOf = (url) => url.port || (url.protocol === 'https:' ? '443' : '80');
+
+    // A message with :configured, :current, :current_scheme, :configured_scheme, :current_port
+    // and :configured_port filled in (plain text; set with textContent, never as HTML).
+    const fillOriginMessage = (template, allowed) => {
+        const here = new URL(window.location.href);
+        const values = {
+            configured: allowed.origin,
+            current: here.origin,
+            configured_scheme: allowed.protocol.replace(':', ''),
+            current_scheme: here.protocol.replace(':', ''),
+            configured_port: portOf(allowed),
+            current_port: portOf(here),
+        };
+        return (template || '').replace(/:(configured_scheme|current_scheme|configured_port|current_port|configured|current)\b/g, (m, key) => values[key]);
+    };
+
+    // The message for a scheme or port mismatch, from data-msg-wrong-scheme|port on the element.
+    const mismatchMessage = (el, problem) => fillOriginMessage(
+        problem.kind === 'scheme' ? el.dataset.msgWrongScheme : el.dataset.msgWrongPort,
+        problem.allowed,
+    );
 
     // "Go to <a>address</a> and try there": the server-rendered <template> next to the status
     // region, with its link pointed at the same page on the accepted origin. DOM methods only
@@ -175,7 +212,10 @@ import { focusVisibly } from './autofocus';
             // server won't accept keys from, a different line says where to go (T-077).
             document.querySelectorAll('[data-webauthn-unavailable]').forEach((el) => { el.hidden = true; });
             const note = document.querySelector('[data-webauthn-wrong-origin-note]');
-            if (note && acceptedOriginElsewhere(note)) {
+            const noteProblem = note ? originProblem(note) : null;
+            if (noteProblem) {
+                // Same host, other scheme or port: explain the setting instead of "go to" (T-091).
+                if (noteProblem.kind !== 'host') note.textContent = mismatchMessage(note, noteProblem);
                 note.hidden = false;
             } else {
                 document.querySelectorAll('[data-webauthn-option]').forEach((el) => { el.hidden = false; });
@@ -186,14 +226,15 @@ import { focusVisibly } from './autofocus';
             let problem = null;
             if (!window.isSecureContext) problem = button.dataset.msgInsecure;
             else if (!window.PublicKeyCredential || !navigator.credentials) problem = button.dataset.msgUnsupported;
-            const origin = problem ? null : acceptedOriginElsewhere(button);
+            const originIssue = problem ? null : originProblem(button);
 
             const form = button.closest('form');
-            if (problem || origin) {
+            if (problem || originIssue) {
                 button.hidden = true;
                 // Nothing to submit without a key, so hide fields like "Name for this key".
                 form?.querySelectorAll('[data-webauthn-needs-support]').forEach((el) => { el.hidden = true; });
-                if (origin) showWrongOrigin(button, origin);
+                if (originIssue?.kind === 'host') showWrongOrigin(button, originIssue.allowed);
+                else if (originIssue) setStatus(button, mismatchMessage(button, originIssue));
                 else setStatus(button, problem);
                 return;
             }

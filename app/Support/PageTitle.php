@@ -28,9 +28,11 @@ class PageTitle
         'departments.index' => ['Departments', null],
         'departments.create' => ['Add department', 'Departments'],
         'departments.edit' => ['Edit department', 'Departments'],
+        'departments.show' => ['Department', 'Departments'], // the view sets the department name
         'congregations.index' => ['Congregations', null],
         'congregations.create' => ['Add congregation', 'Congregations'],
         'congregations.edit' => ['Edit congregation', 'Congregations'],
+        'congregations.show' => ['Congregation', 'Congregations'], // the view sets the congregation name
 
         'activity.index' => ['Activity log', null],
         'templates.edit' => ['Email templates', null],

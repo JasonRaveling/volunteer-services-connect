@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\TwoFactorPolicy;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -115,13 +116,13 @@ class User extends Authenticatable implements PasskeyUser
         return $dates ? min($dates) : null;
     }
 
-    /** Whether the configured policy (ivs.two_factor.required) makes 2FA mandatory for this user. */
+    /** Whether the configured policy (TwoFactorPolicy, fails closed) makes 2FA mandatory for this user. */
     public function mustUseTwoFactor(): bool
     {
-        return match (config('ivs.two_factor.required')) {
-            'all' => true,
-            'admins' => (bool) $this->is_admin,
-            default => false,
+        return match (TwoFactorPolicy::current()) {
+            TwoFactorPolicy::ALL => true,
+            TwoFactorPolicy::ADMINS => (bool) $this->is_admin,
+            TwoFactorPolicy::OFF => false,
         };
     }
 

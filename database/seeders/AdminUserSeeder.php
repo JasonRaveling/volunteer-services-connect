@@ -12,7 +12,7 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = env('ADMIN_EMAIL', 'admin@example.com');
+        $email = config('ivs.first_admin.email', 'admin@example.com');
 
         if (User::where('email', $email)->exists()) {
             $this->command?->warn("Admin user {$email} already exists — skipping.");
@@ -21,11 +21,12 @@ class AdminUserSeeder extends Seeder
         }
 
         // Random password by default (decision: shown once on first seed);
-        // ADMIN_PASSWORD in .env can override for automated provisioning.
-        $password = env('ADMIN_PASSWORD') ?: Str::password(16);
+        // ADMIN_PASSWORD in .env can override for automated provisioning. Read through
+        // config (ivs.first_admin) so it also works with cached config (T-090).
+        $password = config('ivs.first_admin.password') ?: Str::password(16);
 
         $admin = User::create([
-            'name' => env('ADMIN_NAME', 'Administrator'),
+            'name' => config('ivs.first_admin.name', 'Administrator'),
             'email' => $email,
             'password' => Hash::make($password),
             'is_admin' => true,

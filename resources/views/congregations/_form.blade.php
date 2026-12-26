@@ -18,6 +18,13 @@
         <x-input name="name" label="Name" :value="$congregation?->name" required />
         <x-input type="email" name="email" label="Email (optional)" :value="$congregation?->email"
             help="Group email for contacting the congregation's body of elders." />
+        @php $assigned = old('assigned_user_id', $congregation?->assigned_user_id); @endphp
+        <x-select name="assigned_user_id" label="Assigned to" help="The staff member who looks after this congregation.">
+            <option value="">Not assigned</option>
+            @foreach ($assignableUsers as $userId => $userLabel)
+                <option value="{{ $userId }}" @selected(is_scalar($assigned) && (string) $assigned === (string) $userId)>{{ $userLabel }}</option>
+            @endforeach
+        </x-select>
     </div>
 </fieldset>
 

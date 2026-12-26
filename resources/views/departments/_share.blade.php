@@ -1,8 +1,8 @@
 @php
     $readOnly = $readOnly ?? false;
     $muted = 'text-gray-600 dark:text-gray-400';
-    $fieldClasses = 'block min-w-0 flex-1 rounded-l-md rounded-r-none border border-solid border-gray-500 bg-white px-3 py-1.5 text-base text-gray-900 placeholder:text-gray-500 sm:text-sm/6 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-400 aria-[invalid=true]:border-2 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400';
-    $attachedButton = '-ml-px inline-flex shrink-0 cursor-pointer items-center rounded-r-md border border-solid border-gray-500 bg-white px-3 text-sm font-semibold text-gray-900 hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 transition-colors motion-reduce:transition-none';
+    $fieldClasses = \App\View\InputGroup::FIELD;
+    $attachedButton = \App\View\InputGroup::BUTTON;
     $labelClasses = 'block text-sm/6 font-medium text-gray-900 dark:text-gray-100';
     $errorClasses = 'mt-1 mb-0 text-sm text-red-700 dark:text-red-400';
     $helpClasses = 'mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400';

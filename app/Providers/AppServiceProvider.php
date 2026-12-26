@@ -7,8 +7,12 @@ use App\Models\Congregation;
 use App\Models\Department;
 use App\Models\User;
 use App\Models\Volunteer;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -53,6 +57,30 @@ class AppServiceProvider extends ServiceProvider
         Route::model('volunteer', Volunteer::class);
         Route::model('congregation', Congregation::class);
         Route::model('department', Department::class);
+
+        // "Contacted on" saves (T-086): 30 a minute per user. Past that, the JS shows its own
+        // message for the JSON 429; a plain form post goes back to the open item with the same
+        // words in its status line instead of the bare framework error page.
+        RateLimiter::for('contacts', fn (Request $request) => Limit::perMinute(30)
+            ->by($request->user()?->getAuthIdentifier() ?? $request->ip())
+            ->response(function (Request $request, array $headers) {
+                $message = 'Too many saves in a short time. Wait a minute, then try again.';
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $message], 429, $headers);
+                }
+
+                $route = $request->route();
+                $prefix = $route?->hasParameter('congregation') ? 'c' : 'd';
+                $id = $route?->parameter($prefix === 'c' ? 'congregation' : 'department');
+                $id = $id instanceof Model ? $id->getKey() : $id;
+                $key = (is_int($id) || (is_string($id) && ctype_digit($id))) ? $prefix.$id : null;
+
+                // Keep the Emails-page filter (T-089 §2.6).
+                $params = ($key ? ['open' => $key] : []) + ($request->input('assigned') === 'me' ? ['assigned' => 'me'] : []);
+
+                return redirect()->route('dashboard', $params)
+                    ->with('contact_status', ['key' => $key, 'message' => $message, 'state' => 'error']);
+            }));
 
         // Two-factor sign-in routes live in their own file (T-018).
         Route::middleware('web')->group(base_path('routes/two-factor.php'));

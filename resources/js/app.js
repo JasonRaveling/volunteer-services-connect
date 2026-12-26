@@ -8,6 +8,7 @@ import './autofocus';
 import './theme';
 import './confirm-submit';
 import './copy-buttons';
+import './contact-date';
 import './congregation-quick-add';
 import './department-overseers';
 import './edit-lock';

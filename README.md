@@ -24,6 +24,13 @@ interface. See [PLAN.md](PLAN.md) for the original design and phased roadmap.
   with search and filters, soft duplicate detection, and concurrent-edit locking.
 - **Email generation** on the dashboard: copy-ready To / Subject / body per congregation and
   per department, each shown as a formatted preview.
+- **Congregation assignment**: each congregation can be assigned to a staff member, shown on
+  the congregations list and next to the congregation's name on the dashboard. An
+  **Assigned to me** filter narrows the dashboard to your own congregations.
+- **Last contacted**: record the date a congregation or department was contacted, right on
+  the dashboard (saved without a page reload). The latest date and who made the contact are
+  shown beside it and on the congregations and departments lists, and each congregation and
+  department page lists the full contact history.
 - **Settings** (admins): timezone, date format, response-due date and its format.
 - **Change log** (`/activity`): who changed what, and when. Entries about user accounts are
   shown to admins only.
@@ -146,8 +153,8 @@ the same file, not a setting); that name is also used as the app name in emails 
 mail "From" name (unless `MAIL_FROM_NAME` is set to something else).
 
 Everything else is set in `.env`, described below. `.env.example` holds values for local
-development. On a server, change the settings marked **Production** (DEPLOYMENT.md section 3
-walks through them), then run `php artisan config:cache`. While the configuration is cached,
+development. On a server, change the settings marked **Production** (see also
+[DEPLOYMENT.md section 3](DEPLOYMENT.md#3-environment)), then run `php artisan config:cache`. While the configuration is cached,
 the app doesn't read `.env`, so run `config:cache` again after every change.
 
 How to read the tables:
@@ -161,7 +168,9 @@ How to read the tables:
 
 Laravel's other standard options still work (Redis, Memcached, Amazon S3/SES/SQS, Postmark,
 Resend, Slack, MySQL/PostgreSQL connection details and so on), but VS Connect doesn't use or
-need them, so they aren't listed here. See
+need them, so they aren't listed here. That includes `QUEUE_CONNECTION`,
+`BROADCAST_CONNECTION` and `FILESYSTEM_DISK`: VS Connect queues no work (emails are sent
+straight away), broadcasts nothing and stores no uploaded files, so leave them unset. See
 [Laravel's configuration docs](https://laravel.com/docs/configuration) and the files in
 [`config/`](config).
 
@@ -185,7 +194,7 @@ need them, so they aren't listed here. See
 
 | Variable | Accepted values | Default if unset | What it does |
 | --- | --- | --- | --- |
-| `TWO_FACTOR_REQUIRED` | `admins`, `all`, `off` (lower case) | `admins` | Who must set up two-factor sign-in before they can use the app: administrators only, everyone, or nobody (still optional for everyone). Any other value, including `Admins` or `true`, works like `off`. See DEPLOYMENT.md section 9. |
+| `TWO_FACTOR_REQUIRED` | `admins`, `all`, `off` (any case, spaces ignored) | `admins` | Who must set up two-factor sign-in before they can use the app: administrators only, everyone, or nobody (still optional for everyone). Any other value, including a typo, `true` or an empty value, requires it for **everyone**, and a warning naming the value is written to the log (`storage/logs`): if everyone is suddenly asked to set it up, check this value and the log. See DEPLOYMENT.md section 9. |
 | `TWO_FACTOR_NOTIFY` | `true`, `false` | `true` | Emails users when their sign-in security changes (two-factor turned on or off, reset by an administrator, recovery code used, security key added or removed). Needs a working mailer. If sending fails, the change still goes through and the error is logged. |
 | `WEBAUTHN_ID` | A host name only, no `https://` or port, for example `vs-connect.example.org` | The host of `APP_URL` | The domain security keys and passkeys are tied to (the WebAuthn "relying party ID"). It must be the `APP_URL` host or a parent domain of it. Changing it, or moving to another domain, means every user has to add their keys again. Set it only if the default is wrong. |
 | `WEBAUTHN_ORIGINS` | Full origins (`https://host` or `https://host:port`), comma separated | empty | Extra addresses allowed to use security keys, on top of the `APP_URL` origin. Rarely needed. |
@@ -249,27 +258,24 @@ The local default, `MAIL_MAILER=log`, writes every email, including password-res
 | `LOG_DAILY_DAYS` | A number of days | `14` | How many daily log files `daily` keeps. |
 | `LOG_DEPRECATIONS_CHANNEL` | A channel name, or `null` | `null` | Where PHP and Laravel deprecation warnings go. `null` discards them. |
 
-### Cache, queue and unused services
+### Cache
 
 | Variable | Accepted values | Default if unset | What it does |
 | --- | --- | --- | --- |
 | `CACHE_STORE` | `database`, `file` | `database` | Holds the counters that slow down repeated sign-in and two-factor attempts. Don't use `array` outside tests: it forgets them after every request. |
 | `CACHE_PREFIX` | Text | Made from `APP_NAME` (with `"VS Connect"`: `vs-connect-cache-`) | Prefix for cache keys. Only matters if several apps share one cache. |
-| `QUEUE_CONNECTION` | `database`, `sync` | `database` | VS Connect doesn't queue any work today, so this has no effect. (`composer dev` still starts a queue worker.) |
-| `BROADCAST_CONNECTION` | `log`, `null` | `null` | Not used by VS Connect. |
-| `FILESYSTEM_DISK` | `local` | `local` | Not used by VS Connect: it stores no uploaded files (the importer reads a file path you give it). |
 
 ### First administrator
 
 Read only by `php artisan db:seed` (and `migrate --seed`), which creates the first admin
-account. When the configuration is cached, `.env` isn't read, so run `php artisan config:clear`
-before seeding.
+account. Like every other setting, they are read through the configuration: on a server with
+cached configuration, run `php artisan config:cache` after editing them in `.env`, then seed.
 
 | Variable | Accepted values | Default if unset | What it does |
 | --- | --- | --- | --- |
 | `ADMIN_EMAIL` | An email address | `admin@example.com` | Email (sign-in name) of the first admin. If a user with this email already exists, the seeder leaves it alone. |
 | `ADMIN_NAME` | Any text | `Administrator` | Display name of the first admin. |
-| `ADMIN_PASSWORD` | Any text | A random 16-character password, printed once | Password for unattended set-ups. If you set it, remove it from `.env` once the admin exists. |
+| `ADMIN_PASSWORD` | Any text | A random 16-character password, printed once | Password for unattended set-ups. If you set it, remove it from `.env` once the admin exists, and run `php artisan config:cache` again if the configuration is cached (the cached file keeps a copy). |
 
 ### Local development only
 

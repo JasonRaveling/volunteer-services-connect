@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasContactHistory;
 use Database\Factories\DepartmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Spatie\Activitylog\Support\LogOptions;
 class Department extends Model
 {
     /** @use HasFactory<DepartmentFactory> */
-    use HasFactory, LogsActivity;
+    use HasContactHistory, HasFactory, LogsActivity;
 
     /** @var list<string> */
     protected $fillable = [
@@ -45,13 +46,13 @@ class Department extends Model
      */
     public static function shareToday(): string
     {
-        return now(static::shareTimezone())->toDateString();
+        return Setting::today();
     }
 
     /** The Settings timezone that share-link expiry dates are counted in. */
     public static function shareTimezone(): string
     {
-        return Setting::get('timezone', config('ivs.default_settings.timezone'));
+        return Setting::timezone();
     }
 
     /**
@@ -78,6 +79,16 @@ class Department extends Model
     public function volunteers(): BelongsToMany
     {
         return $this->belongsToMany(Volunteer::class)->withTimestamps();
+    }
+
+    public function contactNoun(): string
+    {
+        return 'department';
+    }
+
+    public function contactShowRoute(): string
+    {
+        return route('departments.show', $this);
     }
 
     public function getActivitylogOptions(): LogOptions

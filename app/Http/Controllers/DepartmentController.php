@@ -16,7 +16,7 @@ class DepartmentController extends Controller
     public function index(): View
     {
         return view('departments.index', [
-            'departments' => Department::with('overseers')
+            'departments' => Department::with(['overseers', 'latestContact'])
                 ->withCount('volunteers')
                 ->orderBy('name')
                 ->get(),
@@ -26,6 +26,19 @@ class DepartmentController extends Controller
     public function create(): View
     {
         return view('departments.create');
+    }
+
+    /**
+     * The department page: its overseers and contact history (T-086).
+     */
+    public function show(Department $department): View
+    {
+        $department->load(['overseers', 'latestContact'])->loadCount('volunteers');
+
+        return view('departments.show', [
+            'department' => $department,
+            'contacts' => $department->contactHistory()->paginate(25)->fragment('contact-history'),
+        ]);
     }
 
     public function store(DepartmentRequest $request): RedirectResponse

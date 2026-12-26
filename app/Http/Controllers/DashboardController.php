@@ -31,10 +31,42 @@ class DashboardController extends Controller
         $volunteers = Volunteer::with(['congregation', 'departments'])
             ->orderBy('last_name')->orderBy('first_name')->get();
 
+        // ?assigned=me (exactly that string; anything else means unfiltered, T-089): only the
+        // signed-in user's congregations on the Bodies of Elders tab. The unknown-congregation
+        // group always stays, since anyone may need to act on it.
+        $assignedToMe = $request->query('assigned') === 'me';
+        $boeGroups = $this->boeGroups($generator, $boeTemplate, $volunteers);
+        $totalCount = count(array_filter($boeGroups, fn (array $group) => ! $group['unknown']));
+        $userId = $request->user()->id;
+
+        if ($assignedToMe) {
+            $boeGroups = array_values(array_filter(
+                $boeGroups,
+                fn (array $group) => $group['unknown'] || $group['congregation']->assigned_user_id === $userId,
+            ));
+        }
+
+        $shownCount = count(array_filter($boeGroups, fn (array $group) => ! $group['unknown']));
+        $overseerGroups = $this->overseerGroups($generator, $overseerTemplate);
+
+        // ?open=unknown | c{id} | d{id}: the item to show open (and focus) on load, e.g. after
+        // editing an unknown-congregation volunteer or saving a contact date without JS.
+        $open = $request->query('open');
+        $open = is_string($open) ? $open : null;
+        $departmentKeys = array_column($overseerGroups, 'key');
+
         return view('dashboard', [
-            'openUnknown' => $request->query('open') === 'unknown',
-            'boeGroups' => $this->boeGroups($generator, $boeTemplate, $volunteers),
-            'overseerGroups' => $this->overseerGroups($generator, $overseerTemplate),
+            'open' => $open,
+            'openDepartments' => $open !== null && in_array($open, $departmentKeys, true),
+            'boeGroups' => $boeGroups,
+            'assignedToMe' => $assignedToMe,
+            'totalCount' => $totalCount,
+            'shownCount' => $shownCount,
+            // Which empty state to show when the filter leaves nothing (one query, only then).
+            'hasAssigned' => $assignedToMe && $shownCount === 0
+                ? Congregation::where('assigned_user_id', $userId)->exists()
+                : null,
+            'overseerGroups' => $overseerGroups,
         ]);
     }
 
@@ -53,10 +85,10 @@ class DashboardController extends Controller
             $groups[] = $this->unknownCongregationGroup($unknown);
         }
 
-        foreach (Congregation::orderBy('name')->get() as $congregation) {
+        foreach (Congregation::with(['assignedUser', 'latestContact'])->orderBy('name')->get() as $congregation) {
             $theirs = $volunteers->where('congregation_id', $congregation->id);
             if ($theirs->isNotEmpty()) {
-                $groups[] = $this->boeGroup($generator, $template, $congregation->name, $congregation->email, $theirs);
+                $groups[] = $this->boeGroup($generator, $template, $congregation, $theirs);
             }
         }
 
@@ -67,8 +99,9 @@ class DashboardController extends Controller
      * @param  Collection<int, Volunteer>  $volunteers
      * @return array<string, mixed>
      */
-    private function boeGroup(EmailGenerator $generator, EmailTemplate $template, string $name, ?string $email, $volunteers): array
+    private function boeGroup(EmailGenerator $generator, EmailTemplate $template, Congregation $congregation, $volunteers): array
     {
+        $name = $congregation->name;
         $tokens = [
             'congregation_name' => $name,
             'response_due_date' => $this->dueDate(),
@@ -77,8 +110,11 @@ class DashboardController extends Controller
 
         return [
             'name' => $name,
-            'email' => $email,
+            'email' => $congregation->email,
             'unknown' => false,
+            'key' => $congregation->contactKey(),
+            'congregation' => $congregation,
+            'assignee' => $congregation->assignedUser?->name,
             'subject' => $generator->renderPlain($template->subject, $tokens),
             'body' => $generator->render($template->body_html, $tokens),
         ];
@@ -96,6 +132,7 @@ class DashboardController extends Controller
         return [
             'name' => 'Unknown congregation',
             'unknown' => true,
+            'key' => 'unknown',
             'volunteers' => $volunteers->map(fn (Volunteer $volunteer) => [
                 'name' => trim($volunteer->last_name.', '.$volunteer->first_name, ', '),
                 'departments' => $volunteer->departments->pluck('name')->implode(', '),
@@ -114,7 +151,7 @@ class DashboardController extends Controller
     {
         $groups = [];
 
-        foreach (Department::with(['overseers', 'volunteers.departments'])->orderBy('name')->get() as $department) {
+        foreach (Department::with(['overseers', 'volunteers.departments', 'latestContact'])->orderBy('name')->get() as $department) {
             if ($department->volunteers->isEmpty()) {
                 continue;
             }
@@ -128,6 +165,8 @@ class DashboardController extends Controller
 
             $groups[] = [
                 'name' => $department->name,
+                'key' => $department->contactKey(),
+                'department' => $department,
                 'recipients' => $generator->recipientLine($department->overseers),
                 'subject' => $generator->renderPlain($template->subject, $tokens),
                 'body' => $generator->render($template->body_html, $tokens),

@@ -21,6 +21,20 @@ class CongregationRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255', $this->uniqueNameRule()],
             'email' => ['nullable', 'email', 'max:255'],
+            'assigned_user_id' => ['bail', 'nullable', 'integer', 'exists:users,id'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $choose = 'Choose a person from the list, or Not assigned.';
+
+        return [
+            'assigned_user_id.integer' => $choose,
+            'assigned_user_id.exists' => $choose,
         ];
     }
 

@@ -108,6 +108,8 @@ class InputRobustnessTest extends TestCase
     public static function formPages(): array
     {
         return [
+            'emails page (contact dates)' => ['/', true],
+            'emails page, assigned to me (T-089)' => ['/?assigned=me', true],
             'volunteer create' => ['/volunteers/create', true],
             'volunteer edit' => ['/volunteers/{volunteer}/edit', true],
             'congregation create' => ['/congregations/create', true],
@@ -134,8 +136,11 @@ class InputRobustnessTest extends TestCase
     {
         $department = Department::factory()->create(['share_token' => str_repeat('b', 48), 'share_token_created_at' => now()]);
         $department->overseers()->create(['name' => 'Bro A']);
+        // In a congregation and a department, so the Emails page has its contact forms (T-086).
+        $volunteer = Volunteer::factory()->for(Congregation::factory())->create();
+        $volunteer->departments()->attach($department);
         $replacements = [
-            '{volunteer}' => Volunteer::factory()->create()->id,
+            '{volunteer}' => $volunteer->id,
             '{congregation}' => Congregation::factory()->create()->id,
             '{department}' => $department->id,
             '{user}' => User::factory()->create()->id,

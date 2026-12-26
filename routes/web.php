@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\CongregationController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EditLockController;
@@ -34,10 +35,16 @@ Route::middleware('auth')->group(function () {
     Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
 
     Route::resource('volunteers', VolunteerController::class)->except('show');
-    Route::resource('congregations', CongregationController::class)->except('show');
-    Route::resource('departments', DepartmentController::class)->except('show');
+    Route::resource('congregations', CongregationController::class);
+    Route::resource('departments', DepartmentController::class);
 
     Route::get('activity', [ActivityController::class, 'index'])->name('activity.index');
+
+    // "Contacted on" saves from the Emails page (T-086): append-only, any signed-in user.
+    Route::post('congregations/{congregation}/contacts', [ContactController::class, 'storeForCongregation'])
+        ->middleware('throttle:contacts')->name('congregations.contacts.store');
+    Route::post('departments/{department}/contacts', [ContactController::class, 'storeForDepartment'])
+        ->middleware('throttle:contacts')->name('departments.contacts.store');
 
     // Department share-link management (any manager).
     Route::post('departments/{department}/share', [ShareLinkController::class, 'store'])->name('departments.share.store');

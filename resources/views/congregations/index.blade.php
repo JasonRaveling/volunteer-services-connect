@@ -14,14 +14,24 @@
             <x-slot:head>
                 <x-table.th>Name</x-table.th>
                 <x-table.th>Email</x-table.th>
+                <x-table.th>Assigned to</x-table.th>
+                <x-table.th>Last contacted</x-table.th>
                 <x-table.th>Volunteers</x-table.th>
                 <x-table.th class="text-right"><span class="sr-only">Actions</span></x-table.th>
             </x-slot:head>
 
             @foreach ($congregations as $congregation)
                 <x-table.row>
-                    <x-table.th scope="row">{{ $congregation->name }}</x-table.th>
+                    <x-table.th scope="row"><x-link :href="route('congregations.show', $congregation)">{{ $congregation->name }}</x-link></x-table.th>
                     <x-table.td>{{ $congregation->email ?: '—' }}</x-table.td>
+                    <x-table.td>
+                        @if ($congregation->assignedUser)
+                            {{ $congregation->assignedUser->name }}
+                        @else
+                            <span class="text-gray-600 dark:text-gray-400">Not assigned</span>
+                        @endif
+                    </x-table.td>
+                    @include('partials.contact-last-cell', ['contactable' => $congregation])
                     <x-table.td>{{ $congregation->volunteers_count }}</x-table.td>
                     <x-table.td actions>
                         <div class="inline-flex gap-1">

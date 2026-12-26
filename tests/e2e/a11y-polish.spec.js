@@ -82,7 +82,7 @@ test.describe('signed in', () => {
     // (Templates is left out: Quill's editor draws its ring on the container, T-071.)
     test('every Tab stop shows the same unclipped 2px ring (T-047 sweep)', async ({ page }) => {
         const problems = [];
-        for (const path of ['/', '/volunteers', '/volunteers/create', '/congregations', '/departments', '/departments/create', '/users', '/settings', '/activity', '/profile']) {
+        for (const path of ['/', '/?open=c1', '/?open=d1', '/?assigned=me', '/congregations/1', '/departments/1', '/volunteers', '/volunteers/create', '/congregations', '/departments', '/departments/create', '/users', '/settings', '/activity', '/profile']) {
             await page.goto(path);
             if (path === '/') {
                 // Open a group with copy fields so its controls are in the Tab order too.
@@ -95,14 +95,23 @@ test.describe('signed in', () => {
                 });
             }
             const seen = new Set();
+            let previous = null;
             for (let i = 0; i < 120; i++) {
                 await page.keyboard.press('Tab');
                 const focused = page.locator(':focus');
-                if (await focused.count() === 0) break;
+                if (await focused.count() === 0) {
+                    // Inside a date input's year segment Playwright's :focus finds nothing,
+                    // though the input has focus (T-086); only an unfocused page ends the sweep.
+                    if (await page.evaluate(() => document.activeElement?.type === 'date')) continue;
+                    break;
+                }
                 const key = await focused.evaluate((el) => {
                     el.dataset.t072 ??= Math.random().toString(36).slice(2);
                     return el.dataset.t072;
                 });
+                // A date input has several Tab stops (month/day/year) on one element (T-086).
+                if (key === previous) continue;
+                previous = key;
                 if (seen.has(key)) break; // wrapped round
                 seen.add(key);
                 const style = await focusStyle(focused);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Concerns\InteractsWithEditLocks;
 use App\Http\Requests\CongregationRequest;
 use App\Models\Congregation;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -16,13 +17,26 @@ class CongregationController extends Controller
     public function index(): View
     {
         return view('congregations.index', [
-            'congregations' => Congregation::withCount('volunteers')->orderBy('name')->get(),
+            'congregations' => Congregation::with(['assignedUser', 'latestContact'])->withCount('volunteers')->orderBy('name')->get(),
         ]);
     }
 
     public function create(): View
     {
-        return view('congregations.create');
+        return view('congregations.create', ['assignableUsers' => $this->assignableUsers()]);
+    }
+
+    /**
+     * The congregation page: its details and contact history (T-086).
+     */
+    public function show(Congregation $congregation): View
+    {
+        $congregation->load(['assignedUser', 'latestContact'])->loadCount('volunteers');
+
+        return view('congregations.show', [
+            'congregation' => $congregation,
+            'contacts' => $congregation->contactHistory()->paginate(25)->fragment('contact-history'),
+        ]);
     }
 
     public function store(CongregationRequest $request): JsonResponse|RedirectResponse
@@ -46,6 +60,7 @@ class CongregationController extends Controller
             'congregation' => $congregation,
             'readOnly' => $readOnly,
             'lock' => $lock,
+            'assignableUsers' => $this->assignableUsers(),
         ]);
     }
 
@@ -75,5 +90,23 @@ class CongregationController extends Controller
 
         return redirect()->route('congregations.index')
             ->with('status', "Deleted congregation {$name}. Any affected volunteers are now without a congregation.");
+    }
+
+    /**
+     * Options for "Assigned to": id => label, sorted by name (case-insensitive). A name
+     * shared by two users gets the email in brackets, so the options can be told apart.
+     *
+     * @return array<int, string>
+     */
+    private function assignableUsers(): array
+    {
+        $users = User::query()->get(['id', 'name', 'email'])
+            ->sortBy(fn (User $user) => [mb_strtolower($user->name), $user->id])
+            ->values();
+        $counts = $users->countBy(fn (User $user) => mb_strtolower($user->name));
+
+        return $users->mapWithKeys(fn (User $user) => [
+            $user->id => $counts[mb_strtolower($user->name)] > 1 ? "{$user->name} ({$user->email})" : $user->name,
+        ])->all();
     }
 }

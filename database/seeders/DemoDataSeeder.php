@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Congregation;
 use App\Models\Department;
 use App\Models\EmailTemplate;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Volunteer;
 use Illuminate\Database\Seeder;
@@ -64,7 +65,7 @@ class DemoDataSeeder extends Seeder
         // password; we replace it with a known one below.
         $this->container->make(AdminUserSeeder::class)->run();
 
-        $admin = User::where('email', env('ADMIN_EMAIL', 'admin@example.com'))->firstOrFail();
+        $admin = User::where('email', config('ivs.first_admin.email', 'admin@example.com'))->firstOrFail();
         $admin->update(['password' => Hash::make(self::ADMIN_PASSWORD)]);
 
         $staff = User::create([
@@ -79,6 +80,7 @@ class DemoDataSeeder extends Seeder
         $congregations = $this->seedCongregations();
         $departments = $this->seedDepartments();
         $this->seedVolunteers($congregations, $departments);
+        $this->seedAssignmentsAndContacts($congregations, $departments, $admin, $staff);
         [$openUrl, $lockedUrl] = $this->seedShareLinks($departments);
 
         $this->printSummary($admin, $openUrl, $lockedUrl);
@@ -201,6 +203,46 @@ class DemoDataSeeder extends Seeder
             $ids[] = $staffed[($i + 2) % count($staffed)]->id;
         }
         $volunteer->departments()->sync($ids);
+    }
+
+    /**
+     * T-086: the admin and the staff user share most congregations (two stay unassigned),
+     * and a few congregations and departments have a contact history, including one
+     * back-filled date and one by a user who has since left (no user_id).
+     *
+     * @param  list<Congregation>  $congregations
+     * @param  list<Department>  $departments
+     */
+    protected function seedAssignmentsAndContacts(array $congregations, array $departments, User $admin, User $staff): void
+    {
+        foreach ($congregations as $i => $congregation) {
+            if ($i % 4 !== 3) {
+                $congregation->update(['assigned_user_id' => ($i % 2 === 0 ? $admin : $staff)->id]);
+            }
+        }
+
+        $today = now(Setting::timezone())->startOfDay();
+        $history = [
+            // [contactable, days ago, user|null (null = a former user), recorded days ago]
+            [$congregations[0], 12, $admin, 12],
+            [$congregations[0], 3, $staff, 3],
+            [$congregations[0], 8, $staff, 1], // back-filled: recorded after the newer one
+            [$congregations[1], 20, null, 20],
+            [$congregations[2], 1, $admin, 1],
+            [$departments[0], 5, $staff, 5],
+            [$departments[2], 30, $admin, 30],
+            [$departments[2], 2, null, 2],
+        ];
+
+        foreach ($history as [$contactable, $daysAgo, $user, $recordedDaysAgo]) {
+            $contact = $contactable->contacts()->make([
+                'contacted_on' => $today->copy()->subDays($daysAgo)->toDateString(),
+                'user_id' => $user?->id,
+                'contacted_by_name' => $user?->name ?? 'Pat Former',
+            ]);
+            $contact->created_at = $contact->updated_at = now()->subDays($recordedDaysAgo)->setTime(9 + $daysAgo % 8, 15);
+            $contact->save();
+        }
     }
 
     /**

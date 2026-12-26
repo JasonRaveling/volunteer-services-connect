@@ -150,7 +150,8 @@ return [
     |
     | required: who must set up two-factor sign-in before using the app:
     |   'admins' (default: administrators only, Q-006), 'all', or 'off'
-    |   (optional for everyone).
+    |   (optional for everyone). Read it through App\Support\TwoFactorPolicy:
+    |   case-insensitive, and any other value means 'all' (fails closed, T-087).
     | notify: email users when their sign-in security changes.
     | prompt_snooze_days: how long "Not now" hides the admin set-up prompt.
     |
@@ -159,6 +160,24 @@ return [
         'required' => env('TWO_FACTOR_REQUIRED', 'admins'),
         'notify' => (bool) env('TWO_FACTOR_NOTIFY', true),
         'prompt_snooze_days' => 30,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | First administrator (T-090)
+    |--------------------------------------------------------------------------
+    |
+    | Read by AdminUserSeeder (php artisan db:seed / migrate --seed) and
+    | DemoDataSeeder. Through config, not env(), so seeding uses .env's values
+    | when the configuration is cached too. password null/empty = a random one,
+    | printed once. Remove ADMIN_PASSWORD from .env (and re-cache) once the
+    | admin exists: a cached config file keeps it.
+    |
+    */
+    'first_admin' => [
+        'email' => env('ADMIN_EMAIL', 'admin@example.com'),
+        'name' => env('ADMIN_NAME', 'Administrator'),
+        'password' => env('ADMIN_PASSWORD'),
     ],
 
 ];

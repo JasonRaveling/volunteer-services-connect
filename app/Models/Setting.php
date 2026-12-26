@@ -46,6 +46,18 @@ class Setting extends Model
         app()->forgetInstance(self::CACHE);
     }
 
+    /** The Settings timezone (calendar days such as share-link expiry and contact dates use it). */
+    public static function timezone(): string
+    {
+        return self::get('timezone', config('ivs.default_settings.timezone'));
+    }
+
+    /** Today's date (Y-m-d) in the Settings timezone: the desk's calendar day, not UTC's. */
+    public static function today(): string
+    {
+        return now(self::timezone())->toDateString();
+    }
+
     /**
      * Every allowed time format (config ivs.time_formats, flattened from its groups), for
      * validation.
