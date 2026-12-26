@@ -134,11 +134,14 @@ class TwoFactorController extends Controller
             return redirect()->route('profile.two-factor.disable');
         }
 
+        $wasDefault = $user->two_factor_default === 'app';
         $this->twoFactor->removeAuthenticatorApp($user);
         activity()->performedOn($user)->causedBy($user)->event('updated')->log('removed the authenticator app');
         $this->notices->send($user, 'app_removed');
 
-        return redirect()->route('profile.edit')->with('status', 'Authenticator app removed.');
+        return redirect()->route('profile.edit')->with('status', $wasDefault
+            ? 'Authenticator app removed. You\'ll now be asked for your security key when you sign in.'
+            : 'Authenticator app removed.');
     }
 
     /** Leave setup without turning anything on: the unconfirmed key is thrown away. */
@@ -282,6 +285,36 @@ class TwoFactorController extends Controller
     private function limiterKey(User $user): string
     {
         return 'two-factor-manage:'.$user->getKey();
+    }
+
+    /**
+     * The method the sign-in challenge asks for first (T-116 §2). Only a method that is
+     * set up; both stay usable either way, so no password step and no notice email.
+     */
+    public function updateDefault(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $request->validate([
+            'two_factor_default' => [
+                'bail', 'required', 'string', 'in:app,key',
+                function (string $attribute, mixed $value, \Closure $fail) use ($user): void {
+                    if (($value === 'app' && ! $user->hasAuthenticatorApp()) || ($value === 'key' && ! $user->hasSecurityKeys())) {
+                        $fail('Set up that method before making it your default.');
+                    }
+                },
+            ],
+        ], [
+            'two_factor_default.required' => 'Choose a default sign-in method.',
+            'two_factor_default.string' => 'Choose a default sign-in method.',
+            'two_factor_default.in' => 'Choose a default sign-in method.',
+        ]);
+
+        $method = $request->input('two_factor_default');
+        $user->forceFill(['two_factor_default' => $method])->save();
+
+        return redirect()->route('profile.edit')->with('status', $method === 'app'
+            ? 'Your default sign-in method is now your authenticator app.'
+            : 'Your default sign-in method is now your security key.');
     }
 
     /** "Not now" on the admin set-up prompt: hide it for 30 days. */

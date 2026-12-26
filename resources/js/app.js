@@ -4,6 +4,7 @@ import './disclosure';
 import './tabs';
 import './dismiss';
 import './autofocus';
+import './idle-logout';
 
 import './theme';
 import './confirm-submit';

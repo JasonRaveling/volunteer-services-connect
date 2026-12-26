@@ -41,7 +41,7 @@ class VolunteerController extends Controller
             'departments' => Department::orderBy('name')->get(),
             'congregations' => Congregation::orderBy('name')->get(),
             'statuses' => config('ivs.statuses'),
-            'timezone' => Setting::get('timezone', config('ivs.default_settings.timezone')),
+            'timezone' => Setting::timezone(),
             'dateFormat' => Setting::dateOnlyFormat(), // "Status updated" is a date, no time (T-098)
         ]);
     }

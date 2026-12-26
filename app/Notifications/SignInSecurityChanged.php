@@ -41,7 +41,7 @@ class SignInSecurityChanged extends Notification
     {
         [$subject, $what] = self::EVENTS[$this->event];
         $tool = (string) config('ivs.tool_name');
-        $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
+        $timezone = Setting::timezone();
         $when = now()->timezone($timezone)->format('j M Y, g:i a T');
         $account = $this->event === 'recovery_code_used' ? "your {$tool} account" : "for your {$tool} account";
 

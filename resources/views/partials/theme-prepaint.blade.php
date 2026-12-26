@@ -1,5 +1,5 @@
-{{-- Set the colour theme before paint to avoid a flash of the wrong theme (the same script
-     as layouts/app; T-107 shares it with the public layout). Inline scripts need the CSP
+{{-- Set the colour theme before paint to avoid a flash of the wrong theme. Used by both
+     layouts/app and layouts/public (T-107, T-114). Inline scripts need the CSP
      nonce (App\Http\Middleware\SecurityHeaders). Same localStorage key ('theme') as the app. --}}
 <script nonce="{{ Vite::cspNonce() }}">
     (function () {

@@ -13,9 +13,8 @@
         <form method="POST" action="{{ route('password.confirm') }}" class="space-y-6">
             @csrf
 
-            {{-- Our own message: the default one doesn't say what to do next. --}}
-            <x-input name="password" type="password" label="Password" required autocomplete="current-password" autofocus
-                error-text="That password is incorrect. Try again, or use Forgot your password." />
+            {{-- Errors (wrong password, too many tries) come from ConfirmPasswordController. --}}
+            <x-input name="password" type="password" label="Password" required autocomplete="current-password" autofocus />
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <x-button type="submit" variant="primary">Continue</x-button>

@@ -35,13 +35,20 @@ class TwoFactorChallengeController extends Controller
         }
 
         $user = $this->pending->user();
+        $method = $this->method($request->query('method'), $user);
+        $throttleSeconds = $this->throttleSeconds($request, $user->getKey());
 
         return view('auth.two-factor-challenge', [
-            'method' => $this->method($request->query('method'), $user),
+            'method' => $method,
             'hasApp' => $user->hasAuthenticatorApp(),
             'hasKeys' => $user->hasSecurityKeys(),
             'maskedEmail' => TwoFactor::maskEmail($user->email),
-            'throttleSeconds' => $this->throttleSeconds($request, $user->getKey()),
+            'throttleSeconds' => $throttleSeconds,
+            // T-116 §3: the key prompt starts by itself on arrival, never after a failed
+            // try (the redirect back carries a credential error) and never while throttled.
+            'autoStart' => $method === 'key'
+                && ! $request->session()->get('errors')?->has('credential')
+                && $throttleSeconds === 0,
         ]);
     }
 
@@ -53,7 +60,9 @@ class TwoFactorChallengeController extends Controller
 
         $user = $this->pending->user();
         $method = $this->method($request->input('method'), $user);
-        $back = redirect()->route('two-factor.challenge', $method === 'app' ? [] : ['method' => $method]);
+        // Back to the same method. The app needs no ?method= when it's the default (T-116:
+        // a user whose default is the key gets ?method=app, or the page would open on the key).
+        $back = redirect()->route('two-factor.challenge', $method === 'app' && $user->defaultTwoFactorMethod() === 'app' ? [] : ['method' => $method]);
 
         if ($this->throttleSeconds($request, $user->getKey()) > 0) {
             return $back; // the page shows the wait, computed on render
@@ -117,10 +126,9 @@ class TwoFactorChallengeController extends Controller
     private function signIn(Request $request, User $user, string $method): RedirectResponse
     {
         RateLimiter::clear($this->userKey($user->getKey()));
-        $remember = $this->pending->remember();
         $this->pending->clear();
 
-        Auth::login($user, $remember);
+        Auth::login($user);
         $request->session()->regenerate();
         // As after a password sign-in: the password was just checked.
         $request->session()->put('auth.password_confirmed_at', time());
@@ -135,16 +143,17 @@ class TwoFactorChallengeController extends Controller
         return $redirect;
     }
 
-    /** app | key | recovery, falling back to what this user actually has. */
+    /**
+     * app | key | recovery: the requested one if the user has it, else their default
+     * method (T-116: the stored choice, or app then key), else recovery codes.
+     */
     private function method(mixed $requested, User $user): string
     {
         return match (true) {
             $requested === 'recovery' => 'recovery',
             $requested === 'key' && $user->hasSecurityKeys() => 'key',
             $requested === 'app' && $user->hasAuthenticatorApp() => 'app',
-            $user->hasAuthenticatorApp() => 'app',
-            $user->hasSecurityKeys() => 'key',
-            default => 'recovery',
+            default => $user->defaultTwoFactorMethod() ?? 'recovery',
         };
     }
 

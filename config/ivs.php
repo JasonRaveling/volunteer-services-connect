@@ -145,6 +145,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Share page unlock lifetime (T-112, Q-041)
+    |--------------------------------------------------------------------------
+    |
+    | Minutes a passphrase-protected share page stays unlocked without a visit
+    | (each visit starts the time again). Kept apart from the staff session
+    | (SESSION_LIFETIME) in its own cookie; see PublicOverseerController.
+    |
+    */
+    'share_unlock_lifetime' => max(1, (int) env('SHARE_UNLOCK_LIFETIME', 20)),
+
+    /*
+    |--------------------------------------------------------------------------
     | Two-factor sign-in policy (T-020)
     |--------------------------------------------------------------------------
     |

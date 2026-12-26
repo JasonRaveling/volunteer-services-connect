@@ -32,15 +32,16 @@ import { announce, ensureAnnouncer } from './announce';
         last: form.querySelector('[data-contact-last]'),
     });
 
-    const icon = (form, name) => {
-        const template = form.querySelector(`template[data-contact-icon="${name}"]`);
+    const errorIcon = (form) => {
+        const template = form.querySelector('template[data-contact-icon="error"]');
         return template ? template.content.cloneNode(true) : document.createTextNode('');
     };
 
-    const setStatus = (form, kind, ...content) => {
+    // The status line shows only errors (T-096).
+    const setStatus = (form, ...content) => {
         const { status } = parts(form);
-        status.dataset.state = kind;
-        status.replaceChildren(icon(form, 'error'), ...content);
+        status.dataset.state = 'error';
+        status.replaceChildren(errorIcon(form), ...content);
     };
 
     const clearStatus = (form) => {
@@ -124,7 +125,7 @@ import { announce, ensureAnnouncer } from './announce';
         button.removeAttribute('aria-disabled');
 
         if (!response) {
-            setStatus(form, 'error', MESSAGES.network);
+            setStatus(form, MESSAGES.network);
             return;
         }
 
@@ -143,16 +144,16 @@ import { announce, ensureAnnouncer } from './announce';
         } else if (response.status === 422) {
             showError(form, data?.errors?.contacted_on?.[0] || data?.message || MESSAGES.network);
         } else if (response.status === 429) {
-            setStatus(form, 'error', MESSAGES.tooMany);
+            setStatus(form, MESSAGES.tooMany);
         } else if (response.status === 419) {
-            setStatus(form, 'error', MESSAGES.expired);
+            setStatus(form, MESSAGES.expired);
         } else if (response.status === 401) {
             const link = form.querySelector('template[data-contact-sign-in]').content.cloneNode(true);
-            setStatus(form, 'error', `${MESSAGES.signedOut} `, link, MESSAGES.signedOutEnd);
+            setStatus(form, `${MESSAGES.signedOut} `, link, MESSAGES.signedOutEnd);
         } else if (response.status === 404) {
-            setStatus(form, 'error', notFound(noun(form)));
+            setStatus(form, notFound(noun(form)));
         } else {
-            setStatus(form, 'error', MESSAGES.network);
+            setStatus(form, MESSAGES.network);
         }
     };
 

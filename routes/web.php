@@ -8,6 +8,7 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EditLockController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicOverseerController;
+use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\TemplateController;
@@ -27,6 +28,9 @@ Route::post('o/{token}', [PublicOverseerController::class, 'unlock'])->middlewar
 
 Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // The idle sign-out timer's "Stay signed in" (T-112, resources/js/idle-logout.js).
+    Route::post('session/keep-alive', [SessionController::class, 'keepAlive'])->name('session.keep-alive');
 
     Route::get('templates', [TemplateController::class, 'edit'])->name('templates.edit');
     Route::put('templates', [TemplateController::class, 'update'])->name('templates.update');

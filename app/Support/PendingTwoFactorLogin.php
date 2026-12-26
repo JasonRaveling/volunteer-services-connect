@@ -7,7 +7,7 @@ use Illuminate\Contracts\Session\Session;
 
 /**
  * The "password OK, second factor still needed" state. The user is NOT signed in
- * while this exists; "remember me" is only applied once the challenge passes.
+ * while this exists.
  */
 class PendingTwoFactorLogin
 {
@@ -24,12 +24,11 @@ class PendingTwoFactorLogin
         return app('session.store');
     }
 
-    public function start(User $user, bool $remember): void
+    public function start(User $user): void
     {
         $this->session()->migrate(true);
         $this->session()->put(self::KEY, [
             'id' => $user->getKey(),
-            'remember' => $remember,
             'started_at' => now()->getTimestamp(),
             'failures' => 0,
         ]);
@@ -52,11 +51,6 @@ class PendingTwoFactorLogin
         $id = $this->session()->get(self::KEY.'.id');
 
         return $id ? User::find($id) : null;
-    }
-
-    public function remember(): bool
-    {
-        return (bool) $this->session()->get(self::KEY.'.remember', false);
     }
 
     /** Count a wrong code; returns the total for this pending sign-in. */

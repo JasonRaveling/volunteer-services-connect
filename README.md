@@ -210,9 +210,10 @@ to PHP-FPM and PHP sees the real scheme and client address.
 
 | Variable | Accepted values | Default if unset | What it does |
 | --- | --- | --- | --- |
-| `SESSION_SECURE_COOKIE` | `true`, `false` | not set: cookies get the HTTPS-only flag only when they're set over an HTTPS connection | `true` makes browsers send the session, "remember me" and CSRF cookies only over HTTPS. **Production:** `true`. |
+| `SESSION_SECURE_COOKIE` | `true`, `false` | not set: cookies get the HTTPS-only flag only when they're set over an HTTPS connection | `true` makes browsers send the session, share-page unlock and CSRF cookies only over HTTPS. **Production:** `true`. |
 | `SESSION_DRIVER` | `database`, `file`, `cookie` | `database` | Where sign-ins are stored. Keep `database`: when someone changes their password, their other sign-ins are deleted outright. With other drivers those sign-ins are still refused on their next request, but not deleted. |
-| `SESSION_LIFETIME` | Minutes | `120` | How long a sign-in lasts without any activity. |
+| `SESSION_LIFETIME` | Minutes | `20` | How long a sign-in lasts without any activity. Signed-in pages warn two minutes before the end (with a Stay signed in button) and then go to the sign-in page, so a page left open on a shared computer doesn't stay readable. Activity in any open tab counts. |
+| `SHARE_UNLOCK_LIFETIME` | Minutes | `20` | How long a passphrase-protected share page (`/o/…`) stays unlocked without a visit. Each visit starts the time again. Separate from staff sign-ins. Changing the passphrase or the link locks everyone out at once. |
 | `SESSION_EXPIRE_ON_CLOSE` | `true`, `false` | `false` | `true` ends the sign-in when the browser closes. |
 | `SESSION_ENCRYPT` | `true`, `false` | `false` | `true` also encrypts the stored session data. The session cookie is always encrypted either way. |
 | `SESSION_PATH` | A URL path | `/` | Path the session cookie applies to. Leave it `/`. |

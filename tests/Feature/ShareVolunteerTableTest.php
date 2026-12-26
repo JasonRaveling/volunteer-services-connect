@@ -161,9 +161,11 @@ class ShareVolunteerTableTest extends TestCase
 
         $this->get(route('share.show', self::TOKEN))->assertOk()->assertDontSee('Hidden Person')->assertDontSee('<table', false);
 
-        $this->post(route('share.unlock', self::TOKEN), ['passphrase' => 'open sesame'])->assertRedirect();
+        $unlock = $this->post(route('share.unlock', self::TOKEN), ['passphrase' => 'open sesame'])->assertRedirect();
 
-        $this->get(route('share.show', self::TOKEN))->assertOk()
+        // The unlock is a cookie (T-112); the test client doesn't keep cookies by itself.
+        $this->withCookie('share_unlock', $unlock->getCookie('share_unlock')->getValue())
+            ->get(route('share.show', self::TOKEN))->assertOk()
             ->assertSee('<table id="volunteers"', false)
             ->assertSee('<th scope="row"', false)
             ->assertSee('Hidden Person');

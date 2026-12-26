@@ -163,7 +163,6 @@ for (const theme of ['light', 'dark']) {
             fillVsToolbar: contrast(fill, toolbar),
         };
         test.info().annotations.push({ type: `contrast ${theme}`, description: JSON.stringify(report) });
-        console.log(`T-071 contrast ${theme}:`, JSON.stringify(Object.fromEntries(Object.entries(report).map(([k, v]) => [k, v.toFixed(2)]))));
         expect(report.barVsFill).toBeGreaterThanOrEqual(3);
         expect(report.barVsToolbar).toBeGreaterThanOrEqual(3);
         expect(report.glyphOffVsToolbar).toBeGreaterThanOrEqual(3);

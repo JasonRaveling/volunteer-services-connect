@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\Totp;
 use Tests\TestCase;
 
 /** T-018: authenticator app, recovery codes, sign-in challenge, admin reset. */
@@ -38,7 +39,7 @@ class TwoFactorTest extends TestCase
 
     private function code(User $user, int $offset = 0): string
     {
-        return $this->tfa->codeAt($user->two_factor_secret, $this->tfa->currentStep() + $offset);
+        return Totp::code($user->two_factor_secret, $this->tfa->currentStep() + $offset);
     }
 
     private function passwordStep(User $user, bool $remember = false)
@@ -155,15 +156,17 @@ class TwoFactorTest extends TestCase
             ->assertSee('id="code-error"', false);
     }
 
-    public function test_remember_me_is_only_applied_after_the_second_factor(): void
+    public function test_a_remember_field_never_sets_a_remember_cookie(): void
     {
+        // "Remember me" was removed (T-112): a posted remember=on is ignored.
         [$user] = $this->userWithTwoFactor();
         $recaller = auth()->guard()->getRecallerName();
 
         $this->passwordStep($user, remember: true)->assertCookieMissing($recaller);
 
         $this->post(route('two-factor.verify'), ['code' => $this->code($user)])
-            ->assertCookie($recaller);
+            ->assertCookieMissing($recaller);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_the_challenge_is_throttled_after_five_wrong_codes(): void
@@ -470,7 +473,7 @@ class TwoFactorTest extends TestCase
         $user->refresh();
 
         $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('profile.two-factor.confirm'), ['code' => $this->tfa->codeAt($user->two_factor_secret, $this->tfa->currentStep())])
+            ->post(route('profile.two-factor.confirm'), ['code' => Totp::code($user->two_factor_secret, $this->tfa->currentStep())])
             ->assertRedirect(route('profile.two-factor.recovery-codes'));
         $this->get(route('profile.two-factor.recovery-codes'))->assertSee('<ol id="recovery-codes" role="list"', false);
     }

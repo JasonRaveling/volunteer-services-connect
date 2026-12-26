@@ -17,19 +17,37 @@ class EmailGenerator
      * `volunteer_list` token is inserted as raw (generated) HTML. Unknown tokens are
      * left untouched. The template is never executed as code.
      *
+     * Block tokens are only filled in text, never inside a tag: there (e.g. in a link's
+     * href) they are removed, because generated HTML in an attribute would break the
+     * markup (T-113). Text tokens still work in attributes, escaped. The body is
+     * sanitised markup, whose attribute values have `<` and `>` encoded, so a tag
+     * always runs from `<` to the next `>`.
+     *
      * @param  array<string, string>  $tokens
      */
     public function render(string $template, array $tokens): string
     {
-        return preg_replace_callback('/\{\{\s*(\w+)\s*\}\}/', function (array $matches) use ($tokens) {
-            $key = $matches[1];
+        $parts = preg_split('/(<[^>]*>?)/', $template, -1, PREG_SPLIT_DELIM_CAPTURE);
 
-            if (! array_key_exists($key, $tokens)) {
-                return $matches[0];
-            }
+        foreach ($parts as $i => $part) {
+            $inTag = $i % 2 === 1;
 
-            return in_array($key, self::BLOCK_TOKENS, true) ? $tokens[$key] : e($tokens[$key]);
-        }, $template);
+            $parts[$i] = preg_replace_callback('/\{\{\s*(\w+)\s*\}\}/', function (array $matches) use ($tokens, $inTag) {
+                $key = $matches[1];
+
+                if (! array_key_exists($key, $tokens)) {
+                    return $matches[0];
+                }
+
+                if (in_array($key, self::BLOCK_TOKENS, true)) {
+                    return $inTag ? '' : $tokens[$key];
+                }
+
+                return e($tokens[$key]);
+            }, $part);
+        }
+
+        return implode('', $parts);
     }
 
     /**
@@ -62,7 +80,7 @@ class EmailGenerator
      */
     public function volunteerListHtml(Collection $volunteers, bool $withDepartments = true, ?int $groupHeadingLevel = null, bool $withDates = true): string
     {
-        $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
+        $timezone = Setting::timezone();
         // "(updated …)" is the date only (T-098); only the activity log shows the time.
         $dateFormat = Setting::dateOnlyFormat();
         $line = fn (Volunteer $volunteer, string $color) => $this->volunteerLine($volunteer, $color, $withDepartments, $timezone, $withDates ? $dateFormat : null);
@@ -132,7 +150,7 @@ class EmailGenerator
      */
     public function volunteerRows(Collection $volunteers): Collection
     {
-        $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
+        $timezone = Setting::timezone();
         $dateFormat = Setting::dateOnlyFormat();
 
         // The same volunteers as the list: anyone without a congregation, plus known ones
@@ -154,8 +172,7 @@ class EmailGenerator
         ])->values();
     }
 
-    /** One <li>: name (departments) — public notes (updated date), all escaped. */
-    /** $dateFormat null: no "(updated …)" part. */
+    /** One <li>: name (departments) — public notes (updated date), all escaped. $dateFormat null: no "(updated …)" part. */
     private function volunteerLine(Volunteer $volunteer, string $color, bool $withDepartments, string $timezone, ?string $dateFormat): string
     {
         $departments = $withDepartments ? $volunteer->departments->pluck('name')->implode(', ') : '';

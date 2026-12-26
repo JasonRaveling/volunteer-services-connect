@@ -4,7 +4,8 @@ import { focusVisibly } from './autofocus';
 // hidden "credential" field and submits the form, so the server does all checks
 // and the normal page flow (redirects, flash messages) still applies.
 // Feedback goes to the visible role="status" region named by data-status; focus
-// stays on the button. No automatic prompts: the user always presses the button.
+// stays on the button. The only automatic prompt is the sign-in challenge's
+// data-webauthn-autostart (T-116): once per page load, never again after a cancel or error.
 (() => {
     'use strict';
 
@@ -72,7 +73,11 @@ import { focusVisibly } from './autofocus';
         if (spinner) spinner.hidden = !busy;
     };
 
-    const run = async (button) => {
+    // T-116: a browser that refuses a prompt without a click (e.g. Safari) rejects at once
+    // with NotAllowedError; a person cancelling takes longer than this.
+    const REFUSED_WITHIN_MS = 1000;
+
+    const run = async (button, { auto = false } = {}) => {
         const form = button.closest('form');
         const field = form?.querySelector('[data-webauthn-credential]');
         if (!form || !field) return;
@@ -84,6 +89,7 @@ import { focusVisibly } from './autofocus';
 
         setBusy(button, true);
         setStatus(button, button.dataset.msgWaiting);
+        let askedAt = null;
 
         try {
             const res = await fetch(button.dataset.optionsUrl, {
@@ -94,6 +100,7 @@ import { focusVisibly } from './autofocus';
             if (!res.ok) throw new Error('options');
             const options = await res.json();
 
+            askedAt = performance.now();
             const credential = button.dataset.webauthn === 'register'
                 ? await navigator.credentials.create({ publicKey: decodeCreation(options) })
                 : await navigator.credentials.get({ publicKey: decodeRequest(options) });
@@ -101,6 +108,15 @@ import { focusVisibly } from './autofocus';
             field.value = JSON.stringify(encodeCredential(credential));
             form.submit(); // the server checks it and redirects
         } catch (error) {
+            // The auto-started prompt was refused by the browser, not by the person: fall
+            // back to the button quietly (nothing announced as a failure).
+            if (auto && error?.name === 'NotAllowedError' && askedAt !== null && performance.now() - askedAt < REFUSED_WITHIN_MS) {
+                setStatus(button, '');
+                setBusy(button, false);
+                button.focus();
+                return;
+            }
+
             // SecurityError: the browser won't use the site's relying party ID at this address
             // (an IP address, or a host that doesn't match APP_URL / WEBAUTHN_ID). Retrying can't
             // help, so say why (T-077).
@@ -246,6 +262,12 @@ import { focusVisibly } from './autofocus';
             const container = button.closest('[data-js-only]');
             if (container) container.hidden = false;
             if (button.hasAttribute('autofocus')) focusVisibly(button);
+
+            // Once, after focus is on the button, so a cancel brings focus back to it. Not
+            // re-run on a back/forward-cache restore (init only runs on a real load).
+            if (button.dataset.webauthnAutostart === 'once' && button.dataset.webauthn === 'assert') {
+                requestAnimationFrame(() => run(button, { auto: true }));
+            }
         });
     };
 

@@ -42,6 +42,21 @@ php artisan route:cache
 php artisan view:cache
 ```
 
+### First administrator
+
+The seed creates the first admin account. Its password is either printed once or, if you set
+`ADMIN_PASSWORD` in `.env`, that value. If you set `ADMIN_PASSWORD`, remove it once the admin
+exists. The seeder never needs it again, and `php artisan config:cache` keeps a copy in
+`bootstrap/cache/config.php`, so re-cache afterwards:
+
+```sh
+sed -i '/^ADMIN_PASSWORD=/d' .env     # or delete the line in an editor
+php artisan config:cache
+```
+
+Either way, sign in straight away and choose a new password on the **Profile** page (in the menu
+under your name). The first password has been on screen, in your terminal history or in `.env`.
+
 ### Building the assets on another computer
 
 The server doesn't need Node. You can build the CSS and JavaScript on your own computer and
@@ -122,11 +137,21 @@ MAIL_FROM_ADDRESS="noreply@example.org"
 MAIL_FROM_NAME="${APP_NAME}"
 ```
 
-Re-cache config after editing `.env` (`php artisan config:cache`), then send a test:
+Re-cache config after editing `.env` (`php artisan config:cache`), then send yourself a test:
+on the sign-in page choose **Forgot your password?** and enter your own account's email. The
+reset email should arrive within a minute or two. If it doesn't, look for the mail error in
+`storage/logs/laravel.log`. (`php artisan tinker` isn't available on the server: it's a
+development-only package, left out by `composer install --no-dev`.)
 
-```sh
-php artisan tinker --execute="Mail::raw('VS Connect test', fn(\$m) => \$m->to('you@example.org')->subject('Test'));"
-```
+Three things can make the test look broken when it isn't, or fine when it isn't:
+
+- **Rate limit.** Each address gets at most 3 reset emails an hour (and one a minute). From the
+  4th try within an hour nothing is sent, but the page shows the same message. Wait between
+  tries.
+- **`MAIL_MAILER=log`** (the `.env.example` value) sends nothing and logs no error. If nothing
+  arrives and the log is clean, check that it says `smtp`.
+- **`LOG_LEVEL=debug`** lets the `log` mailer write the whole email, including a working reset
+  link, to `laravel.log`. Don't leave debug on: use `warning` (section 8).
 
 ## 5. nginx
 
@@ -240,6 +265,9 @@ pm.max_requests = 500
 
 ; PHP may only open files inside the app's folder and /tmp.
 php_admin_value[open_basedir] = /var/www/vs-connect/:/tmp/
+
+; Don't announce the PHP version (no X-Powered-By header).
+php_admin_flag[expose_php] = off
 ```
 
 - **`/tmp`** is the only folder outside the app that PHP may open: it is PHP's temporary
@@ -250,6 +278,11 @@ php_admin_value[open_basedir] = /var/www/vs-connect/:/tmp/
 - Keep the trailing `/` on each folder, or `/var/www/vs-connect` would also allow
   `/var/www/vs-connect-old`.
 - Leave `access.log` unset (off), as in Debian's `www.conf` (see "Logs without secrets").
+- `expose_php = off` stops PHP from sending `X-Powered-By: PHP/8.4.x`, which tells attackers
+  exactly which version to look up. nginx's `fastcgi_hide_header X-Powered-By` already hides it,
+  so this is a second layer. Without a separate pool, set `expose_php = Off` in
+  `/etc/php/8.4/fpm/php.ini` instead (it affects every site on the server). It can't be set
+  from the app: PHP only reads it from these files.
 - Change `/var/www/vs-connect/` if the app lives elsewhere. Use the real folder, not a symlink.
 - After deploying, load a few pages and check the PHP-FPM and app logs for `open_basedir`.
 
@@ -389,9 +422,17 @@ otherwise open a share page or reset a password. Also:
 
 - `access_log off` in a `/o/` location would **not** help, because the request is logged by the
   PHP block it's handed to. The redacted format is the fix.
-- The **error log** can still contain a request line when PHP-FPM fails (for example, when it
-  is down) or a request is too large (413). Keep the files in `/var/log/nginx/` readable only by the web server and the `adm`
-  group (Debian's default), and rotated.
+- The **error log is not redacted.** When PHP-FPM fails (for example, when it is down or times
+  out) or a request is too large (413), nginx writes the full request line and referrer there,
+  so a working share link (`/o/<token>`) or reset link can end up in
+  `/var/log/nginx/vs-connect.error.log`. Treat it as sensitive:
+  - keep the files in `/var/log/nginx/` readable only by root, the web server and the `adm`
+    group (Debian's default, `0640 www-data:adm`), and only add people to `adm` who may see
+    share links;
+  - keep it rotated (Debian's logrotate does this daily) and don't copy it to other systems
+    without the same care;
+  - if share links were logged and someone else may have seen the log, use **Rotate link**
+    under "Shareable overseer link" on each affected department's edit page.
 - Keep PHP-FPM's own `access.log` off (the default in Debian's `www.conf`).
 - Logs hold IP addresses, so don't keep them longer than you need. Debian's logrotate keeps
   14 days.
@@ -484,16 +525,28 @@ commit, then re-cache and reload. See "Building the assets on another computer" 
 
 - `APP_ENV=production` and `APP_DEBUG=false`
 - HTTPS enforced: port 80 only redirects, `APP_URL` uses `https://`, `SESSION_SECURE_COOKIE=true`
+- `SESSION_LIFETIME=20`: staff are signed out after 20 minutes without activity (with a
+  warning two minutes before), so a desk computer left signed in doesn't stay open to the next
+  person. 20 is the default; an older `.env` copied from `.env.example` may still say `120`.
+  Change it and run `php artisan config:cache`.
+- `SHARE_UNLOCK_LIFETIME=20`: an unlocked overseer share page asks for the passphrase again
+  after 20 minutes without activity. It is separate from staff sign-in; 20 is the default.
+- `CACHE_STORE` keeps its data between requests: `database` (the default) or `file`, never
+  `array`. The sign-in, password and reset rate limits, and the equal-time wrong-password check,
+  depend on it; `array` silently switches them off.
 - `LOG_LEVEL=warning` and a real `MAIL_MAILER` (not `log`), so reset links never land in log files
 - `.env` and the SQLite file live **outside** `public/` (they do by default) and are not
   web-accessible
+- PHP doesn't announce its version: `php_admin_flag[expose_php] = off` in the pool (section 5)
+- Only trusted people can read `/var/log/nginx/` (the error log may contain share links,
+  section 5)
 - nginx (section 5): the web root is `public/`, a catch-all `default_server` refuses unknown
   host names, and the access logs redact share-link and password-reset tokens
 - nginx adds no second copy of the app's security headers (check with `curl -sI`)
 - `APP_URL` must be the public https URL: the app builds every emailed and shown link from it
-- Back up `database/database.sqlite` and `.env` regularly — the entire app state lives in
-  those two files
-- Keep the first-admin password safe; change it after first login if it was auto-generated
+- Backups of `database/database.sqlite` and `.env`, protected (section 10)
+- `ADMIN_PASSWORD` removed from `.env` after the first seed, and the first admin's password
+  changed after the first sign-in ("First administrator" in section 2)
 
 ## 9. Two-factor sign-in
 
@@ -546,3 +599,41 @@ TWO_FACTOR_NOTIFY=true         # email users when their two-factor sign-in chang
   their next sign-in.
 - An administrator who is locked out needs another administrator to reset them. Keep at
   least two administrators, or keep your recovery codes somewhere safe.
+
+## 10. Backups
+
+The whole app state is two files in the app's folder: the database,
+`database/database.sqlite` (for example `/var/www/vs-connect/database/database.sqlite`), and
+`.env`. Together they hold everything an attacker could want: volunteer details, password
+hashes, two-factor secrets, and `APP_KEY`, which decrypts those secrets. Protect the copies as
+well as the originals:
+
+- **Copy the database with SQLite's backup command, not `cp`.** `cp` on a database that is in
+  use can catch it half-written. Write the copies to a folder outside the app and outside the
+  web root that only root can read, for example:
+
+  ```sh
+  sudo install -d -m 700 /var/backups/vs-connect
+  backup=/var/backups/vs-connect/vs-connect-$(date +%F).sqlite
+  sudo sqlite3 /var/www/vs-connect/database/database.sqlite ".backup '$backup'"
+  sudo chmod 600 "$backup"
+  ```
+
+  `sqlite3` is the SQLite command-line tool (`sudo apt install sqlite3` if it's missing). Never
+  put a backup under `public/`: anything there can be downloaded.
+- **Keep the `.env` copy apart from the database copies** (another folder or medium), so one
+  leaked copy doesn't hold both the data and the key. You only need a new `.env` copy when you
+  change it.
+- **`bootstrap/cache/config.php` holds the same secrets as `.env`**, including `APP_KEY`
+  (`php artisan config:cache` writes it). Don't back up the app folder next to the database
+  copies: treat that file like `.env`, or leave `bootstrap/cache/` out of folder backups.
+- **Encrypt copies that leave the server**, for example
+  `gpg --symmetric --cipher-algo AES256 vs-connect-2026-12-26.sqlite` (this writes
+  `vs-connect-2026-12-26.sqlite.gpg`; keep the passphrase somewhere else, such as a password
+  manager).
+- **Don't keep copies forever.** They contain personal data. For example, delete local copies
+  older than 30 days:
+  `sudo find /var/backups/vs-connect -name '*.sqlite' -mtime +30 -delete`.
+- **Check that a copy works** now and then:
+  `sudo sqlite3 /var/backups/vs-connect/vs-connect-2026-12-26.sqlite 'PRAGMA integrity_check;'`
+  prints `ok`.

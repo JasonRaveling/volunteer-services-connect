@@ -5,7 +5,7 @@
     <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Profile</h1>
     <p class="mt-2 mb-0 text-gray-600 dark:text-gray-400">Update your name, email, password and sign-in security.</p>
 
-    <x-error-summary class="mt-6" />
+    <x-error-summary class="mt-6" :fields="['two_factor_default' => 'tfa-default-app']" />
 
     <x-card title="Your details" class="mt-6">
         <form method="POST" action="{{ route('profile.update') }}" class="space-y-6">

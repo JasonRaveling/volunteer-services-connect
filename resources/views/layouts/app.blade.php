@@ -12,21 +12,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-    {{-- Set the colour theme before paint to avoid a flash of the wrong theme.
-         Inline scripts need the CSP nonce (App\Http\Middleware\SecurityHeaders). --}}
-    <script nonce="{{ Vite::cspNonce() }}">
-        (function () {
-            try {
-                var t = localStorage.getItem('theme') || 'auto';
-                var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                var resolved = t === 'auto' ? (dark ? 'dark' : 'light') : t;
-                // data-theme drives Tailwind's dark: variant (resources/css/app.css).
-                document.documentElement.setAttribute('data-theme', resolved);
-                // The choice itself picks the Theme button's icon (T-051).
-                document.documentElement.setAttribute('data-theme-choice', t);
-            } catch (e) {}
-        })();
-    </script>
+    {{-- Set the colour theme before paint to avoid a flash of the wrong theme (shared with
+         layouts/public). --}}
+    @include('partials.theme-prepaint')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -102,23 +90,8 @@
                     {{-- The divider above the tools only when nav links sit above it; otherwise the panel's own
                          top border is the only line (T-075 review). --}}
                     <ul role="list" class="relative m-0 {{ $navItems ? 'mt-3 border-t border-gray-200 dark:border-gray-800' : '' }} flex list-none flex-wrap items-center gap-2 p-0 pt-3 lg:mt-0 lg:ml-auto lg:flex-nowrap lg:gap-x-4 lg:border-t-0 lg:pt-0">
-                        {{-- Theme switcher (light / dark / auto), resources/js/theme.js (T-051): an
-                             icon-only menu button showing the current choice. The icon follows
-                             <html data-theme-choice> (set before paint, so it never flashes); the
-                             name is the sr-only text, "Theme: Dark", kept current by theme.js. --}}
                         <li>
-                            <x-dropdown id="theme-menu" align="nav" :caret="false"
-                                trigger-class="inline-flex size-9 items-center justify-center rounded-md border-0 bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 aria-expanded:bg-gray-100 aria-expanded:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white dark:aria-expanded:bg-gray-800 dark:aria-expanded:text-white forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText]">
-                                <x-slot:trigger>
-                                    <x-icon name="theme-light" class="hidden size-5 in-data-[theme-choice=light]:block" data-theme-icon="light" />
-                                    <x-icon name="theme-dark" class="hidden size-5 in-data-[theme-choice=dark]:block" data-theme-icon="dark" />
-                                    <x-icon name="theme-auto" class="block size-5 in-data-[theme-choice=dark]:hidden in-data-[theme-choice=light]:hidden" data-theme-icon="auto" />
-                                    <span class="sr-only" data-theme-current>Theme: Auto</span>
-                                </x-slot:trigger>
-                                <x-dropdown.item icon="theme-light" data-theme-value="light" aria-pressed="false" data-disclosure-close>Light</x-dropdown.item>
-                                <x-dropdown.item icon="theme-dark" data-theme-value="dark" aria-pressed="false" data-disclosure-close>Dark</x-dropdown.item>
-                                <x-dropdown.item icon="theme-auto" data-theme-value="auto" aria-pressed="false" data-disclosure-close>Auto</x-dropdown.item>
-                            </x-dropdown>
+                            @include('partials.theme-menu', ['align' => 'nav'])
                         </li>
 
                         <li>
@@ -193,6 +166,11 @@
             <p>Icons by <x-link href="https://fontawesome.com">Font Awesome Free</x-link>, licensed under <x-link href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</x-link>.</p>
         </div>
     </x-modal>
+
+    {{-- Idle sign-out warning for signed-in pages (T-112). --}}
+    @auth
+        @include('partials.idle-timeout')
+    @endauth
 
     {{-- Page-level modals that must live outside any <form> (e.g. volunteer quick-add). --}}
     @stack('modals')

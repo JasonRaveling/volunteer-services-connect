@@ -127,6 +127,7 @@ class SecurityKeyController extends Controller
         $user = $request->user();
         $key = $this->find($user, $credential);
         $name = $key->name;
+        $wasDefault = $user->two_factor_default === 'key';
         $key->delete();
 
         activity()->performedOn($user)->causedBy($user)->event('updated')->log("removed security key \"{$name}\"");
@@ -141,6 +142,14 @@ class SecurityKeyController extends Controller
         }
 
         $this->notices->send($user, 'key_removed');
+
+        // The last key was the default: fall back to the app (T-117).
+        if ($wasDefault && ! $user->hasSecurityKeys()) {
+            $user->forceFill(['two_factor_default' => null])->save();
+
+            return redirect()->route('profile.edit')
+                ->with('status', "Security key '{$name}' removed. You'll now be asked for your authenticator app when you sign in.");
+        }
 
         return redirect()->route('profile.edit')->with('status', "Security key '{$name}' removed.");
     }

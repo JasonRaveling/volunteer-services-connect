@@ -19,7 +19,7 @@ class ActivityController extends Controller
      */
     public function index(Request $request): View
     {
-        $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
+        $timezone = Setting::timezone();
         $dateFormat = Setting::get('time_format', config('ivs.default_settings.time_format'));
 
         $activities = Activity::with(['causer', 'subject'])

@@ -44,6 +44,22 @@ foreach (['light', 'dark'] as $theme) {
 // A user without two-factor sign-in who adds a real (virtual-authenticator) key (T-077).
 User::factory()->create(['name' => 'Kim Keyholder', 'email' => 'key-user@example.com', 'password' => Hash::make('demo-key-password')]);
 
+// Default two-factor method (T-117): app + key with the key as default (the challenge
+// auto-starts the key step), and app + key with no default (chooses one on the profile).
+$defaultUsers = [];
+foreach (['keyDefault' => 'key', 'chooser' => null] as $handle => $default) {
+    $defaultSecret = (new Google2FA)->generateSecretKey();
+    $defaultUser = User::factory()->create([
+        'name' => "Default {$handle}",
+        'email' => strtolower($handle).'@example.com',
+        'password' => Hash::make('demo-default-password'),
+    ]);
+    $defaultUser->forceFill(['two_factor_secret' => $defaultSecret, 'two_factor_confirmed_at' => now(), 'two_factor_default' => $default])->save();
+    app(TwoFactor::class)->regenerateRecoveryCodes($defaultUser);
+    $defaultUser->passkeys()->create(['name' => 'Desk key', 'credential_id' => Str::random(32), 'credential' => ['note' => 'placeholder']]);
+    $defaultUsers[$handle] = ['email' => $defaultUser->email, 'password' => 'demo-default-password', 'secret' => $defaultSecret];
+}
+
 // A share link whose expiry date has passed.
 $expired = Department::factory()->create([
     'name' => 'Expired Share Dept',
@@ -76,4 +92,5 @@ return [
     ],
     'setupUsers' => $setupUsers,
     'keyUser' => ['email' => 'key-user@example.com', 'password' => 'demo-key-password'],
+    'defaultMethod' => $defaultUsers,
 ];

@@ -3,17 +3,12 @@
 namespace App\Models;
 
 use App\Support\TemplateSanitizer;
-use Database\Factories\EmailTemplateFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EmailTemplate extends Model
 {
-    /** @use HasFactory<EmailTemplateFactory> */
-    use HasFactory;
-
     /** @var list<string> */
     protected $fillable = ['user_id', 'type', 'subject', 'body_html'];
 

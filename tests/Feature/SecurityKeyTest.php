@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passkeys\Passkey;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Support\Totp;
 use Tests\Support\VirtualAuthenticator;
 use Tests\TestCase;
 
@@ -284,13 +285,15 @@ class SecurityKeyTest extends TestCase
 
     // --- Signing in with a key ---
 
-    public function test_a_keys_only_user_gets_the_key_state_without_an_auto_prompt(): void
+    public function test_a_keys_only_user_gets_the_key_state_with_one_auto_prompt(): void
     {
         [$user] = $this->userWithKey();
         $this->startChallenge($user);
 
+        // T-116 overrides T-011's "no automatic prompt": the key step starts once on arrival.
         $this->get(route('two-factor.challenge'))->assertOk()
-            ->assertSee('Use your security key or passkey to finish signing in.')
+            ->assertSee('Your browser will ask for your security key or passkey. If nothing appears, select Use security key.')
+            ->assertSee('data-webauthn-autostart="once"', false)
             ->assertSee('data-webauthn="assert"', false)
             ->assertSee('Use security key')
             ->assertSee('autofocus', false)
@@ -538,7 +541,7 @@ class SecurityKeyTest extends TestCase
         $tfa->pendingSecret($user);
         $user->refresh();
 
-        $this->signedIn($user)->post(route('profile.two-factor.confirm'), ['code' => $tfa->codeAt($user->two_factor_secret, $tfa->currentStep())])
+        $this->signedIn($user)->post(route('profile.two-factor.confirm'), ['code' => Totp::code($user->two_factor_secret, $tfa->currentStep())])
             ->assertSessionHas('status', 'Authenticator app added.');
 
         Notification::assertSentTo($user, SignInSecurityChanged::class, fn ($n) => $n->event === 'app_added');

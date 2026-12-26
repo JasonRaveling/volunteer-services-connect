@@ -50,7 +50,7 @@ class ResetPasswordController extends Controller
 
         if ($user->hasTwoFactorEnabled()) {
             $this->needsSecondFactor = true;
-            app(PendingTwoFactorLogin::class)->start($user, remember: false);
+            app(PendingTwoFactorLogin::class)->start($user);
 
             return;
         }

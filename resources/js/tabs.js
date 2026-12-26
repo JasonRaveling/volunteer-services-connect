@@ -17,7 +17,7 @@
 const tabsOf = (list) => [...list.querySelectorAll('[role="tab"]')].filter((tab) => tab.closest('[role="tablist"]') === list);
 const panelOf = (tab) => document.getElementById(tab.getAttribute('aria-controls') || '');
 
-export function selectTab(tab, { focus = false } = {}) {
+function selectTab(tab, { focus = false } = {}) {
     const list = tab.closest('[role="tablist"]');
     if (!list) return;
 

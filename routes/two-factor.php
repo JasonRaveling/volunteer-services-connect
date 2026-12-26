@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
     Route::get('profile/two-factor', [TwoFactorController::class, 'start'])->name('profile.two-factor.start');
     Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm'])->name('profile.two-factor.confirm');
     Route::post('profile/two-factor/cancel', [TwoFactorController::class, 'cancel'])->name('profile.two-factor.cancel');
+    Route::put('profile/two-factor/default', [TwoFactorController::class, 'updateDefault'])->name('profile.two-factor.default.update');
     Route::post('profile/two-factor/prompt/dismiss', [TwoFactorController::class, 'dismissPrompt'])->name('profile.two-factor.prompt.dismiss');
     Route::get('profile/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('profile.two-factor.recovery-codes');
     // Not behind password.confirm (a POST can't be replayed after confirming): the

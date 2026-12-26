@@ -32,6 +32,8 @@ const env = {
     DB_URL: '',
     DB_DATABASE: database,
     SESSION_DRIVER: 'database', // the sessions table in the temp DB, not storage/
+    SESSION_LIFETIME: '20', // the app defaults (T-112), whatever a local .env says; idle-logout.spec.js relies on it
+    SHARE_UNLOCK_LIFETIME: '20',
     CACHE_STORE: 'array',
     QUEUE_CONNECTION: 'sync',
     MAIL_MAILER: 'array',

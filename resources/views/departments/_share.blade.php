@@ -61,7 +61,7 @@
                 @error('passphrase')
                     <p id="passphrase-error" class="{{ $errorClasses }}">{{ $message }}</p>
                 @enderror
-                <p id="passphrase-hint" class="{{ $helpClasses }}">At least 8 characters. Leave blank and save to remove the passphrase.</p>
+                <p id="passphrase-hint" class="{{ $helpClasses }}">At least 8 characters. Changing it locks the page for anyone using the old passphrase. Leave blank and save to remove the passphrase.</p>
             </form>
 
             <form method="POST" action="{{ route('departments.share.expiry', $department) }}" class="m-0 mt-6 max-w-md">

@@ -62,7 +62,7 @@
     {{-- Errors only. Empty (no whitespace) until there's a message, so
          it takes no space; it stays in the DOM (not display:none) so screen readers announce
          what the script puts in it. --}}
-    <p id="{{ $prefix }}-contact-status" role="status" @if ($statusError) data-state="error" @endif class="m-0 mt-2 empty:mt-0 text-sm/6 text-green-800 dark:text-green-300 data-[state=error]:text-red-700 dark:data-[state=error]:text-red-400" data-contact-status>@if ($status)<x-icon name="save-failed" class="mr-1 size-4 align-[-0.125em]" />{{ $status }}@endif</p>
+    <p id="{{ $prefix }}-contact-status" role="status" @if ($statusError) data-state="error" @endif class="m-0 mt-2 empty:mt-0 text-sm/6 text-red-700 dark:text-red-400" data-contact-status>@if ($status)<x-icon name="save-failed" class="mr-1 size-4 align-[-0.125em]" />{{ $status }}@endif</p>
     {{-- Icons for the script's status messages (decorative; the text carries the meaning). --}}
     <template data-contact-sign-in><a href="{{ route('login') }}" class="font-medium underline underline-offset-2">Sign in again</a></template>
     <template data-contact-icon="error"><x-icon name="save-failed" class="mr-1 size-4 align-[-0.125em]" /></template>

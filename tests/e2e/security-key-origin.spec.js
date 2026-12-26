@@ -41,12 +41,10 @@ test('at the app address a key is added and then signs in (virtual authenticator
     await expect(page).toHaveURL(/\/profile\/two-factor\/recovery-codes$/);
     await expect(page.getByText('Two-factor sign-in is on.')).toBeVisible();
 
-    // The same key works at the sign-in challenge.
+    // The same key works at the sign-in challenge. The key is this user's only method, so
+    // the challenge starts the real ceremony by itself (T-116/T-117) and signs in, no click.
     await page.context().clearCookies();
     await signInAs(page, user);
-    await expect(page).toHaveURL(/two-factor-challenge/);
-    await page.goto('/two-factor-challenge?method=key');
-    await page.getByRole('button', { name: 'Use security key' }).click();
     await expect(page).not.toHaveURL(/two-factor-challenge|login/);
 });
 

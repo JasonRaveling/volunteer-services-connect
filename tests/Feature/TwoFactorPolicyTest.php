@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Totp;
 use Tests\TestCase;
 
 /** T-020: admin set-up prompt, optional enforcement, security notice emails. */
@@ -339,7 +340,7 @@ class TwoFactorPolicyTest extends TestCase
         $this->get(route('profile.two-factor.setup'))->assertOk();
 
         $staff->refresh();
-        $this->post(route('profile.two-factor.confirm'), ['code' => $this->tfa->codeAt($staff->two_factor_secret)])
+        $this->post(route('profile.two-factor.confirm'), ['code' => Totp::code($staff->two_factor_secret)])
             ->assertRedirect(route('profile.two-factor.recovery-codes'));
         $this->get(route('profile.two-factor.recovery-codes'))->assertOk();
 
@@ -393,7 +394,7 @@ class TwoFactorPolicyTest extends TestCase
 
         $this->actingAs($user)->confirmed()->get(route('profile.two-factor.setup'));
         $user->refresh();
-        $this->post(route('profile.two-factor.confirm'), ['code' => $this->tfa->codeAt($user->two_factor_secret)]);
+        $this->post(route('profile.two-factor.confirm'), ['code' => Totp::code($user->two_factor_secret)]);
 
         Notification::assertSentToTimes($user, SignInSecurityChanged::class, 1);
         Notification::assertSentTo($user, SignInSecurityChanged::class, fn ($n) => $n->event === 'enabled');

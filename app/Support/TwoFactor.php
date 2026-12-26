@@ -129,12 +129,6 @@ class TwoFactor
         return intdiv(now()->getTimestamp(), self::PERIOD);
     }
 
-    /** The code an app would show right now (used by tests and the seeder-free demo). */
-    public function codeAt(string $secret, ?int $step = null): string
-    {
-        return $this->google2fa->oathTotp($secret, $step ?? $this->currentStep());
-    }
-
     public static function digitsOnly(string $code): string
     {
         return preg_replace('/[\s\-]+/', '', $code) ?? '';
@@ -165,6 +159,8 @@ class TwoFactor
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
             'two_factor_last_used_step' => null,
+            // A default that pointed at the app falls back to the keys (T-117).
+            'two_factor_default' => $user->two_factor_default === 'app' ? null : $user->two_factor_default,
         ])->save();
     }
 
@@ -178,6 +174,7 @@ class TwoFactor
                 'two_factor_secret' => null,
                 'two_factor_confirmed_at' => null,
                 'two_factor_last_used_step' => null,
+                'two_factor_default' => null,
             ])->save();
         });
     }

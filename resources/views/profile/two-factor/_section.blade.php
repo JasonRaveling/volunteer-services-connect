@@ -7,7 +7,7 @@
     $codesLeft = $tfaOn ? $user->unusedRecoveryCodeCount() : 0;
     $methodCount = ($hasApp ? 1 : 0) + $keys->count();
     // Dates in the Settings timezone, like the notice emails.
-    $tz = \App\Models\Setting::get('timezone', config('ivs.default_settings.timezone'));
+    $tz = \App\Models\Setting::timezone();
     $since = $tfaOn ? $user->twoFactorEnabledSince()?->copy()->tz($tz) : null;
 @endphp
 {{-- Not <x-card title>: the heading keeps its id (tfa-heading), which links elsewhere use. --}}
@@ -87,6 +87,31 @@
             </ul>
         @endif
         <x-button :href="route('profile.two-factor.keys.create')" variant="primary" class="mt-3">Add a security key</x-button>
+
+        {{-- Default method (T-116 §2): only with both an app and a key. One radio is always
+             checked (the effective default); the button saves (no change-on-input). --}}
+        @if ($hasApp && $keys->isNotEmpty())
+            @php
+                $defaultMethod = $user->defaultTwoFactorMethod();
+                $defaultError = $errors->first('two_factor_default');
+            @endphp
+            <form method="POST" action="{{ route('profile.two-factor.default.update') }}" class="m-0 mt-8">
+                @csrf
+                @method('PUT')
+                <fieldset class="m-0 border-0 p-0" aria-describedby="tfa-default-help{{ $defaultError ? ' tfa-default-error' : '' }}">
+                    <legend class="p-0"><h3 class="m-0 text-base font-semibold text-gray-900 dark:text-gray-100">Default sign-in method</h3></legend>
+                    <p id="tfa-default-help" class="mt-2 mb-0 text-sm text-gray-600 dark:text-gray-400">We'll ask for this first when you sign in. You can still choose another way on the sign-in page.</p>
+                    @if ($defaultError)
+                        <p id="tfa-default-error" class="mt-2 mb-0 text-sm text-red-700 dark:text-red-400">{{ $defaultError }}</p>
+                    @endif
+                    <div class="mt-3 space-y-2">
+                        <x-checkbox type="radio" name="two_factor_default" value="app" id="tfa-default-app" label="Authenticator app" :checked="$defaultMethod === 'app'" />
+                        <x-checkbox type="radio" name="two_factor_default" value="key" id="tfa-default-key" label="Security key" :checked="$defaultMethod === 'key'" />
+                    </div>
+                </fieldset>
+                <x-button type="submit" class="mt-3">Save default method</x-button>
+            </form>
+        @endif
 
         @if ($tfaOn)
             <h3 class="mt-8 mb-0 text-base font-semibold text-gray-900 dark:text-gray-100">Recovery codes</h3>

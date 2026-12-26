@@ -56,7 +56,12 @@ class ShareLinkController extends Controller
             $this->logShareEvent($request, $department, $description);
         }
 
-        return back()->with('status', filled($passphrase) ? 'Passphrase set.' : 'Passphrase removed.');
+        return back()->with('status', match (true) {
+            // Earlier unlocks stop working (T-112): say so.
+            filled($passphrase) && $hadPassphrase => 'Passphrase changed. Anyone viewing the page will need the new one.',
+            filled($passphrase) => 'Passphrase set.',
+            default => 'Passphrase removed.',
+        });
     }
 
     /** Set, change or clear (blank) the optional expiry date. */

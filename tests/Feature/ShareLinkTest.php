@@ -122,11 +122,13 @@ class ShareLinkTest extends TestCase
         $this->post(route('share.unlock', 'prot'), ['passphrase' => 'wrong'])
             ->assertSessionHasErrors('passphrase');
 
-        // Correct passphrase unlocks for the session.
-        $this->post(route('share.unlock', 'prot'), ['passphrase' => 'open-sesame'])
+        // Correct passphrase unlocks in this browser (a cookie since T-112; the test
+        // client doesn't keep cookies by itself).
+        $unlock = $this->post(route('share.unlock', 'prot'), ['passphrase' => 'open-sesame'])
             ->assertRedirect(route('share.show', 'prot'));
 
-        $this->get(route('share.show', 'prot'))
+        $this->withCookie('share_unlock', $unlock->getCookie('share_unlock')->getValue())
+            ->get(route('share.show', 'prot'))
             ->assertOk()
             ->assertSee('Hidden Person');
     }
@@ -234,7 +236,7 @@ class ShareLinkTest extends TestCase
         // The passphrase cannot be used to get round the expiry either.
         $this->post(route('share.unlock', 'old-token'), ['passphrase' => 'open-sesame'])
             ->assertStatus(410)
-            ->assertSessionMissing('share_unlocked_'.sha1('old-token'));
+            ->assertCookieMissing('share_unlock');
     }
 
     public function test_a_manager_can_set_change_and_clear_the_expiry(): void

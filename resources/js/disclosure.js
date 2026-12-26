@@ -31,7 +31,7 @@ const usesHidden = (button) => typeOf(button) !== 'nav';
 const itemsOf = (panel) => [...panel.querySelectorAll(FOCUSABLE)].filter((el) => !el.closest('[hidden]'));
 const openDropdowns = () => [...document.querySelectorAll('[data-disclosure="dropdown"][aria-expanded="true"]')];
 
-export function setDisclosure(button, open, { focus = false } = {}) {
+function setDisclosure(button, open, { focus = false } = {}) {
     const panel = panelOf(button);
     if (!panel || isOpen(button) === open) return;
 

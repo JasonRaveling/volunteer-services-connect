@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CurrentPasswordCheck;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +30,14 @@ class ProfileRequest extends FormRequest
                 'nullable',
                 'string',
                 Rule::requiredIf(fn () => $this->filled('password') || $this->changesEmail()),
-                'current_password',
+                // Like the current_password rule, but rate-limited (T-111).
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $error = app(CurrentPasswordCheck::class)
+                        ->error($this->user(), $value, __('validation.current_password'));
+                    if ($error !== null) {
+                        $fail($error);
+                    }
+                },
             ],
             'password' => ['bail', 'nullable', 'string', 'confirmed', 'min:8'],
         ];

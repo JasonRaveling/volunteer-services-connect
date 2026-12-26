@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Middleware\NoStoreWhenSignedIn;
 use App\Http\Middleware\SanitizeOldInput;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\StaleFormRedirect;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Drop crafted array values from flashed old input before views re-fill forms.
         $middleware->web(append: [SanitizeOldInput::class]);
+
+        // Signed-in pages: Cache-Control no-store (T-112).
+        $middleware->web(append: [NoStoreWhenSignedIn::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // JSON errors (401, 403, 404, 419, 422…) for fetch() callers that ask for
@@ -34,4 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Never put a typed share passphrase into the session when validation fails
         // (Laravel already leaves out the password fields).
         $exceptions->dontFlash(['passphrase']);
+
+        // A guest form left open past the session: back to the form with a notice instead
+        // of a bare 419 (T-118). Only redirects; see App\Support\StaleFormRedirect.
+        $exceptions->render(fn (HttpException $e, Request $request) => StaleFormRedirect::render($e, $request));
     })->create();

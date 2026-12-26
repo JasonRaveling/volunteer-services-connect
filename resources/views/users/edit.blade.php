@@ -22,7 +22,7 @@
                     $user->hasAuthenticatorApp() ? 'authenticator app' : null,
                     $keyCount ? $keyCount.' '.Str::plural('security key', $keyCount) : null,
                 ]);
-                $since = $user->twoFactorEnabledSince()?->copy()->tz(\App\Models\Setting::get('timezone', config('ivs.default_settings.timezone')));
+                $since = $user->twoFactorEnabledSince()?->copy()->tz(\App\Models\Setting::timezone());
             @endphp
             <p class="mt-0 mb-4 text-base/7">
                 On{{ $since ? ' since '.$since->format('j M Y') : '' }}.

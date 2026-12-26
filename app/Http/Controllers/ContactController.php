@@ -52,11 +52,10 @@ class ContactController extends Controller
                 ->withInput($request->only('contacted_on'));
         }
 
-        $previous = $contactable->latestContact()->first();
         $user = $request->user();
         $date = $validator->validated()['contacted_on'];
 
-        $contact = $contactable->contacts()->create([
+        $contactable->contacts()->create([
             'contacted_on' => $date,
             'user_id' => $user->id,
             'contacted_by_name' => $user->name,
@@ -67,11 +66,8 @@ class ContactController extends Controller
             ->withProperties(['contacted_on' => $date])
             ->log('recorded contact');
 
+        // An older date is saved too, but the summary keeps showing the latest contact.
         $latest = $contactable->latestContact()->first();
-        $becameLatest = $latest->is($contact);
-        $message = $becameLatest || $previous === null
-            ? 'Contact date saved.'
-            : "Saved {$contact->dateLabel()}. The last contact is still {$latest->dateLabel()} by {$latest->byName()}.";
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -80,14 +76,11 @@ class ContactController extends Controller
                     'date_label' => $latest->dateLabel(),
                     'by' => $latest->byName(),
                 ],
-                'saved_label' => $contact->dateLabel(),
-                'became_latest' => $becameLatest,
-                'message' => $message,
             ]);
         }
 
         // The partial shows any success as the Save button's "Saved" state, with no text (T-094, T-096).
-        return redirect($back)->with('contact_status', ['key' => $contactable->contactKey(), 'message' => $message]);
+        return redirect($back)->with('contact_status', ['key' => $contactable->contactKey()]);
     }
 
     /** The error bag for one item's form, e.g. "contact_c12". */

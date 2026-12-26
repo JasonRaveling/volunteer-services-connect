@@ -32,7 +32,9 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // 20 minutes (T-112): the desk PCs are shared. The signed-in pages warn two
+    // minutes before and then sign out (resources/js/idle-logout.js).
+    'lifetime' => (int) env('SESSION_LIFETIME', 20),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

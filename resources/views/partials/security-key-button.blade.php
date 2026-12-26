@@ -1,7 +1,8 @@
 {{-- A button that runs a WebAuthn ceremony in resources/js/security-keys.js, puts the
      result in the hidden "credential" field and submits the surrounding form.
      Vars: $mode ('register'|'assert'), $optionsUrl, $label, $statusId, $messages (array),
-     $variant (optional: 'primary' (default) or 'secondary'), $autofocus (optional).
+     $variant (optional: 'primary' (default) or 'secondary'), $autofocus (optional),
+     $autostart (optional, assert only: start the ceremony once on page load, T-116).
      Hidden until the script runs. The status region (role="status") exists before any
      message and the button is described by it, so results are announced (T-019).
      data-allowed-origins: the origins the server accepts keys from (config passkeys.allowed_origins).
@@ -36,7 +37,7 @@
 <div data-js-only hidden>
     <x-button :variant="$variant ?? 'primary'"
         data-webauthn="{{ $mode }}" data-options-url="{{ $optionsUrl }}" data-status="{{ $statusId }}"
-        aria-describedby="{{ $statusId }}" :autofocus="$autofocus ?? false"
+        aria-describedby="{{ $statusId }}" :autofocus="$autofocus ?? false" :data-webauthn-autostart="($autostart ?? false) ? 'once' : null"
         :data-msg-waiting="$messages['waiting']" :data-msg-cancelled="$messages['cancelled']"
         :data-msg-duplicate="$messages['duplicate']" :data-msg-error="$messages['error']"
         :data-msg-unsupported="$messages['unsupported']" :data-msg-insecure="$messages['insecure']"

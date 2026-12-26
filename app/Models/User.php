@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\TwoFactorPolicy;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -70,14 +69,6 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * Edit locks currently held by this user.
-     */
-    public function editLocks(): HasMany
-    {
-        return $this->hasMany(EditLock::class);
-    }
-
-    /**
      * Single-use recovery codes for two-factor sign-in (hashed).
      */
     public function recoveryCodes(): HasMany
@@ -92,6 +83,25 @@ class User extends Authenticatable implements PasskeyUser
     public function hasTwoFactorEnabled(): bool
     {
         return $this->hasAuthenticatorApp() || $this->hasSecurityKeys();
+    }
+
+    /**
+     * The method the two-factor challenge asks for first (T-116): the stored choice
+     * while that method is still set up, otherwise the app, then a key; null without
+     * either. Recovery codes are never a default.
+     */
+    public function defaultTwoFactorMethod(): ?string
+    {
+        $hasApp = $this->hasAuthenticatorApp();
+        $hasKeys = $this->hasSecurityKeys();
+
+        return match (true) {
+            $this->two_factor_default === 'app' && $hasApp => 'app',
+            $this->two_factor_default === 'key' && $hasKeys => 'key',
+            $hasApp => 'app',
+            $hasKeys => 'key',
+            default => null,
+        };
     }
 
     public function hasAuthenticatorApp(): bool

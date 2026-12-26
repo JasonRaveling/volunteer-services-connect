@@ -90,9 +90,6 @@ class ContactHistoryTest extends TestCase
             ->assertOk()
             ->assertExactJson([
                 'last' => ['date_iso' => '2026-12-18', 'date_label' => 'December 18, 2026', 'by' => 'Jason Desk'],
-                'saved_label' => 'December 18, 2026',
-                'became_latest' => true,
-                'message' => 'Contact date saved.',
             ]);
 
         $contact = $model->contacts()->sole();
@@ -165,9 +162,7 @@ class ContactHistoryTest extends TestCase
             ->postJson($this->storeUrl($model), ['contacted_on' => '2026-12-01'])
             ->assertOk()
             ->assertJsonPath('last.date_iso', '2026-12-19')
-            ->assertJsonPath('last.by', 'Priya')
-            ->assertJsonPath('became_latest', false)
-            ->assertJsonPath('message', 'Saved December 1, 2026. The last contact is still December 19, 2026 by Priya.');
+            ->assertJsonPath('last.by', 'Priya');
 
         $this->assertSame(2, $model->contacts()->count());
         $this->assertSame('2026-12-19', $model->latestContact()->first()->contacted_on->toDateString());
@@ -180,7 +175,7 @@ class ContactHistoryTest extends TestCase
         $this->recordContact($model, '2026-12-19', User::factory()->create(['name' => 'Priya']));
 
         $this->actingAs($this->user)->postJson($this->storeUrl($model), ['contacted_on' => '2026-12-19'])
-            ->assertOk()->assertJsonPath('last.by', 'Jason Desk')->assertJsonPath('message', 'Contact date saved.');
+            ->assertOk()->assertJsonPath('last.by', 'Jason Desk');
     }
 
     /** @return array<string, array{0: string, 1: mixed, 2: string}> */
@@ -238,14 +233,14 @@ class ContactHistoryTest extends TestCase
     }
 
     #[DataProvider('kinds')]
-    public function test_without_javascript_a_save_returns_to_the_open_item_with_the_message(string $kind): void
+    public function test_without_javascript_a_save_returns_to_the_open_item_as_saved(string $kind): void
     {
         $model = $this->make($kind);
         $key = $model->contactKey();
 
         $this->actingAs($this->user)->post($this->storeUrl($model), ['contacted_on' => '2026-12-18'])
             ->assertRedirect(route('dashboard', ['open' => $key]))
-            ->assertSessionHas('contact_status', ['key' => $key, 'message' => 'Contact date saved.']);
+            ->assertSessionHas('contact_status', ['key' => $key]);
 
         // A plain save: the button shows "Saved" (icon + text), with no success line (T-094).
         $prefix = $kind === 'congregation' ? 'boe-0' : 'ov-0';

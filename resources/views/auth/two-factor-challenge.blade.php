@@ -13,6 +13,8 @@
             <p>
                 @if ($method === 'recovery')
                     Enter one of the recovery codes you saved when you set up two-factor sign-in. Each code works once.
+                @elseif ($method === 'key' && $autoStart)
+                    Your browser will ask for your security key or passkey. If nothing appears, select Use security key.
                 @elseif ($method === 'key')
                     Use your security key or passkey to finish signing in.
                 @else
@@ -33,8 +35,10 @@
                 <input type="hidden" name="method" value="{{ $method }}">
 
                 @if ($method === 'key')
-                    {{-- No automatic prompt on load: the user starts it with the button. --}}
+                    {{-- T-116: the prompt starts by itself once on arrival ($autoStart: not after a
+                         failed try, not while throttled); the button stays for every retry. --}}
                     @include('partials.security-key-button', [
+                        'autostart' => $autoStart,
                         'mode' => 'assert',
                         'optionsUrl' => route('two-factor.key-options'),
                         'label' => 'Use security key',
