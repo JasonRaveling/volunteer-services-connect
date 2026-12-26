@@ -19,8 +19,9 @@
 /*
  * Dark mode follows the theme switch, not the media query: resources/js/theme.js (and
  * the pre-paint script in each layout) set data-theme="light|dark" on <html>, resolving
- * "auto" from the OS setting. Light islands (email previews, the share-page list) carry
- * data-theme="light" and opt out: nothing inside them gets dark: styles.
+ * "auto" from the OS setting. An element with data-theme="light" inside a dark page
+ * would be a light island: nothing inside it gets dark: styles. None is in use since
+ * T-120 (the email previews follow the theme; see the .email-text dark block below).
  */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *):not(:where([data-theme=light], [data-theme=light] *)));
 
@@ -147,6 +148,44 @@
 
         > :last-child {
             margin-block-end: 0;
+        }
+    }
+
+    /*
+     * Dark mode (T-119/T-120), display only: the generated HTML keeps its email-safe inline
+     * colours (they are what gets copied and sent); here they are mapped to light tints
+     * that read on gray-900. !important is the only way past an inline style. The selectors
+     * match EmailGenerator's exact strings ("color:#xxxxxx;", no spaces): one per
+     * config/ivs.php color_email, plus the "(updated …)" grey. EmailTextDarkModeTest checks
+     * every configured colour has its rule here. Awaiting Approval stays neutral (Q-043).
+     */
+    :root[data-theme="dark"] .email-text {
+        [style*="color:#373737"] {
+            color: var(--color-gray-300) !important;
+        }
+
+        [style*="color:#890000"] {
+            color: var(--color-red-300) !important;
+        }
+
+        [style*="color:#006b00"] {
+            color: var(--color-green-300) !important;
+        }
+
+        [style*="color:#8a6100"] {
+            color: var(--color-amber-300) !important;
+        }
+
+        [style*="color:#666"] {
+            color: var(--color-gray-400) !important;
+        }
+
+        :where(a) {
+            color: var(--color-indigo-300);
+        }
+
+        :where(blockquote) {
+            border-inline-start-color: var(--color-gray-600);
         }
     }
 }

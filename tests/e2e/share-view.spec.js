@@ -242,7 +242,7 @@ test.describe('theme on share pages (T-107)', () => {
         await page.goto(`/o/${fixtures().share.open}`);
         expect(await theme(page)).toBe('dark');
         await expect(themeButton(page)).toHaveAccessibleName('Theme: Auto');
-        // The body really is dark, and the list view stays a light island.
+        // The body really is dark (the list view follows it too since T-120).
         expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe('rgb(249, 250, 251)');
         await page.emulateMedia({ colorScheme: 'light' });
         await expect.poll(() => theme(page)).toBe('light'); // auto follows a live OS change

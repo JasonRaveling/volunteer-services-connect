@@ -137,6 +137,35 @@ test('table row actions line up with the row text', async ({ page }) => {
     }
 });
 
+test('the Emails page email card keeps a CanvasText edge in forced colours, dark (T-120)', async ({ page }) => {
+    await signIn(page);
+    await useTheme(page, 'dark', false);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/?open=c1');
+    const card = page.locator('#boe-accordion .email-section').filter({ visible: true }).first();
+    await expect(card).toBeVisible();
+    // Its ring is a box-shadow, which forced colours drop.
+    const edge = await border(card, 'Top');
+    expect(edge.width).toBe('1px');
+    expect(edge.style).toBe('solid');
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(edge.color).not.toBe(canvas);
+});
+
+test('share page email list keeps a CanvasText edge in forced colours, dark (T-120)', async ({ page }) => {
+    await page.goto('/login');
+    await page.evaluate(() => { localStorage.setItem('theme', 'dark'); localStorage.setItem('vsc.shareView', 'list'); });
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto(`/o/${fixtures().share.open}`);
+    const box = page.locator('.email-text');
+    await expect(box).toBeVisible();
+    const edge = await border(box, 'Top');
+    expect(edge.width).toBe('1px');
+    expect(edge.style).toBe('solid');
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(edge.color).not.toBe(canvas);
+});
+
 test('share page email list: top gap matches the bottom gap', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     // The list is the share page's List view since T-095 (the table is the default).

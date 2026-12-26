@@ -19,21 +19,21 @@ return [
             'nicename' => 'Awaiting Approval',
             'icon' => '◴',                   // plain-text symbol for emails (Q-011)
             'ui_icon' => 'status-waiting',   // <x-icon> name for the UI (T-031)
-            'color_email' => '#373737',     // inline hex, email templates only
+            'color_email' => '#373737',     // inline hex, email templates only; dark-mode mapping in app.css
             'badge_variant' => 'warning',    // <x-badge> variant for the UI
         ],
         'denied' => [
             'nicename' => 'Not Approved',
             'icon' => '∅',
             'ui_icon' => 'status-denied',
-            'color_email' => '#890000',
+            'color_email' => '#890000', // dark-mode mapping in app.css
             'badge_variant' => 'danger',
         ],
         'approved' => [
             'nicename' => 'Approved',
             'icon' => '✓', // U+2713: wider font/mail-client support than U+1F5F8 (T-031, PM decision)
             'ui_icon' => 'status-approved',
-            'color_email' => '#006b00',
+            'color_email' => '#006b00', // dark-mode mapping in app.css
             'badge_variant' => 'success',
         ],
     ],
@@ -48,7 +48,7 @@ return [
         'heading' => 'More information needed',
         'paragraph' => "We are unable to request approval for one or more volunteers because we don't know which congregation they attend. Please ask them which congregation they attend and let us know.",
         'icon' => "\u{26A0}\u{FE0E}",   // ⚠︎ text presentation (not emoji), like the status icons
-        'color_email' => '#8a6100',     // amber heading and list lines: 5.54:1 on white (AA); the paragraph is unstyled. #997700 is 4.21:1 and fails.
+        'color_email' => '#8a6100',     // dark-mode mapping in app.css. Amber heading and list lines: 5.54:1 on white (AA); the paragraph is unstyled. #997700 is 4.21:1 and fails.
     ],
 
     /*

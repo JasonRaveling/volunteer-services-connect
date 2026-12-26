@@ -164,7 +164,7 @@ class AdminPagesTest extends TestCase
         $this->assertStringContainsString('><span aria-hidden="true">'.$icon.'</span> Approved</h2>', $share);
     }
 
-    public function test_share_page_list_is_a_light_island_with_one_h1(): void
+    public function test_share_page_list_follows_the_theme_with_one_h1(): void
     {
         $department = Department::factory()->create(['name' => 'Parking', 'share_token' => str_repeat('c', 48), 'share_token_created_at' => now()]);
         $department->volunteers()->attach(Volunteer::factory()->for(Congregation::factory())->create(['status' => 'waiting']));
@@ -172,9 +172,10 @@ class AdminPagesTest extends TestCase
         $html = $this->get(route('share.show', $department->share_token))->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertMatchesRegularExpression('/<div class="email-text[^"]*bg-white[^"]*text-gray-900[^"]*" data-theme="light"/', $html);
+        // Since T-120 the list follows the theme (dark colours mapped in app.css), no light island.
+        $this->assertMatchesRegularExpression('/<div class="email-text[^"]*bg-white[^"]*text-gray-900[^"]*dark:bg-gray-900 dark:text-gray-100[^"]*" data-share-view-panel="list"/', $html);
         // Since T-107 the page has the theme pre-paint script and its own module (public.js:
-        // theme switcher + list/table toggle), not app.js. The list itself stays a light island.
+        // theme switcher + list/table toggle + email copy), not app.js.
         preg_match_all('/<script\b[^>]*>/', $html, $scripts);
         $this->assertCount(2, $scripts[0]);
         $this->assertStringContainsString("localStorage.getItem('theme')", $html);

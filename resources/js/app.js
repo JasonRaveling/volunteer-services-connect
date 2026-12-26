@@ -9,6 +9,7 @@ import './idle-logout';
 import './theme';
 import './confirm-submit';
 import './copy-buttons';
+import './email-copy';
 import './contact-date';
 import './congregation-quick-add';
 import './department-overseers';

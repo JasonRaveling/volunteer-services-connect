@@ -42,12 +42,13 @@
                 @endif
             </div>
 
-            {{-- A light island (data-theme="light"): fixed email-safe colours stay readable on a light surface.
-                 The generated list starts with a status heading whose inline style (kept for mail
+            {{-- Follows the app theme (T-120): in dark mode app.css maps the generated list's inline
+                 colours to light tints (display only; a copy keeps the originals, email-copy.js).
+                 Forced colours keep a CanvasText edge. The generated list starts with a status heading whose inline style (kept for mail
                  clients) has a top margin; here only, an !important utility drops it so the top gap
                  matches the bottom (T-047). The HTML itself is unchanged. Capped at max-w-3xl so
                  its lines keep a readable length on the wide page (T-105 review). --}}
-            <div class="email-text mt-2 max-w-3xl overflow-hidden rounded-lg bg-white p-4 text-gray-900 shadow-sm ring-1 ring-gray-200 sm:p-6 [&>:first-child]:mt-0!" data-theme="light" data-share-view-panel="list" hidden>
+            <div class="email-text mt-2 max-w-3xl overflow-hidden rounded-lg bg-white p-4 text-gray-900 shadow-sm ring-1 ring-gray-200 sm:p-6 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-800 forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText] [&>:first-child]:mt-0!" data-share-view-panel="list" hidden>
                 {!! $volunteerList !!}
             </div>
         </section>

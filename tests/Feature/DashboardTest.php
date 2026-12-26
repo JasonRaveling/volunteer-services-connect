@@ -209,8 +209,8 @@ class DashboardTest extends TestCase
         $this->assertSame($ids[1], array_unique($ids[1]));
         $this->assertStringContainsString('<label for="boe-0-to"', $html);
 
-        // The email body is a light island with its own colours.
-        $this->assertSame(3, substr_count($html, '<div class="email-text bg-white p-4 text-gray-900" data-theme="light"'));
+        // The email body follows the theme (T-120: dark colours mapped in app.css).
+        $this->assertSame(3, substr_count($html, '<div class="email-text bg-white p-4 text-gray-900 dark:bg-gray-900 dark:text-gray-100">'));
 
         // No Bootstrap tab/collapse wiring left.
         $main = substr($html, strpos($html, '<main'), strpos($html, '</main>') - strpos($html, '<main'));
