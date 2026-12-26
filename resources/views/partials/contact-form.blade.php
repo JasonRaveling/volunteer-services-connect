@@ -4,7 +4,7 @@
      Works as a plain form post; resources/js/contact-date.js saves it without a reload.
      A save turns the button into "Saved" (check icon + text, data-state="saved") for 2s, like
      the Copy buttons, and is announced in the shared live region (announce.js); the status
-     line below shows only errors and the older-date note (T-094). --}}
+     line below shows only errors (T-094, T-096). --}}
 @php
     $noun = $contactable->contactNoun();
     $bag = \App\Http\Controllers\ContactController::errorBag($contactable);
@@ -15,14 +15,11 @@
     $value = is_string($value) ? $value : $today;
     $flash = session('contact_status');
     $mine = is_array($flash) && ($flash['key'] ?? null) === $contactable->contactKey();
-    $status = $mine ? ($flash['message'] ?? null) : null;
     $statusError = $mine && ($flash['state'] ?? null) === 'error';
-    // A no-JS save: the button stays "Saved" until the next load. Only the older-date note
-    // ("The last contact is still …") is also shown as text; plain success has no line.
+    // Only an error is shown as text. A no-JS save (any date) shows the button "Saved" until
+    // the next load, with no line (T-094, T-096).
+    $status = $statusError ? ($flash['message'] ?? null) : null;
     $saved = $mine && ! $statusError;
-    if ($saved && ($flash['became_latest'] ?? true)) {
-        $status = null;
-    }
     $latest = $contactable->latestContact;
     $inputId = $prefix.'-contacted-on';
     $describedBy = trim(($error ? $inputId.'-error ' : '').$prefix.'-contact-last '.$prefix.'-contact-status');
@@ -62,12 +59,11 @@
             <p class="m-0"><x-link :href="$contactable->contactShowRoute().'#contact-history'">View contact history<span class="sr-only"> for {{ $contactable->name }}</span></x-link></p>
         </div>
     </div>
-    {{-- Errors and the older-date note only. Empty (no whitespace) until there's a message, so
+    {{-- Errors only. Empty (no whitespace) until there's a message, so
          it takes no space; it stays in the DOM (not display:none) so screen readers announce
          what the script puts in it. --}}
-    <p id="{{ $prefix }}-contact-status" role="status" @if ($statusError) data-state="error" @endif class="m-0 mt-2 empty:mt-0 text-sm/6 text-green-800 dark:text-green-300 data-[state=error]:text-red-700 dark:data-[state=error]:text-red-400" data-contact-status>@if ($status)<x-icon :name="$statusError ? 'save-failed' : 'saved'" class="mr-1 size-4 align-[-0.125em]" />{{ $status }}@endif</p>
+    <p id="{{ $prefix }}-contact-status" role="status" @if ($statusError) data-state="error" @endif class="m-0 mt-2 empty:mt-0 text-sm/6 text-green-800 dark:text-green-300 data-[state=error]:text-red-700 dark:data-[state=error]:text-red-400" data-contact-status>@if ($status)<x-icon name="save-failed" class="mr-1 size-4 align-[-0.125em]" />{{ $status }}@endif</p>
     {{-- Icons for the script's status messages (decorative; the text carries the meaning). --}}
-    <template data-contact-icon="saved"><x-icon name="saved" class="mr-1 size-4 align-[-0.125em]" /></template>
     <template data-contact-sign-in><a href="{{ route('login') }}" class="font-medium underline underline-offset-2">Sign in again</a></template>
     <template data-contact-icon="error"><x-icon name="save-failed" class="mr-1 size-4 align-[-0.125em]" /></template>
 </form>

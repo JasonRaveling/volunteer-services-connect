@@ -98,20 +98,32 @@ for (const item of ITEMS) {
             expect(await page.evaluate(() => window.__said)).toEqual([`Contact date saved for ${name}.`]);
         });
 
-        test('an older date shows Saved and keeps its note as text', async ({ page }) => {
+        test('an older date shows Saved with no line and the usual announcement (T-096)', async ({ page }) => {
             const { input, button, status, last } = await parts(page);
             const today = await input.getAttribute('max');
+            const name = await openForm(page).getAttribute('data-contact-name');
             await button.click();
             await expectSaved(button);
             await expect(last.locator('time')).toHaveAttribute('datetime', today);
+            await expect(announcer(page)).toHaveText(`Contact date saved for ${name}.`);
+            await page.evaluate(() => {
+                window.__said = [];
+                new MutationObserver(() => {
+                    const text = document.querySelector('[data-announcer]').textContent;
+                    if (text) window.__said.push(text);
+                }).observe(document.querySelector('[data-announcer]'), { childList: true, characterData: true, subtree: true });
+            });
 
             await input.fill('2020-01-01');
             // Changing the date clears "Saved".
             await expect(button).not.toHaveAttribute('data-state', /.*/);
             await button.click();
             await expectSaved(button);
-            await expect(status).toHaveText(/^\s*Saved January 1, 2020\. The last contact is still .+ by .+\.$/);
-            await expect(status.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+            await expect.poll(() => page.evaluate(() => window.__said)).toEqual([`Contact date saved for ${name}.`]);
+            // No line, no space, and the summary still shows the latest.
+            await expect(status).toBeEmpty();
+            expect((await status.boundingBox())?.height ?? 0).toBe(0);
+            await expect(openForm(page).getByText('The last contact is still')).toHaveCount(0);
             await expect(last.locator('time')).toHaveAttribute('datetime', today);
         });
 

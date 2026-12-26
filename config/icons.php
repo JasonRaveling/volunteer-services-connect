@@ -31,6 +31,8 @@ return [
         'status-waiting' => 'solid/clock',
         'status-denied' => 'solid/circle-xmark',
         'status-approved' => 'solid/circle-check',
+        'view-table' => 'solid/table', // share page list/table toggle (T-095)
+        'view-list' => 'solid/list',
         'theme-light' => 'solid/sun',
         'theme-dark' => 'solid/moon',
         'theme-auto' => 'solid/circle-half-stroke', // T-053: the human's choice

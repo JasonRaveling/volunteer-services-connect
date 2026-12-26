@@ -86,9 +86,8 @@ class ContactController extends Controller
             ]);
         }
 
-        // became_latest: the partial shows the Save button's "Saved" state; only the older-date
-        // note (the summary didn't change) is also shown as text (T-094).
-        return redirect($back)->with('contact_status', ['key' => $contactable->contactKey(), 'message' => $message, 'became_latest' => $becameLatest]);
+        // The partial shows any success as the Save button's "Saved" state, with no text (T-094, T-096).
+        return redirect($back)->with('contact_status', ['key' => $contactable->contactKey(), 'message' => $message]);
     }
 
     /** The error bag for one item's form, e.g. "contact_c12". */

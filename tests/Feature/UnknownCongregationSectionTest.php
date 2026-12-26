@@ -165,12 +165,13 @@ class UnknownCongregationSectionTest extends TestCase
 
         $html = $this->get(route('share.show', $department->share_token))->assertOk()->getContent();
 
-        // Outline: h1 department → h2 "More information needed" → h2 status groups (no skipped levels).
+        // Outline: h1 department → h2 "Volunteers" (T-095) → h3 "More information needed" →
+        // h3 status groups (no skipped levels), in the list view.
         preg_match_all('/<h([1-6])[^>]*>(.*?)<\/h\1>/s', $html, $headings, PREG_SET_ORDER);
         $outline = array_map(fn ($h) => $h[1].':'.trim(strip_tags($h[2])), $headings);
-        $this->assertSame(['1:Parking', '2:'.self::ICON.' More information needed', '2:✓ Approved'], $outline);
+        $this->assertSame(['1:Parking', '2:Volunteers (2)', '3:'.self::ICON.' More information needed', '3:✓ Approved'], $outline);
         // The warning symbol is hidden from screen readers there, like the status symbols.
-        $this->assertStringContainsString('color:#8a6100;"><span aria-hidden="true">'.self::ICON.'</span> More information needed</h2>', $html);
+        $this->assertStringContainsString('color:#8a6100;"><span aria-hidden="true">'.self::ICON.'</span> More information needed</h3>', $html);
         $this->assertStringContainsString('<li style="color:#8a6100;">Una Known <small', $html); // no department names
     }
 }

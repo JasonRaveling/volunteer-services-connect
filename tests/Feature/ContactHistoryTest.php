@@ -245,7 +245,7 @@ class ContactHistoryTest extends TestCase
 
         $this->actingAs($this->user)->post($this->storeUrl($model), ['contacted_on' => '2026-12-18'])
             ->assertRedirect(route('dashboard', ['open' => $key]))
-            ->assertSessionHas('contact_status', ['key' => $key, 'message' => 'Contact date saved.', 'became_latest' => true]);
+            ->assertSessionHas('contact_status', ['key' => $key, 'message' => 'Contact date saved.']);
 
         // A plain save: the button shows "Saved" (icon + text), with no success line (T-094).
         $prefix = $kind === 'congregation' ? 'boe-0' : 'ov-0';
@@ -254,9 +254,10 @@ class ContactHistoryTest extends TestCase
         $this->assertStringNotContainsString('Contact date saved', $html);
         $this->assertMatchesRegularExpression('/<p id="'.$prefix.'-contact-status" role="status"\s+class="[^"]*" data-contact-status><\/p>/', $html);
 
-        // An older date: the button shows "Saved" and the note stays as text.
+        // An older date: the button shows "Saved" too, with no line (T-096).
         $html = $this->followingRedirects()->post($this->storeUrl($model), ['contacted_on' => '2026-12-17'])->assertOk()->getContent();
-        $this->assertStringContainsString('Saved December 17, 2026. The last contact is still December 18, 2026 by Jason Desk.', $html);
+        $this->assertStringNotContainsString('The last contact is still', $html);
+        $this->assertMatchesRegularExpression('/<p id="'.$prefix.'-contact-status" role="status"\s+class="[^"]*" data-contact-status><\/p>/', $html);
         $this->assertMatchesRegularExpression('/data-contact-submit\s+data-state="saved"/', $html);
         // That item is open, its button focused (T-036), and the summary shows the latest.
         $this->assertMatchesRegularExpression('/aria-expanded="true" aria-controls="(boe|ov)-0" data-disclosure="accordion"\s+autofocus/', $html);

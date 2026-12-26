@@ -25,11 +25,14 @@ class PublicOverseerController extends Controller
         }
 
         // Only this department's volunteers, and never their other departments (D-003).
-        $department->load(['overseers', 'volunteers']);
+        $department->load(['overseers', 'volunteers.congregation']);
 
+        // Two views of the same volunteers (T-095): a table (default) and the grouped list,
+        // whose status headings sit under the page's "Volunteers" h2.
         return $this->noindex(response()->view('share.show', [
             'department' => $department,
-            'volunteerList' => $generator->volunteerListHtml($department->volunteers, withDepartments: false, groupHeadingLevel: 2),
+            'volunteerRows' => $generator->volunteerRows($department->volunteers),
+            'volunteerList' => $generator->volunteerListHtml($department->volunteers, withDepartments: false, groupHeadingLevel: 3),
             'overseerNames' => $department->overseers->pluck('name')->implode(', '),
         ]));
     }

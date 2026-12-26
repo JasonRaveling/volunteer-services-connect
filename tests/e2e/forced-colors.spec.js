@@ -139,7 +139,10 @@ test('table row actions line up with the row text', async ({ page }) => {
 
 test('share page email list: top gap matches the bottom gap', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
+    // The list is the share page's List view since T-095 (the table is the default).
+    await page.addInitScript(() => localStorage.setItem('vsc.shareView', 'list'));
     await page.goto(`/o/${fixtures().share.open}`);
+    await expect(page.locator('.email-text')).toBeVisible();
     const gaps = await page.locator('.email-text').evaluate((box) => {
         const outer = box.getBoundingClientRect();
         const first = box.firstElementChild.getBoundingClientRect();

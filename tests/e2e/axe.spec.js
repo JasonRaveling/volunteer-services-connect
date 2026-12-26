@@ -222,6 +222,10 @@ for (const theme of ['light', 'dark']) {
 
             test('open share list', async ({ page }) => {
                 await page.goto(`/o/${fixtures().share.open}`);
+                await expectNoAxeViolations(page, `share table, open (${theme})`);
+                // The List view of the same page (T-095).
+                await page.getByRole('button', { name: 'Show as a list' }).click();
+                await expect(page.locator('.email-text')).toBeVisible();
                 await expectNoAxeViolations(page, `share list, open (${theme})`);
             });
 

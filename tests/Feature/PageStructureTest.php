@@ -139,9 +139,11 @@ class PageStructureTest extends TestCase
             "O'Hare Parking – Volunteer status – VS Connect",
             appLayout: false
         );
-        // Status groups are real headings on the share page (A-17).
-        // The status symbol is decorative there, so it isn't read before the name (T-045).
-        $this->assertMatchesRegularExpression('/<h2 style="[^"]*"><span aria-hidden="true">[^<]+<\/span> Approved<\/h2>/', $html);
+        // Status groups are real headings in the share page's list view (A-17), under the
+        // "Volunteers" h2 (T-095). The status symbol is decorative there, so it isn't read
+        // before the name (T-045).
+        $this->assertMatchesRegularExpression('/<h2 id="volunteers-heading"[^>]*>Volunteers \(1\)<\/h2>/', $html);
+        $this->assertMatchesRegularExpression('/<h3 style="[^"]*"><span aria-hidden="true">[^<]+<\/span> Approved<\/h3>/', $html);
 
         $department->update(['share_passphrase_hash' => Hash::make('open sesame')]);
         $this->assertStructure($this->get(route('share.show', $department->share_token)), 'Enter passphrase – VS Connect', appLayout: false);

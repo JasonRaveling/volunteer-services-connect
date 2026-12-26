@@ -173,7 +173,10 @@ class AdminPagesTest extends TestCase
 
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertMatchesRegularExpression('/<div class="email-text[^"]*bg-white[^"]*text-gray-900[^"]*" data-theme="light"/', $html);
-        $this->assertStringNotContainsString('<script', $html);
+        // No theme script (light only); the one script is the list/table toggle (T-095).
+        preg_match_all('/<script\b[^>]*>/', $html, $scripts);
+        $this->assertCount(1, $scripts[0]);
+        $this->assertMatchesRegularExpression('/src="[^"]*share-view[^"]*\.js"/', $scripts[0][0]);
     }
 
     public function test_index_pages_use_captioned_tables_with_row_headers_and_unique_actions(): void

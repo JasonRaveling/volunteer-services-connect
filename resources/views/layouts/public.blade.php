@@ -11,14 +11,16 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-    {{-- Light only (T-048): share pages are a light island, so there's no theme script. --}}
-    @vite(['resources/css/app.css'])
+    {{-- Light only (T-048): share pages are a light island, so there's no theme script. The only
+         script is the share page's list/table toggle (T-095), not the full app.js. --}}
+    @vite(['resources/css/app.css', 'resources/js/share-view.js'])
 </head>
 <body class="min-h-full bg-gray-50 font-sans text-gray-900 antialiased">
     {{-- Landmarks (A-17): header, main, footer. There is no site navigation on share pages. --}}
     <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-        <header class="mb-4">
-            <p class="m-0 text-sm text-gray-600">{{ $toolName ?? '' }}</p>
+        {{-- The logo (T-095), as a plain span: share pages have no site navigation to link to. --}}
+        <header class="mb-8">
+            <x-logo :name="$toolName ?? ''" />
         </header>
 
         <main id="main">

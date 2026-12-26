@@ -76,7 +76,7 @@ class ProductNameTest extends TestCase
         $html = $this->get(route('share.show', $department->share_token))->assertOk()->getContent();
 
         $this->assertStringContainsString('VS Connect</title>', $html);
-        $this->assertStringContainsString('VS Connect</p>', $html);
+        $this->assertMatchesRegularExpression('/font-extrabold[^"]*">VS Connect<\/span>/', $html); // the logo (T-095)
         $this->assertStringNotContainsString('Hall Desk', $html);
     }
 

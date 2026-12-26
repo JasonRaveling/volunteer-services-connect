@@ -161,8 +161,11 @@ test.describe('signed in', () => {
 });
 
 test('share page: status symbols in headings are hidden from screen readers (T-030)', async ({ page }) => {
+    // The grouped list is the share page's List view since T-095, with h3 status headings.
+    await page.addInitScript(() => localStorage.setItem('vsc.shareView', 'list'));
     await page.goto(`/o/${fixtures().share.open}`);
-    const headings = page.locator('.email-text h2');
+    await expect(page.locator('.email-text')).toBeVisible();
+    const headings = page.locator('.email-text h3');
     expect(await headings.count()).toBeGreaterThan(0);
 
     for (const heading of await headings.all()) {

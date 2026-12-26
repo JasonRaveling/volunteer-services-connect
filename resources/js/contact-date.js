@@ -2,8 +2,8 @@
 // departments alike (partials/contact-form). Saves with fetch so the page doesn't reload;
 // without JavaScript the form posts normally. A save shows "Saved" on the button for 2s, like
 // the Copy buttons (data-state="saved"; the markup swaps the text and icon), and is announced
-// in the shared live region (T-094). Errors, and the note that an older date didn't change
-// the latest, go to the form's own status line (role=status, in the DOM from page load);
+// in the shared live region (T-094; older dates too, with no extra line, T-096). Errors go
+// to the form's own status line (role=status, in the DOM from page load);
 // validation errors go to the date field, which takes focus. Text is set with textContent
 // only, never as HTML.
 // Framework-free: state lives in data-state / aria-*; no framework class names.
@@ -40,7 +40,7 @@ import { announce, ensureAnnouncer } from './announce';
     const setStatus = (form, kind, ...content) => {
         const { status } = parts(form);
         status.dataset.state = kind;
-        status.replaceChildren(icon(form, kind === 'error' ? 'error' : 'saved'), ...content);
+        status.replaceChildren(icon(form, 'error'), ...content);
     };
 
     const clearStatus = (form) => {
@@ -137,14 +137,9 @@ import { announce, ensureAnnouncer } from './announce';
 
         if (response.ok && data?.last) {
             updateSummary(form, data.last);
+            // Any date, older ones too: "Saved" on the button, no line (T-096).
             showSaved(button);
-            if (data.became_latest === false && data.message) {
-                // An older date: the summary didn't change, so say why (the status line
-                // announces it; no second announcement).
-                setStatus(form, 'saved', data.message);
-            } else {
-                announce(`Contact date saved for ${form.dataset.contactName || noun(form)}.`);
-            }
+            announce(`Contact date saved for ${form.dataset.contactName || noun(form)}.`);
         } else if (response.status === 422) {
             showError(form, data?.errors?.contacted_on?.[0] || data?.message || MESSAGES.network);
         } else if (response.status === 429) {
