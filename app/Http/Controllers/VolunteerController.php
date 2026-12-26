@@ -32,8 +32,7 @@ class VolunteerController extends Controller
             ->when($request->input('status'), fn ($query, $status) => $query->where('status', $status))
             ->when($request->input('department'), fn ($query, $id) => $query->whereHas('departments', fn ($d) => $d->whereKey($id)))
             ->when($request->input('congregation'), fn ($query, $id) => $query->where('congregation_id', $id))
-            ->orderBy('last_name')
-            ->orderBy('first_name')
+            ->orderByName() // last name, first name, id; case and accents ignored (T-097)
             ->paginate(25)
             ->withQueryString();
 
@@ -43,7 +42,7 @@ class VolunteerController extends Controller
             'congregations' => Congregation::orderBy('name')->get(),
             'statuses' => config('ivs.statuses'),
             'timezone' => Setting::get('timezone', config('ivs.default_settings.timezone')),
-            'dateFormat' => Setting::get('time_format', config('ivs.default_settings.time_format')),
+            'dateFormat' => Setting::dateOnlyFormat(), // "Status updated" is a date, no time (T-098)
         ]);
     }
 

@@ -3,11 +3,7 @@
 @section('title', $department->name.' – Volunteer status')
 
 @section('content')
-    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900">{{ $department->name }}</h1>
-    <p class="mt-1 mb-1 text-base/7 text-gray-600">Volunteer status</p>
-    @if ($overseerNames)
-        <p class="m-0 text-base/7 text-gray-600">Overseer(s): {{ $overseerNames }}</p>
-    @endif
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900">{{ $department->name }} volunteer status</h1>
 
     @if ($volunteerRows->isNotEmpty())
         {{-- Two views of the same volunteers (T-095): a table (default, and the only view without
@@ -27,42 +23,22 @@
                 </div>
             </div>
 
-            <div class="mt-2" data-share-view-panel="table">
-                @if ($volunteerRows->contains('congregation', null))
-                    <x-alert type="warning" title="{{ config('ivs.unknown_congregation_section.heading') }}" class="mb-4">{{ config('ivs.unknown_congregation_section.paragraph') }}</x-alert>
+            {{-- Table view. Volunteers with no congregation get their own table under the
+                 "More information needed" alert (same columns, "Unknown" in Congregation); the
+                 main table has everyone else (T-099). Each table is named by its own (sr-only) caption. --}}
+            @php
+                [$unknownRows, $knownRows] = $volunteerRows->partition(fn (array $row) => $row['unknown']);
+            @endphp
+            <div class="mt-2 space-y-6" data-share-view-panel="table">
+                @if ($unknownRows->isNotEmpty())
+                    <div>
+                        <x-alert type="warning" title="{{ config('ivs.unknown_congregation_section.heading') }}" class="mb-4">{{ config('ivs.unknown_congregation_section.paragraph') }}</x-alert>
+                        @include('share._volunteer-table', ['caption' => config('ivs.unknown_congregation_section.heading'), 'id' => 'volunteers-unknown', 'rows' => $unknownRows])
+                    </div>
                 @endif
-                <x-table caption="Volunteers" id="volunteers">
-                    <x-slot:head>
-                        <x-table.th>Name</x-table.th>
-                        <x-table.th>Congregation</x-table.th>
-                        <x-table.th>Status</x-table.th>
-                        <x-table.th>Status Updated</x-table.th>
-                        <x-table.th>Notes</x-table.th>
-                    </x-slot:head>
-                    @foreach ($volunteerRows as $row)
-                        <x-table.row>
-                            <x-table.th scope="row">{{ $row['name'] }}</x-table.th>
-                            {{-- Congregation wraps too (like Name and Notes): with it nowrap, long names
-                                 push the table past the 720px content width on desktop. --}}
-                            <x-table.td :nowrap="false">
-                                @if ($row['congregation'] !== null)
-                                    {{ $row['congregation'] }}
-                                @else
-                                    <x-badge variant="warning">Unknown</x-badge>
-                                @endif
-                            </x-table.td>
-                            <x-table.td><x-badge :variant="$row['status']['badge_variant']" :icon="$row['status']['ui_icon']">{{ $row['status']['nicename'] }}</x-badge></x-table.td>
-                            <x-table.td>
-                                @if ($row['updated'] !== null)
-                                    {{ $row['updated'] }}
-                                @else
-                                    <span aria-hidden="true">—</span><span class="sr-only">Not recorded</span>
-                                @endif
-                            </x-table.td>
-                            <x-table.td :nowrap="false" class="min-w-48 max-w-sm">{{ $row['notes'] }}</x-table.td>
-                        </x-table.row>
-                    @endforeach
-                </x-table>
+                @if ($knownRows->isNotEmpty())
+                    @include('share._volunteer-table', ['caption' => 'Volunteers', 'id' => 'volunteers', 'rows' => $knownRows])
+                @endif
             </div>
 
             {{-- A light island (data-theme="light"): fixed email-safe colours stay readable on a light surface.

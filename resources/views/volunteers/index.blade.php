@@ -62,7 +62,8 @@
                         <x-badge :variant="$status['badge_variant'] ?? 'neutral'" :icon="$status['ui_icon'] ?? null">{{ $status['nicename'] ?? $volunteer->status }}</x-badge>
                     </x-table.td>
                     <x-table.td :nowrap="false" class="min-w-48">{{ $volunteer->notes_public }}</x-table.td>
-                    <x-table.td>{{ $volunteer->status_updated_at?->timezone($timezone)?->format($dateFormat) ?? '—' }}</x-table.td>
+                    @php $updated = $volunteer->status_updated_at?->timezone($timezone); @endphp
+                    <x-table.td>@if ($updated)<time datetime="{{ $updated->format('Y-m-d') }}">{{ $updated->format($dateFormat) }}</time>@else—@endif</x-table.td>
                     <x-table.td actions>
                         <div class="inline-flex gap-1">
                             <x-icon-button icon="edit" :label="'Edit '.$volunteer->full_name" :href="route('volunteers.edit', $volunteer)" />

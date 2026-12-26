@@ -66,8 +66,11 @@ test.describe('share page view toggle', () => {
         await expectView(page, 'table');
         await expect(tableButton(page)).toBeFocused();
 
-        // Next stop after the group: the table's scroll region.
+        // Next stops after the group: the unknown-congregation table's scroll region (T-099),
+        // then the main table's.
         await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await expect(page.getByRole('region', { name: 'More information needed', exact: true })).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(page.getByRole('region', { name: 'Volunteers', exact: true })).toBeFocused();
     });
@@ -121,6 +124,26 @@ test.describe('share page view toggle', () => {
         expect(box.x + box.width).toBeLessThanOrEqual(320);
 
         await listButton(page).click();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    });
+
+    test('unknown-congregation volunteers have their own named table above the main one (T-099)', async ({ page }) => {
+        const unknown = page.getByRole('table', { name: 'More information needed' });
+        const main = page.getByRole('table', { name: 'Volunteers', exact: true });
+        await expect(unknown).toBeVisible();
+        await expect(unknown.getByRole('columnheader')).toHaveText(['Name', 'Congregation', 'Status', 'Status Updated', 'Notes']);
+        const unknownCells = unknown.locator('tbody tr td:nth-child(2)');
+        expect(await unknownCells.count()).toBeGreaterThan(0);
+        for (const cell of await unknownCells.all()) await expect(cell).toHaveText('Unknown');
+        await expect(main.locator('tbody td:nth-child(2)', { hasText: /^\s*Unknown\s*$/ })).toHaveCount(0);
+        // The unknown table comes first; both scroll regions are named and focusable.
+        const [a, b] = [await unknown.boundingBox(), await main.boundingBox()];
+        expect(a.y).toBeLessThan(b.y);
+        for (const name of ['More information needed', 'Volunteers']) {
+            const region = page.getByRole('region', { name, exact: true });
+            await expect(region).toHaveAttribute('tabindex', '0');
+        }
+        await page.setViewportSize({ width: 320, height: 800 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     });
 

@@ -51,6 +51,7 @@ class EmailGenerator
      * Volunteers with no congregation aren't in the status groups: they come first, in a
      * "More information needed" section with a short explanation (T-052; wording in
      * config/ivs.php). With none of them the output is exactly the status groups.
+     * Within every group, volunteers are alphabetical by last name (T-097, VolunteerOrder).
      *
      * Pass $withDepartments false to leave out each volunteer's department names
      * (the public share page must not reveal other assignments).
@@ -60,8 +61,9 @@ class EmailGenerator
     public function volunteerListHtml(Collection $volunteers, bool $withDepartments = true, ?int $groupHeadingLevel = null): string
     {
         $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
-        $timeFormat = Setting::get('time_format', config('ivs.default_settings.time_format'));
-        $line = fn (Volunteer $volunteer, string $color) => $this->volunteerLine($volunteer, $color, $withDepartments, $timezone, $timeFormat);
+        // "(updated …)" is the date only (T-098); only the activity log shows the time.
+        $dateFormat = Setting::dateOnlyFormat();
+        $line = fn (Volunteer $volunteer, string $color) => $this->volunteerLine($volunteer, $color, $withDepartments, $timezone, $dateFormat);
 
         // Emails get a bold <p> (mail clients restyle headings); the share page asks for
         // real headings so screen-reader users can jump between groups (A-17).
@@ -72,7 +74,7 @@ class EmailGenerator
 
         if ($unknown->isNotEmpty()) {
             // First, so it isn't missed; a peer of the status groups (same heading level),
-            // listed in status order.
+            // alphabetical like them (T-097).
             $section = config('ivs.unknown_congregation_section');
             $color = $section['color_email'];
             // The warning symbol follows the status-icon pattern: plain in emails, hidden
@@ -83,7 +85,7 @@ class EmailGenerator
                 // The paragraph is unstyled (scope change 3): it takes the email's normal text colour.
                 .'<p>'.e($section['paragraph']).'</p><ul style="margin:0;">';
 
-            foreach ($this->inStatusOrder($unknown) as $volunteer) {
+            foreach (VolunteerOrder::sort($unknown) as $volunteer) {
                 $html .= $line($volunteer, $color);
             }
 
@@ -106,7 +108,7 @@ class EmailGenerator
             $html .= '<'.$tag.' style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:'.$color.';">'
                 .$icon.' '.e($status['nicename']).'</'.$tag.'><ul style="margin:0;">';
 
-            foreach ($group as $volunteer) {
+            foreach (VolunteerOrder::sort($group) as $volunteer) {
                 $html .= $line($volunteer, $color);
             }
 
@@ -117,53 +119,41 @@ class EmailGenerator
     }
 
     /**
-     * The share page's table rows (T-095), in the same order as volunteerListHtml():
-     * volunteers with no congregation first (in status order), then each status group in
-     * `status_order`, keeping the incoming order within a group. Values are raw (the view
-     * escapes them); `updated` is formatted like the list's "(updated …)" date, or null.
+     * The share page's table rows (T-095): one alphabetical list by last name (T-097,
+     * VolunteerOrder), not grouped, since status is a column. Values are raw (the view
+     * escapes them); `updated` is the local date only (T-098: no time; `updated_iso` is
+     * Y-m-d for <time datetime>), or null.
      * Load `congregation` on the volunteers first.
      *
      * @param  Collection<int, Volunteer>  $volunteers
-     * @return Collection<int, array{name: string, congregation: ?string, status: array<string, ?string>, updated: ?string, notes: ?string}>
+     * @return Collection<int, array{name: string, unknown: bool, congregation: ?string, status: array<string, ?string>, updated: ?string, updated_iso: ?string, notes: ?string}>
      */
     public function volunteerRows(Collection $volunteers): Collection
     {
         $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
-        $timeFormat = Setting::get('time_format', config('ivs.default_settings.time_format'));
-        $known = $volunteers->whereNotNull('congregation_id');
+        $dateFormat = Setting::dateOnlyFormat();
 
-        $ordered = $this->inStatusOrder($volunteers->whereNull('congregation_id'))->values();
-        foreach (config('ivs.status_order') as $statusKey) {
-            $ordered = $ordered->concat($known->where('status', $statusKey)->values());
-        }
+        // The same volunteers as the list: anyone without a congregation, plus known ones
+        // whose status has a group.
+        $listed = $volunteers->filter(fn (Volunteer $v) => $v->congregation_id === null
+            || in_array($v->status, config('ivs.status_order'), true));
 
-        return $ordered->map(fn (Volunteer $volunteer) => [
+        return VolunteerOrder::sort($listed)->map(fn (Volunteer $volunteer) => [
             'name' => (string) $volunteer->full_name,
+            'unknown' => $volunteer->congregation_id === null,
             'congregation' => $volunteer->congregation_id ? $volunteer->congregation?->name : null,
             // An unexpected status key still gets a row (the list keeps such volunteers in the
             // unknown-congregation section too): its raw key as a neutral badge.
             'status' => config("ivs.statuses.{$volunteer->status}")
                 ?? ['nicename' => (string) $volunteer->status, 'badge_variant' => 'neutral', 'ui_icon' => null],
-            'updated' => $volunteer->status_updated_at?->timezone($timezone)->format($timeFormat),
+            'updated' => $volunteer->status_updated_at?->timezone($timezone)->format($dateFormat),
+            'updated_iso' => $volunteer->status_updated_at?->timezone($timezone)->format('Y-m-d'),
             'notes' => filled($volunteer->notes_public) ? $volunteer->notes_public : null,
         ])->values();
     }
 
-    /**
-     * Sort by `status_order` (unknown statuses last), keeping the incoming order within a status.
-     *
-     * @param  Collection<int, Volunteer>  $volunteers
-     * @return Collection<int, Volunteer>
-     */
-    private function inStatusOrder(Collection $volunteers): Collection
-    {
-        $order = array_flip(config('ivs.status_order'));
-
-        return $volunteers->sortBy(fn (Volunteer $v) => $order[$v->status] ?? PHP_INT_MAX);
-    }
-
     /** One <li>: name (departments) — public notes (updated date), all escaped. */
-    private function volunteerLine(Volunteer $volunteer, string $color, bool $withDepartments, string $timezone, string $timeFormat): string
+    private function volunteerLine(Volunteer $volunteer, string $color, bool $withDepartments, string $timezone, string $dateFormat): string
     {
         $departments = $withDepartments ? $volunteer->departments->pluck('name')->implode(', ') : '';
 
@@ -179,7 +169,7 @@ class EmailGenerator
 
         if ($volunteer->status_updated_at) {
             $html .= ' <small style="color:#666;">(updated '
-                .e($volunteer->status_updated_at->timezone($timezone)->format($timeFormat)).')</small>';
+                .e($volunteer->status_updated_at->timezone($timezone)->format($dateFormat)).')</small>';
         }
 
         return $html.'</li>';

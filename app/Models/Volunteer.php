@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\VolunteerOrder;
 use Database\Factories\VolunteerFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,7 +46,22 @@ class Volunteer extends Model
             if ($volunteer->isDirty('status')) {
                 $volunteer->status_updated_at = now();
             }
+
+            // The alphabetical order's keys (T-097), from the names as saved.
+            $volunteer->sort_last_name = VolunteerOrder::key($volunteer->last_name);
+            $volunteer->sort_first_name = VolunteerOrder::key($volunteer->first_name);
         });
+    }
+
+    /**
+     * Alphabetical by last name, then first name, then id (T-097): the same order as
+     * VolunteerOrder::sort() in memory.
+     *
+     * @param  Builder<Volunteer>  $query
+     */
+    public function scopeOrderByName(Builder $query): void
+    {
+        $query->orderBy('sort_last_name')->orderBy('sort_first_name')->orderBy('id');
     }
 
     /**

@@ -28,8 +28,9 @@ class DashboardController extends Controller
         $boeTemplate = $templates->get('boe') ?? $this->defaultTemplate('boe');
         $overseerTemplate = $templates->get('overseer') ?? $this->defaultTemplate('overseer');
 
-        $volunteers = Volunteer::with(['congregation', 'departments'])
-            ->orderBy('last_name')->orderBy('first_name')->get();
+        // Alphabetical (T-097): the unknown-congregation list keeps this order; the email lists
+        // sort again inside EmailGenerator.
+        $volunteers = Volunteer::with(['congregation', 'departments'])->orderByName()->get();
 
         // ?assigned=me (exactly that string; anything else means unfiltered, T-089): only the
         // signed-in user's congregations on the Bodies of Elders tab. The unknown-congregation

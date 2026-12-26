@@ -18,7 +18,7 @@
                 @endforeach
             </x-select>
 
-            <x-select name="time_format" label="Date format" required help="How dates such as “last updated” appear in the tool and in the volunteer lists in emails.">
+            <x-select name="time_format" label="Date format" required help="How dates appear in the tool and in the volunteer lists in emails. If the format includes a time, the time is shown only in the activity log and contact history.">
                 @foreach ($timeFormats as $group => $formats)
                     <optgroup label="{{ $group }}">
                         @foreach ($formats as $format => $optionLabel)

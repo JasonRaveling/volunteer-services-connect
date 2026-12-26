@@ -183,12 +183,14 @@ class SettingsTest extends TestCase
         $volunteer->departments()->attach($department);
 
         $admin = $this->admin();
-        $this->actingAs($admin)->get(route('volunteers.index'))->assertOk()->assertSee('06.05.2026 14:05');
+        // The Volunteers page's "Status updated" is the date only since T-098.
+        $this->actingAs($admin)->get(route('volunteers.index'))->assertOk()
+            ->assertSee('<time datetime="2026-05-06">06.05.2026</time>', false)->assertDontSee('06.05.2026 14:05');
         $this->actingAs($admin)->get(route('activity.index'))->assertOk()->assertSee('06.05.2026 14:05');
 
         Setting::set('time_format', 'd/m/Y H:i');
         $html = (new EmailGenerator)->volunteerListHtml(collect([$volunteer->fresh()->load('departments')]));
-        $this->assertStringContainsString('(updated 06/05/2026 14:05)', $html);
+        $this->assertStringContainsString('(updated 06/05/2026)', $html); // date only (T-098)
 
         Setting::set('time_format', 'j F Y');
         $this->get('/o/tok')->assertOk()->assertSee('(updated 6 May 2026)', false);
@@ -210,7 +212,7 @@ class SettingsTest extends TestCase
         $this->assertMatchesRegularExpression('/<select id="response_due_date_format" name="response_due_date_format" aria-describedby="response_due_date_format-help"/', $html);
         $this->assertStringContainsString('<p id="response_due_date_format-help" class="mt-1 mb-0 text-sm text-gray-600 dark:text-gray-400">How {{ response_due_date }} appears in emails.</p>', $html);
         $this->assertStringContainsString('in the response due date format below.', $html);
-        $this->assertStringContainsString('How dates such as “last updated” appear in the tool and in the volunteer lists in emails.', $html);
+        $this->assertStringContainsString('How dates appear in the tool and in the volunteer lists in emails. If the format includes a time, the time is shown only in the activity log and contact history.', $html);
 
         $select = substr($html, strpos($html, '<select id="response_due_date_format"'));
         $select = substr($select, 0, strpos($select, '</select>'));

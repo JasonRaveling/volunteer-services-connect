@@ -105,13 +105,13 @@ class UnknownCongregationSectionTest extends TestCase
             '<p style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:#8a6100;">'.self::ICON.' More information needed</p>'
             .'<p>'.e($this->paragraph()).'</p>' // unstyled: the email's normal text colour
             .'<ul style="margin:0;"><li style="color:#8a6100;">Sam Unknown (Parking) — Evenings'
-            .' <small style="color:#666;">(updated '.$sam->status_updated_at->timezone(config('ivs.default_settings.timezone'))->format(config('ivs.default_settings.time_format')).')</small></li></ul>'
+            .' <small style="color:#666;">(updated '.$sam->status_updated_at->timezone(config('ivs.default_settings.timezone'))->format('m/d/Y').')</small></li></ul>' // date only (T-098)
             .'<p style="margin:0.6em 0 0.2em;font-size:1em;font-weight:bold;color:#006b00;">✓ Approved</p>',
             $html
         );
     }
 
-    public function test_all_unknown_shows_only_the_section_in_status_order(): void
+    public function test_all_unknown_shows_only_the_section_alphabetically(): void
     {
         $html = (new EmailGenerator)->volunteerListHtml(collect([
             $this->unknown(['first_name' => 'Ann', 'last_name' => 'A', 'status' => 'approved']),
@@ -122,7 +122,8 @@ class UnknownCongregationSectionTest extends TestCase
         foreach (config('ivs.statuses') as $status) {
             $this->assertStringNotContainsString($status['nicename'], $html);
         }
-        $this->assertLessThan(strpos($html, 'Ann A'), strpos($html, 'Wes W'));
+        // Alphabetical by last name since T-097 (it was status order).
+        $this->assertLessThan(strpos($html, 'Wes W'), strpos($html, 'Ann A'));
     }
 
     public function test_names_and_notes_are_escaped(): void
@@ -169,7 +170,7 @@ class UnknownCongregationSectionTest extends TestCase
         // h3 status groups (no skipped levels), in the list view.
         preg_match_all('/<h([1-6])[^>]*>(.*?)<\/h\1>/s', $html, $headings, PREG_SET_ORDER);
         $outline = array_map(fn ($h) => $h[1].':'.trim(strip_tags($h[2])), $headings);
-        $this->assertSame(['1:Parking', '2:Volunteers (2)', '3:'.self::ICON.' More information needed', '3:✓ Approved'], $outline);
+        $this->assertSame(['1:Parking volunteer status', '2:Volunteers (2)', '3:'.self::ICON.' More information needed', '3:✓ Approved'], $outline);
         // The warning symbol is hidden from screen readers there, like the status symbols.
         $this->assertStringContainsString('color:#8a6100;"><span aria-hidden="true">'.self::ICON.'</span> More information needed</h3>', $html);
         $this->assertStringContainsString('<li style="color:#8a6100;">Una Known <small', $html); // no department names

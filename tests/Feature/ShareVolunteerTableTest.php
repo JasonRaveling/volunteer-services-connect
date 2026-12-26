@@ -4,8 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Congregation;
 use App\Models\Department;
+use App\Models\Setting;
+use App\Models\User;
 use App\Models\Volunteer;
-use App\Support\EmailGenerator;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -92,12 +93,12 @@ class ShareVolunteerTableTest extends TestCase
             $rows[] = array_map(fn ($cell) => $this->text($cell), iterator_to_array($xpath->query('th|td', $tr)));
         }
 
-        // Unknown congregation first, then waiting, denied, approved (the list's order).
+        // Alphabetical (T-097): last names are all "Person", so first names decide. Una (no
+        // congregation) is in the unknown table instead (T-099).
         $this->assertSame([
-            ['Una Person', 'Unknown', 'Approved', '12/01/2026 9:30am', ''],
-            ['Wes Person', 'Ely & <b>North</b>', 'Awaiting Approval', '12/01/2026 9:30am', '<script>alert(1)</script>'],
+            ['Amy Person', 'Ely & <b>North</b>', 'Approved', '12/01/2026', 'Has served before.'],
             ['Dee Person', 'Ely & <b>North</b>', 'Not Approved', '—Not recorded', ''],
-            ['Amy Person', 'Ely & <b>North</b>', 'Approved', '12/01/2026 9:30am', 'Has served before.'],
+            ['Wes Person', 'Ely & <b>North</b>', 'Awaiting Approval', '12/01/2026', '<script>alert(1)</script>'],
         ], $rows);
 
         // Escaped in the HTML, never raw; no other departments (D-003), no internal notes.
@@ -110,7 +111,7 @@ class ShareVolunteerTableTest extends TestCase
         // The em dash is decorative; "Not recorded" is for screen readers.
         $this->assertStringContainsString('<span aria-hidden="true">—</span><span class="sr-only">Not recorded</span>', $html);
         // Status badges carry the word and a decorative icon (not colour alone).
-        $this->assertSame(4, $xpath->query('//table[@id="volunteers"]//td/span[contains(@class,"rounded-md")]/svg[@aria-hidden="true"]')->length);
+        $this->assertSame(4, $xpath->query('//table//td/span[contains(@class,"rounded-md")]/svg[@aria-hidden="true"]')->length);
         // The unknown-congregation notice sits above the table, in the table panel.
         $panel = $xpath->query('//*[@data-share-view-panel="table"]')->item(0);
         $this->assertStringContainsString('More information needed', $this->text($panel->firstElementChild));
@@ -198,27 +199,145 @@ class ShareVolunteerTableTest extends TestCase
         }
     }
 
-    public function test_volunteer_rows_match_the_list_order(): void
+    public function test_table_is_alphabetical_and_the_list_is_alphabetical_within_groups(): void
     {
         $ely = Congregation::factory()->create(['name' => 'Ely']);
-        $volunteers = collect([
-            $this->volunteer('A1', 'approved', $ely),
-            $this->volunteer('U1', 'approved', null),
-            $this->volunteer('W1', 'waiting', $ely),
-            $this->volunteer('A2', 'approved', $ely),
-            $this->volunteer('U2', 'waiting', null),
-            $this->volunteer('D1', 'denied', $ely, 'note'),
-        ])->each->load('congregation');
+        // Names chosen so case, accents, particles and punctuation matter (T-097).
+        $this->volunteer('Zoe', 'approved', $ely)->update(['last_name' => 'Zhang']);
+        $this->volunteer('Ana', 'approved', $ely)->update(['last_name' => 'de la Cruz']);
+        $this->volunteer('Bea', 'waiting', $ely)->update(['last_name' => 'Ávila']);
+        $this->volunteer('Cal', 'approved', null)->update(['last_name' => "O'Brien"]);
+        $this->volunteer('Abe', 'waiting', null)->update(['last_name' => 'adams']);
+        $this->volunteer('Dan', 'approved', $ely)->update(['last_name' => 'Baker']);
 
-        $generator = app(EmailGenerator::class);
-        $rows = $generator->volunteerRows($volunteers);
+        $html = $this->get(route('share.show', self::TOKEN))->assertOk()->getContent();
+        $xpath = $this->xpath($html);
 
-        $this->assertSame(['U2 Person', 'U1 Person', 'W1 Person', 'D1 Person', 'A1 Person', 'A2 Person'], $rows->pluck('name')->all());
-        $this->assertSame([null, null, 'Ely', 'Ely', 'Ely', 'Ely'], $rows->pluck('congregation')->all());
-        $this->assertSame([null, null, null, 'note', null, null], $rows->pluck('notes')->all());
+        $names = fn (string $id) => array_map(fn ($th) => $this->text($th), iterator_to_array($xpath->query('//table[@id="'.$id.'"]/tbody//th[@scope="row"]')));
+        $this->assertSame(['Abe adams', "Cal O'Brien"], $names('volunteers-unknown'));
+        $this->assertSame(['Bea Ávila', 'Dan Baker', 'Ana de la Cruz', 'Zoe Zhang'], $names('volunteers'));
 
-        // The same order as the generated list's lines.
-        preg_match_all('/<li[^>]*>(\w+ Person)/', $generator->volunteerListHtml($volunteers, withDepartments: false), $m);
-        $this->assertSame($rows->pluck('name')->all(), $m[1]);
+        // List view: groups kept (unknown first, then status order), alphabetical inside each.
+        $list = $xpath->query('//*[@data-share-view-panel="list"]')->item(0);
+        $groups = [];
+        foreach ($xpath->query('h3', $list) as $heading) {
+            $items = $xpath->query('following-sibling::ul[1]/li', $heading);
+            $groups[] = array_map(fn ($li) => preg_replace('/ \(updated.*$/', '', $this->text($li)), iterator_to_array($items));
+        }
+        $this->assertSame([
+            ['Abe adams', "Cal O'Brien"],             // More information needed
+            ['Bea Ávila'],                            // Awaiting Approval
+            ['Dan Baker', 'Ana de la Cruz', 'Zoe Zhang'], // Approved
+        ], $groups);
+    }
+
+    public function test_status_updated_is_the_local_date_only_in_the_date_format(): void
+    {
+        // 03:30 UTC on Dec 2 is still Dec 1 in Chicago (the default timezone): the local date shows.
+        $this->volunteer('Late', 'approved', Congregation::factory()->create(), null, '2026-12-02 03:30:00');
+
+        $html = $this->get(route('share.show', self::TOKEN))->assertOk()->getContent();
+        $this->assertStringContainsString('<time datetime="2026-12-01">12/01/2026</time>', $html);
+        $this->assertStringNotContainsString('9:30pm', $html);
+        // The list view (and the emails) show the date only too (T-098, widened).
+        $this->assertStringContainsString('(updated 12/01/2026)', $html);
+
+        // Another date format, with its time part dropped; another timezone.
+        Setting::set('time_format', 'j M Y H:i');
+        Setting::set('timezone', 'Europe/Berlin');
+        $this->get(route('share.show', self::TOKEN))->assertOk()
+            ->assertSee('<time datetime="2026-12-02">2 Dec 2026</time>', false);
+    }
+
+    public function test_date_only_format_drops_the_time_from_every_offered_format(): void
+    {
+        foreach (Setting::timeFormats() as $format) {
+            Setting::set('time_format', $format);
+            $date = Setting::dateOnlyFormat();
+            $this->assertDoesNotMatchRegularExpression('/[gGhHisaA]/', $date, $format);
+            $this->assertStringStartsWith($date, $format);
+        }
+    }
+
+    public function test_emails_page_and_volunteers_page_show_the_date_only_and_activity_keeps_the_time(): void
+    {
+        $volunteer = $this->volunteer('Late', 'approved', Congregation::factory()->create(), null, '2026-12-02 03:30:00');
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        // The generated emails on the Emails page (BOE and department).
+        $emails = $this->actingAs($admin)->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertSame(2, substr_count($emails, '(updated 12/01/2026)'));
+        $this->assertStringNotContainsString('9:30pm', $emails);
+
+        // The Volunteers page's "Status updated" column.
+        $this->actingAs($admin)->get(route('volunteers.index'))->assertOk()
+            ->assertSee('<time datetime="2026-12-01">12/01/2026</time>', false)
+            ->assertDontSee('9:30pm');
+
+        // The activity log is the one place that keeps the time (the human, 2026-12-26).
+        $this->travelTo('2026-12-02 03:30:00');
+        $volunteer->update(['status' => 'denied']);
+        $this->actingAs($admin)->get(route('activity.index'))->assertOk()->assertSee('12/01/2026 9:30pm');
+    }
+
+    public function test_unknown_congregation_volunteers_get_their_own_table_under_the_alert(): void
+    {
+        $ely = Congregation::factory()->create(['name' => 'Ely']);
+        $this->volunteer('Kay', 'approved', $ely);
+        $this->volunteer('Una', 'waiting', null, 'Ask at the desk');
+        $this->volunteer('Ben', 'approved', null, null, null);
+
+        $html = $this->get(route('share.show', self::TOKEN))->assertOk()->getContent();
+        $xpath = $this->xpath($html);
+
+        // The count is everyone.
+        $this->assertSame('Volunteers (3)', $this->text($xpath->query('//h2[@id="volunteers-heading"]')->item(0)));
+
+        // Order in the table panel: alert, unknown table, main table.
+        $panel = $xpath->query('//*[@data-share-view-panel="table"]')->item(0);
+        $tables = iterator_to_array($xpath->query('.//table', $panel));
+        $this->assertSame(['volunteers-unknown', 'volunteers'], array_map(fn ($t) => $t->getAttribute('id'), $tables));
+        $alert = $xpath->query('.//*[contains(@class,"bg-amber-50") and contains(@class,"p-4")]', $panel)->item(0);
+        $this->assertStringStartsWith('More information needed', $this->text($alert));
+        $this->assertSame(1, $xpath->query('following::table[@id="volunteers-unknown"]', $alert)->length);
+
+        // Distinct names: each table's region is labelled by its own caption.
+        $unknown = $tables[0];
+        $this->assertSame('More information needed', $this->text($xpath->query('caption', $unknown)->item(0)));
+        $this->assertSame('volunteers-unknown-caption', $unknown->parentNode->getAttribute('aria-labelledby'));
+        $this->assertSame('0', $unknown->parentNode->getAttribute('tabindex'));
+        $this->assertSame('Volunteers', $this->text($xpath->query('caption', $tables[1])->item(0)));
+
+        // The same five columns (the human kept Congregation), "Unknown" on every row.
+        $heads = array_map(fn ($th) => $this->text($th), iterator_to_array($xpath->query('thead//th[@scope="col"]', $unknown)));
+        $this->assertSame(['Name', 'Congregation', 'Status', 'Status Updated', 'Notes'], $heads);
+        $rows = [];
+        foreach ($xpath->query('tbody/tr', $unknown) as $tr) {
+            $rows[] = array_map(fn ($cell) => $this->text($cell), iterator_to_array($xpath->query('th|td', $tr)));
+        }
+        $this->assertSame([
+            ['Ben Person', 'Unknown', 'Approved', '—Not recorded', ''],
+            ['Una Person', 'Unknown', 'Awaiting Approval', '12/01/2026', 'Ask at the desk'],
+        ], $rows);
+
+        // The main table has only the others.
+        $main = array_map(fn ($th) => $this->text($th), iterator_to_array($xpath->query('tbody//th[@scope="row"]', $tables[1])));
+        $this->assertSame(['Kay Person'], $main);
+        $this->assertSame(0, $xpath->query('.//span[normalize-space()="Unknown"]', $tables[1])->length);
+    }
+
+    public function test_no_unknowns_means_no_alert_or_extra_table_and_all_unknown_means_no_main_table(): void
+    {
+        $this->volunteer('Kay', 'approved', Congregation::factory()->create());
+        $html = $this->get(route('share.show', self::TOKEN))->assertOk()->getContent();
+        $this->assertStringNotContainsString('volunteers-unknown', $html);
+        $this->assertStringNotContainsString('More information needed', $html);
+        $this->assertSame(1, substr_count($html, '<table'));
+
+        Volunteer::query()->update(['congregation_id' => null]);
+        $html = $this->get(route('share.show', self::TOKEN))->assertOk()->getContent();
+        $this->assertStringContainsString('<table id="volunteers-unknown"', $html);
+        $this->assertStringNotContainsString('<table id="volunteers"', $html);
+        $this->assertSame(1, substr_count($html, '<table'));
     }
 }

@@ -99,6 +99,18 @@ class Setting extends Model
     }
 
     /**
+     * The date format setting without its time of day (T-098): "m/d/Y g:ia" → "m/d/Y",
+     * "j M Y H:i" → "j M Y". Used where a column shows a date only.
+     */
+    public static function dateOnlyFormat(): string
+    {
+        $format = self::get('time_format', config('ivs.default_settings.time_format'));
+        $date = is_string($format) ? trim(preg_replace('/\s*[gGhH]:i(:s)?\s*[aA]?\s*$/', '', $format)) : '';
+
+        return $date !== '' ? $date : 'M j, Y';
+    }
+
+    /**
      * Create or update a setting.
      */
     public static function set(string $key, mixed $value): void
