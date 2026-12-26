@@ -70,10 +70,10 @@ class SecurityHeadersTest extends TestCase
         $response = $this->get(route('share.show', $department->share_token))->assertOk();
 
         $this->assertSecurityHeaders($response, 'no-referrer');
-        // The public layout is light-only (T-039/T-048): no theme script. Its only script is
-        // the list/table toggle module (T-095), and it carries the nonce.
+        // The public layout's scripts (T-107): the inline theme pre-paint script and the
+        // public.js module. Both carry the nonce.
         $this->assertInlineScriptsUseNonce($response);
-        $this->assertSame(1, preg_match_all('/<script\b/', $response->getContent()));
+        $this->assertSame(2, preg_match_all('/<script\b/', $response->getContent()));
     }
 
     public function test_redirects_and_404s_also_get_headers(): void

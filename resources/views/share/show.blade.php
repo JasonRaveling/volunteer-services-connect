@@ -1,21 +1,22 @@
 @extends('layouts.public')
 
 @section('title', $department->name.' – Volunteer status')
+@section('wide', '1')
 
 @section('content')
-    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900">{{ $department->name }} volunteer status</h1>
+    <h1 class="m-0 text-2xl font-bold tracking-tight text-gray-900 dark:text-white">{{ $department->name }} volunteer status</h1>
 
     @if ($volunteerRows->isNotEmpty())
         {{-- Two views of the same volunteers (T-095): a table (default, and the only view without
              JS) and the grouped list. share-view.js unhides the toggle and remembers the choice. --}}
         <section aria-labelledby="volunteers-heading" class="mt-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="volunteers-heading" class="m-0 text-lg font-semibold text-gray-900">Volunteers ({{ $volunteerRows->count() }})</h2>
+                <h2 id="volunteers-heading" class="m-0 text-lg font-semibold text-gray-900 dark:text-white">Volunteers ({{ $volunteerRows->count() }})</h2>
                 @php
                     // 32px targets. Pressed = fill + a real 1px border (not a ring shadow, which forced
                     // colours drop), so the state isn't hue alone; in forced colours the border is
                     // Highlight on the pressed button and Canvas (invisible) on the other (T-047 pattern).
-                    $toggle = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-gray-600 transition-colors motion-reduce:transition-none hover:bg-gray-100 hover:text-gray-900 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-700 forced-colors:border-[Canvas] forced-colors:aria-pressed:border-[Highlight]';
+                    $toggle = 'inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-solid border-transparent bg-transparent text-gray-600 transition-colors motion-reduce:transition-none hover:bg-gray-100 hover:text-gray-900 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-50 aria-pressed:text-indigo-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white dark:aria-pressed:border-indigo-400 dark:aria-pressed:bg-indigo-950 dark:aria-pressed:text-indigo-300 forced-colors:border-[Canvas] forced-colors:aria-pressed:border-[Highlight]';
                 @endphp
                 <div role="group" aria-label="Volunteer list format" class="flex items-center gap-1" data-share-view-toggle hidden>
                     <button type="button" class="{{ $toggle }}" data-view="table" aria-pressed="true" aria-label="Show as a table" title="Table"><x-icon name="view-table" class="size-5" /></button>
@@ -32,7 +33,7 @@
             <div class="mt-2 space-y-6" data-share-view-panel="table">
                 @if ($unknownRows->isNotEmpty())
                     <div>
-                        <x-alert type="warning" title="{{ config('ivs.unknown_congregation_section.heading') }}" class="mb-4">{{ config('ivs.unknown_congregation_section.paragraph') }}</x-alert>
+                        <x-alert type="warning" title="{{ config('ivs.unknown_congregation_section.heading') }}" class="mb-4"><span class="block max-w-2xl">{{ config('ivs.unknown_congregation_section.paragraph') }}</span></x-alert>
                         @include('share._volunteer-table', ['caption' => config('ivs.unknown_congregation_section.heading'), 'id' => 'volunteers-unknown', 'rows' => $unknownRows])
                     </div>
                 @endif
@@ -44,12 +45,13 @@
             {{-- A light island (data-theme="light"): fixed email-safe colours stay readable on a light surface.
                  The generated list starts with a status heading whose inline style (kept for mail
                  clients) has a top margin; here only, an !important utility drops it so the top gap
-                 matches the bottom (T-047). The HTML itself is unchanged. --}}
-            <div class="email-text mt-2 overflow-hidden rounded-lg bg-white p-4 text-gray-900 shadow-sm ring-1 ring-gray-200 sm:p-6 [&>:first-child]:mt-0!" data-theme="light" data-share-view-panel="list" hidden>
+                 matches the bottom (T-047). The HTML itself is unchanged. Capped at max-w-3xl so
+                 its lines keep a readable length on the wide page (T-105 review). --}}
+            <div class="email-text mt-2 max-w-3xl overflow-hidden rounded-lg bg-white p-4 text-gray-900 shadow-sm ring-1 ring-gray-200 sm:p-6 [&>:first-child]:mt-0!" data-theme="light" data-share-view-panel="list" hidden>
                 {!! $volunteerList !!}
             </div>
         </section>
     @else
-        <p class="mt-6 mb-0 text-base/7 text-gray-600">No volunteers are currently listed for this department.</p>
+        <p class="mt-6 mb-0 text-base/7 text-gray-600 dark:text-gray-400">No volunteers are currently listed for this department.</p>
     @endif
 @endsection

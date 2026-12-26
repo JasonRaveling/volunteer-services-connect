@@ -112,7 +112,7 @@ class TemplateSanitizingTest extends TestCase
         $expected = $generator->render(config('ivs.default_templates.boe.body_html'), [
             'congregation_name' => 'Ely',
             'response_due_date' => '',
-            'volunteer_list' => $generator->volunteerListHtml(Volunteer::with('departments')->get()),
+            'volunteer_list' => $generator->volunteerListHtml(Volunteer::with('departments')->get(), withDates: false), // BOE: no dates (T-106)
         ]);
         $this->assertStringContainsString($expected, $html);
     }

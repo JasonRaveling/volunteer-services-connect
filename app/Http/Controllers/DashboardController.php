@@ -106,7 +106,8 @@ class DashboardController extends Controller
         $tokens = [
             'congregation_name' => $name,
             'response_due_date' => $this->dueDate(),
-            'volunteer_list' => $generator->volunteerListHtml($volunteers),
+            // Congregation emails leave out the "(updated …)" dates (the human, T-106).
+            'volunteer_list' => $generator->volunteerListHtml($volunteers, withDates: false),
         ];
 
         return [

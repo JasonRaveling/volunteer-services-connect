@@ -46,7 +46,7 @@ return [
     // The wording lives only here (Q-018: the human's chosen text).
     'unknown_congregation_section' => [
         'heading' => 'More information needed',
-        'paragraph' => "We can't request approval for these volunteers yet because we don't know which congregation they attend. Please ask each person for their congregation and let us know.",
+        'paragraph' => "We are unable to request approval for one or more volunteers because we don't know which congregation they attend. Please ask them which congregation they attend and let us know.",
         'icon' => "\u{26A0}\u{FE0E}",   // ⚠︎ text presentation (not emoji), like the status icons
         'color_email' => '#8a6100',     // amber heading and list lines: 5.54:1 on white (AA); the paragraph is unstyled. #997700 is 4.21:1 and fails.
     ],

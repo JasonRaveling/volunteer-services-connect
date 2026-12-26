@@ -164,7 +164,7 @@ class AdminPagesTest extends TestCase
         $this->assertStringContainsString('><span aria-hidden="true">'.$icon.'</span> Approved</h2>', $share);
     }
 
-    public function test_share_page_is_a_light_island_with_one_h1(): void
+    public function test_share_page_list_is_a_light_island_with_one_h1(): void
     {
         $department = Department::factory()->create(['name' => 'Parking', 'share_token' => str_repeat('c', 48), 'share_token_created_at' => now()]);
         $department->volunteers()->attach(Volunteer::factory()->for(Congregation::factory())->create(['status' => 'waiting']));
@@ -173,10 +173,13 @@ class AdminPagesTest extends TestCase
 
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertMatchesRegularExpression('/<div class="email-text[^"]*bg-white[^"]*text-gray-900[^"]*" data-theme="light"/', $html);
-        // No theme script (light only); the one script is the list/table toggle (T-095).
+        // Since T-107 the page has the theme pre-paint script and its own module (public.js:
+        // theme switcher + list/table toggle), not app.js. The list itself stays a light island.
         preg_match_all('/<script\b[^>]*>/', $html, $scripts);
-        $this->assertCount(1, $scripts[0]);
-        $this->assertMatchesRegularExpression('/src="[^"]*share-view[^"]*\.js"/', $scripts[0][0]);
+        $this->assertCount(2, $scripts[0]);
+        $this->assertStringContainsString("localStorage.getItem('theme')", $html);
+        $this->assertMatchesRegularExpression('/src="[^"]*public[^"]*\.js"/', $scripts[0][1]);
+        $this->assertStringNotContainsString('/app-', $scripts[0][1]);
     }
 
     public function test_index_pages_use_captioned_tables_with_row_headers_and_unique_actions(): void

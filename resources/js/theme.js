@@ -3,8 +3,22 @@
 (() => {
     'use strict';
 
-    const stored = () => localStorage.getItem('theme');
-    const store = (t) => localStorage.setItem('theme', t);
+    // Storage can be blocked (private modes, site settings): the switcher then still works for
+    // the visit, and an error here mustn't stop the modules imported after it (T-107).
+    const stored = () => {
+        try {
+            return localStorage.getItem('theme');
+        } catch {
+            return null;
+        }
+    };
+    const store = (t) => {
+        try {
+            localStorage.setItem('theme', t);
+        } catch {
+            // not remembered
+        }
+    };
     const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
     const preferred = () => stored() || 'auto';
 

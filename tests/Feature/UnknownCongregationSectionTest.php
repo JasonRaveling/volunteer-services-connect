@@ -38,7 +38,7 @@ class UnknownCongregationSectionTest extends TestCase
     public function test_the_wording_lives_in_config_with_the_default_text(): void
     {
         $this->assertSame(self::HEADING, config('ivs.unknown_congregation_section.heading'));
-        $this->assertSame("We can't request approval for these volunteers yet because we don't know which congregation they attend. Please ask each person for their congregation and let us know.", $this->paragraph());
+        $this->assertSame("We are unable to request approval for one or more volunteers because we don't know which congregation they attend. Please ask them which congregation they attend and let us know.", $this->paragraph());
 
         config(['ivs.unknown_congregation_section.paragraph' => 'Changed wording.']);
         $html = (new EmailGenerator)->volunteerListHtml(collect([$this->unknown()]));

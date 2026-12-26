@@ -85,7 +85,7 @@ class ShareVolunteerTableTest extends TestCase
         $this->assertSame('volunteers-caption', $region->getAttribute('aria-labelledby'));
 
         $heads = array_map(fn ($th) => $this->text($th), iterator_to_array($xpath->query('thead//th[@scope="col"]', $table)));
-        $this->assertSame(['Name', 'Congregation', 'Status', 'Status Updated', 'Notes'], $heads);
+        $this->assertSame(['Name', 'Status', 'Updated', 'Notes'], $heads); // congregation under the name (T-108)
 
         $rows = [];
         foreach ($xpath->query('tbody/tr', $table) as $tr) {
@@ -96,9 +96,9 @@ class ShareVolunteerTableTest extends TestCase
         // Alphabetical (T-097): last names are all "Person", so first names decide. Una (no
         // congregation) is in the unknown table instead (T-099).
         $this->assertSame([
-            ['Amy Person', 'Ely & <b>North</b>', 'Approved', '12/01/2026', 'Has served before.'],
-            ['Dee Person', 'Ely & <b>North</b>', 'Not Approved', '—Not recorded', ''],
-            ['Wes Person', 'Ely & <b>North</b>', 'Awaiting Approval', '12/01/2026', '<script>alert(1)</script>'],
+            ['Amy Person, Ely & <b>North</b>', 'Approved', '12/01/2026', 'Has served before.'],
+            ['Dee Person, Ely & <b>North</b>', 'Not Approved', '—Not recorded', ''],
+            ['Wes Person, Ely & <b>North</b>', 'Awaiting Approval', '12/01/2026', '<script>alert(1)</script>'],
         ], $rows);
 
         // Escaped in the HTML, never raw; no other departments (D-003), no internal notes.
@@ -110,8 +110,12 @@ class ShareVolunteerTableTest extends TestCase
 
         // The em dash is decorative; "Not recorded" is for screen readers.
         $this->assertStringContainsString('<span aria-hidden="true">—</span><span class="sr-only">Not recorded</span>', $html);
-        // Status badges carry the word and a decorative icon (not colour alone).
-        $this->assertSame(4, $xpath->query('//table//td/span[contains(@class,"rounded-md")]/svg[@aria-hidden="true"]')->length);
+        // Status (Option C, T-105): a decorative icon plus the word in an 800 shade, so it isn't colour alone.
+        $statuses = iterator_to_array($xpath->query('//table//td/span[svg[@aria-hidden="true"]]'));
+        $this->assertSame(4, count($statuses)); // Una's "Unknown" is in her name cell (T-108)
+        $this->assertSame(['text-green-800' => 'Approved', 'text-red-800' => 'Not Approved', 'text-amber-800' => 'Awaiting Approval'], collect($statuses)
+            ->reject(fn ($s) => $this->text($s) === 'Unknown')
+            ->mapWithKeys(fn ($s) => [preg_replace('/.*\b(text-\w+-800)\b.*/', '$1', $s->getAttribute('class')) => $this->text($s)])->all());
         // The unknown-congregation notice sits above the table, in the table panel.
         $panel = $xpath->query('//*[@data-share-view-panel="table"]')->item(0);
         $this->assertStringContainsString('More information needed', $this->text($panel->firstElementChild));
@@ -147,7 +151,7 @@ class ShareVolunteerTableTest extends TestCase
         $this->assertSame(['button', 'button'], array_map(fn ($b) => $b->getAttribute('type'), $buttons));
 
         // Its script is loaded as a module (Vite), with the CSP nonce.
-        $this->assertMatchesRegularExpression('/<script type="module" src="[^"]*share-view[^"]*\.js" nonce="[^"]+"/', $html);
+        $this->assertMatchesRegularExpression('/<script type="module" src="[^"]*public[^"]*\.js" nonce="[^"]+"/', $html);
     }
 
     public function test_locked_link_shows_the_table_after_unlocking(): void
@@ -213,7 +217,8 @@ class ShareVolunteerTableTest extends TestCase
         $html = $this->get(route('share.show', self::TOKEN))->assertOk()->getContent();
         $xpath = $this->xpath($html);
 
-        $names = fn (string $id) => array_map(fn ($th) => $this->text($th), iterator_to_array($xpath->query('//table[@id="'.$id.'"]/tbody//th[@scope="row"]')));
+        // The name only (the row header's first text node; the congregation follows it, T-108).
+        $names = fn (string $id) => array_map(fn ($th) => trim($th->firstChild->textContent), iterator_to_array($xpath->query('//table[@id="'.$id.'"]/tbody//th[@scope="row"]')));
         $this->assertSame(['Abe adams', "Cal O'Brien"], $names('volunteers-unknown'));
         $this->assertSame(['Bea Ávila', 'Dan Baker', 'Ana de la Cruz', 'Zoe Zhang'], $names('volunteers'));
 
@@ -266,7 +271,8 @@ class ShareVolunteerTableTest extends TestCase
 
         // The generated emails on the Emails page (BOE and department).
         $emails = $this->actingAs($admin)->get(route('dashboard'))->assertOk()->getContent();
-        $this->assertSame(2, substr_count($emails, '(updated 12/01/2026)'));
+        // Only the department email: congregation emails have no "(updated …)" since T-106.
+        $this->assertSame(1, substr_count($emails, '(updated 12/01/2026)'));
         $this->assertStringNotContainsString('9:30pm', $emails);
 
         // The Volunteers page's "Status updated" column.
@@ -310,20 +316,56 @@ class ShareVolunteerTableTest extends TestCase
 
         // The same five columns (the human kept Congregation), "Unknown" on every row.
         $heads = array_map(fn ($th) => $this->text($th), iterator_to_array($xpath->query('thead//th[@scope="col"]', $unknown)));
-        $this->assertSame(['Name', 'Congregation', 'Status', 'Status Updated', 'Notes'], $heads);
+        $this->assertSame(['Name', 'Status', 'Updated', 'Notes'], $heads); // congregation under the name (T-108)
         $rows = [];
         foreach ($xpath->query('tbody/tr', $unknown) as $tr) {
             $rows[] = array_map(fn ($cell) => $this->text($cell), iterator_to_array($xpath->query('th|td', $tr)));
         }
         $this->assertSame([
-            ['Ben Person', 'Unknown', 'Approved', '—Not recorded', ''],
-            ['Una Person', 'Unknown', 'Awaiting Approval', '12/01/2026', 'Ask at the desk'],
+            ['Ben Person, Unknown congregation', 'Approved', '—Not recorded', ''],
+            ['Una Person, Unknown congregation', 'Awaiting Approval', '12/01/2026', 'Ask at the desk'],
         ], $rows);
 
         // The main table has only the others.
         $main = array_map(fn ($th) => $this->text($th), iterator_to_array($xpath->query('tbody//th[@scope="row"]', $tables[1])));
-        $this->assertSame(['Kay Person'], $main);
+        $this->assertSame(['Kay Person, Ely'], $main);
         $this->assertSame(0, $xpath->query('.//span[normalize-space()="Unknown"]', $tables[1])->length);
+    }
+
+    public function test_option_c_layout_fixed_shared_columns_striped_rows_and_wide_page(): void
+    {
+        $this->volunteer('Kay', 'approved', Congregation::factory()->create());
+        $this->volunteer('Una', 'waiting', null);
+
+        $html = $this->get(route('share.show', self::TOKEN))->assertOk()->getContent();
+        $xpath = $this->xpath($html);
+
+        // Both tables: fixed layout and the same colgroup, so the columns line up.
+        $cols = [];
+        foreach (['volunteers-unknown', 'volunteers'] as $id) {
+            $table = $xpath->query('//table[@id="'.$id.'"]')->item(0);
+            $this->assertStringContainsString('table-fixed', $table->getAttribute('class'));
+            $this->assertStringNotContainsString('min-w-full', $table->getAttribute('class'));
+            $cols[$id] = array_map(fn ($c) => $c->getAttribute('class'), iterator_to_array($xpath->query('colgroup/col', $table)));
+            $this->assertStringContainsString('even:bg-gray-50', $xpath->query('tbody/tr', $table)->item(0)->getAttribute('class'));
+        }
+        $this->assertCount(4, $cols['volunteers']);
+        $this->assertSame($cols['volunteers'], $cols['volunteers-unknown']);
+
+        // The unknown congregation is an icon plus the word, like the status, under the name
+        // (T-108); screen readers hear "Unknown congregation".
+        $unknown = $xpath->query('//table[@id="volunteers-unknown"]//th[@scope="row"]/span[svg]')->item(0);
+        $this->assertSame('Unknown congregation', $this->text($unknown));
+        $this->assertStringContainsString('sr-only', $xpath->query('span', $unknown)->item(0)->getAttribute('class'));
+        // The known congregation: its own line in small grey text, after a clipped comma.
+        $known = $xpath->query('//table[@id="volunteers"]//th[@scope="row"]')->item(0);
+        $this->assertSame(['whitespace-nowrap [clip-path:inset(50%)]', 'block text-xs/5 font-normal text-gray-600 dark:text-gray-400'], array_map(fn ($s) => $s->getAttribute('class'), iterator_to_array($xpath->query('span', $known))));
+        $this->assertStringContainsString('text-amber-800', $unknown->getAttribute('class'));
+
+        // The share page asks for the wide container; the unlock page doesn't.
+        $this->assertMatchesRegularExpression('/<div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:max-w-6xl">/', $html);
+        $this->department->update(['share_passphrase_hash' => Hash::make('open sesame')]);
+        $this->assertStringNotContainsString('lg:max-w-6xl', $this->get(route('share.show', self::TOKEN))->getContent());
     }
 
     public function test_no_unknowns_means_no_alert_or_extra_table_and_all_unknown_means_no_main_table(): void
@@ -339,5 +381,36 @@ class ShareVolunteerTableTest extends TestCase
         $this->assertStringContainsString('<table id="volunteers-unknown"', $html);
         $this->assertStringNotContainsString('<table id="volunteers"', $html);
         $this->assertSame(1, substr_count($html, '<table'));
+    }
+
+    public function test_every_share_page_has_the_theme_script_and_switcher(): void
+    {
+        $this->volunteer('Kay', 'approved', Congregation::factory()->create());
+        $open = $this->get(route('share.show', self::TOKEN))->assertOk();
+
+        $this->department->update(['share_passphrase_hash' => Hash::make('open sesame')]);
+        $unlock = $this->get(route('share.show', self::TOKEN))->assertOk();
+
+        $this->travelTo('2026-12-10 12:00:00');
+        $this->department->update(['share_expires_on' => '2026-12-01']);
+        $expired = $this->get(route('share.show', self::TOKEN))->assertStatus(410);
+        $this->travelBack();
+
+        foreach (['open' => $open, 'unlock' => $unlock, 'expired' => $expired] as $page => $response) {
+            $html = $response->getContent();
+            preg_match("/'nonce-([A-Za-z0-9]+)'/", $response->headers->get('Content-Security-Policy'), $nonce);
+            // The pre-paint script: nonce'd, default 'auto', same key as the app.
+            $this->assertMatchesRegularExpression('/<script nonce="'.$nonce[1].'">\s*\(function \(\) \{\s*try \{\s*var t = localStorage\.getItem\(\'theme\'\) \|\| \'auto\';/', $html, $page);
+            $xpath = $this->xpath($html);
+            // Without JS the page stays light.
+            $this->assertSame('light', $xpath->query('//html')->item(0)->getAttribute('data-theme'), $page);
+            // The switcher at the top right of the header, after the logo.
+            $header = $xpath->query('//header')->item(0);
+            $button = $xpath->query('.//button[@id="theme-menu-button"]', $header)->item(0);
+            $this->assertNotNull($button, $page);
+            $this->assertSame('Theme: Auto', $this->text($xpath->query('.//*[@data-theme-current]', $button)->item(0)), $page);
+            $this->assertSame(['Light', 'Dark', 'Auto'], array_map(fn ($b) => $this->text($b), iterator_to_array($xpath->query('.//*[@id="theme-menu"]//button[@data-theme-value]', $header))), $page);
+            $this->assertSame('span', $header->firstElementChild->nodeName, $page);
+        }
     }
 }

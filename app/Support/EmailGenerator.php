@@ -53,17 +53,19 @@ class EmailGenerator
      * config/ivs.php). With none of them the output is exactly the status groups.
      * Within every group, volunteers are alphabetical by last name (T-097, VolunteerOrder).
      *
+     * Pass $withDates false to leave out the "(updated …)" date (congregation emails, T-106).
+     *
      * Pass $withDepartments false to leave out each volunteer's department names
      * (the public share page must not reveal other assignments).
      *
      * @param  Collection<int, Volunteer>  $volunteers
      */
-    public function volunteerListHtml(Collection $volunteers, bool $withDepartments = true, ?int $groupHeadingLevel = null): string
+    public function volunteerListHtml(Collection $volunteers, bool $withDepartments = true, ?int $groupHeadingLevel = null, bool $withDates = true): string
     {
         $timezone = Setting::get('timezone', config('ivs.default_settings.timezone'));
         // "(updated …)" is the date only (T-098); only the activity log shows the time.
         $dateFormat = Setting::dateOnlyFormat();
-        $line = fn (Volunteer $volunteer, string $color) => $this->volunteerLine($volunteer, $color, $withDepartments, $timezone, $dateFormat);
+        $line = fn (Volunteer $volunteer, string $color) => $this->volunteerLine($volunteer, $color, $withDepartments, $timezone, $withDates ? $dateFormat : null);
 
         // Emails get a bold <p> (mail clients restyle headings); the share page asks for
         // real headings so screen-reader users can jump between groups (A-17).
@@ -153,7 +155,8 @@ class EmailGenerator
     }
 
     /** One <li>: name (departments) — public notes (updated date), all escaped. */
-    private function volunteerLine(Volunteer $volunteer, string $color, bool $withDepartments, string $timezone, string $dateFormat): string
+    /** $dateFormat null: no "(updated …)" part. */
+    private function volunteerLine(Volunteer $volunteer, string $color, bool $withDepartments, string $timezone, ?string $dateFormat): string
     {
         $departments = $withDepartments ? $volunteer->departments->pluck('name')->implode(', ') : '';
 
@@ -167,7 +170,7 @@ class EmailGenerator
             $html .= ' — '.e($volunteer->notes_public);
         }
 
-        if ($volunteer->status_updated_at) {
+        if ($dateFormat !== null && $volunteer->status_updated_at) {
             $html .= ' <small style="color:#666;">(updated '
                 .e($volunteer->status_updated_at->timezone($timezone)->format($dateFormat)).')</small>';
         }
